@@ -1,83 +1,542 @@
 {
   "size": 512,
-  "origin": [316, 490],
-  "rest": {
-    "pelvis.x": 36, "pelvis.y": -80, "hip.rot": 6, "chest.rot": -46,
-    "body.stretch": 1, "bulk": 1, "belly": 0, "sink": 0, "ember": 0, "letters": 0.8,
-    "neck.rot": -100, "neck.length": 40, "throat_width": 1,
-    "head.rot": 4, "head.squash": 1, "jaw": 6, "throat": 0,
-    "eye.open": 1, "eye.glow": 1, "eye.angry": 0,
-    "near.x": -34, "near.y": -42, "near.rot": 40, "near.curl": 0.55, "near.spread": 16,
-    "near.size": 1, "near.flat": 0, "near.bend": 1, "near.thick": 1,
-    "far.x": -96, "far.y": -40, "far.rot": 44, "far.curl": 0.55, "far.spread": 16,
-    "far.size": 0.9, "far.flat": 0, "far.bend": 1, "far.thick": 0.9, "far.trail": 0, "shake": 0, "ripple": 2.6,
-    "feet.x": 34, "feet.wide": 1, "rump": 0,
-    "skirt.x": 30, "skirt.w": 1, "skirt.h": 0.75,
-    "books.fan": 0, "books.size": 1, "books.sink": 0,
-    "splash.x": -188, "splash.w": 1, "splash.h": 0
-  },
-  "spine": {"length": 160},
-  "belly": {"at": 0.42, "swell": 0.72},
-  "flesh": [
-    {"at": 0, "follow": [4.4, 0.5, 0]},
-    {"at": 3, "follow": [3.2, 0.34, 0]},
-    {"at": 6, "follow": [2.6, 0.32, 0]},
-    {"at": 9, "follow": [3, 0.36, 0]},
-    {"at": 12, "follow": [3.8, 0.45, 0]}
+  "origin": [
+    316,
+    490
   ],
-  "ripple": {"length": 104, "period": 800},
-  "arm": {"length": 112, "near": [18, 34], "far": [-34, 26]},
-  "leg": {"hip": 34, "foot": 52},
-  "hand": {"fingers": 4, "reach": [44, 52, 50, 40], "gap": 12, "follow": [6.5, 0.5, 0], "drag": 1.1},
+  "rest": {
+    "pelvis.x": 52,
+    "pelvis.y": -104,
+    "hip.rot": 14,
+    "chest.rot": -74,
+    "body.stretch": 1,
+    "bulk": 0.94,
+    "belly": 0,
+    "sink": 0,
+    "ember": 0,
+    "neck.rot": -134,
+    "neck.length": 58,
+    "throat_width": 1,
+    "head.rot": -12,
+    "head.squash": 1,
+    "jaw": 6,
+    "throat": 0,
+    "eye.open": 1,
+    "eye.glow": 1,
+    "eye.angry": 0,
+    "near.x": -58,
+    "near.y": -62,
+    "near.rot": 26,
+    "near.curl": 0.7,
+    "near.spread": 16,
+    "near.size": 1,
+    "near.flat": 0,
+    "near.bend": 1,
+    "near.thick": 1,
+    "far.x": -126,
+    "far.y": -60,
+    "far.rot": 30,
+    "far.curl": 0.7,
+    "far.spread": 16,
+    "far.size": 0.9,
+    "far.flat": 0,
+    "far.bend": 1,
+    "far.thick": 0.9,
+    "far.trail": 0,
+    "shake": 0,
+    "ripple": 1.2,
+    "feet.x": 62,
+    "feet.wide": 1,
+    "rump": 0,
+    "skirt.x": 40,
+    "skirt.w": 1,
+    "skirt.h": 1,
+    "books.fan": 0,
+    "books.size": 1,
+    "books.sink": 0,
+    "splash.x": -188,
+    "splash.w": 1,
+    "splash.h": 0,
+    "bristle": 0,
+    "watch": 0,
+    "near.stand": 0,
+    "far.stand": 0
+  },
+  "spine": {
+    "length": 160
+  },
+  "belly": {
+    "at": 0.42,
+    "swell": 0.72,
+    "size": 64
+  },
+  "flesh": [
+    {
+      "at": 0,
+      "follow": [
+        4.4,
+        0.5,
+        0
+      ]
+    },
+    {
+      "at": 3,
+      "follow": [
+        3.2,
+        0.34,
+        0
+      ]
+    },
+    {
+      "at": 6,
+      "follow": [
+        2.6,
+        0.32,
+        0
+      ]
+    },
+    {
+      "at": 9,
+      "follow": [
+        3,
+        0.36,
+        0
+      ]
+    },
+    {
+      "at": 12,
+      "follow": [
+        3.8,
+        0.45,
+        0
+      ]
+    }
+  ],
+  "ripple": {
+    "length": 104,
+    "period": 800
+  },
+  "arm": {
+    "length": 134,
+    "near": [
+      14,
+      36
+    ],
+    "far": [
+      -26,
+      30
+    ]
+  },
+  "leg": {
+    "hip": 16,
+    "foot": 30,
+    "thigh": 46
+  },
+  "hand": {
+    "fingers": 4,
+    "reach": [
+      60,
+      76,
+      72,
+      56
+    ],
+    "gap": 9,
+    "follow": [
+      6.5,
+      0.5,
+      0
+    ],
+    "drag": 1.1
+  },
   "head": {
-    "scale": 1.2,
+    "scale": 1.14,
+    "crest": [
+      2.6,
+      0.28,
+      0
+    ],
     "eyes": [
-      {"piece": "ojo", "x": -44, "y": -26, "scale": 1.15, "angle": 8, "turn": 1, "halo": 34},
-      {"piece": "ojo_chico", "x": -22, "y": -44, "scale": 1, "angle": 10, "turn": 1, "halo": 20},
-      {"piece": "ojo_chico", "x": -70, "y": -24, "scale": 0.8, "angle": 0, "turn": -0.5, "halo": 18},
-      {"piece": "ojo_chico", "x": -14, "y": -24, "scale": 0.7, "angle": 0, "turn": 1, "halo": 16}
+      {
+        "x": -50,
+        "y": -36,
+        "scale": 0.94,
+        "angle": -14,
+        "halo": 24
+      },
+      {
+        "x": -22,
+        "y": -42,
+        "scale": 0.95,
+        "angle": -24,
+        "halo": 13
+      },
+      {
+        "x": -78,
+        "y": -23,
+        "scale": 0.62,
+        "angle": -8,
+        "halo": 12
+      },
+      {
+        "x": -20,
+        "y": -27,
+        "scale": 0.6,
+        "angle": -14,
+        "halo": 12
+      },
+      {
+        "x": 2,
+        "y": -40,
+        "scale": 0.72,
+        "angle": -34,
+        "halo": 12
+      }
+    ],
+    "threads": [
+      {
+        "up": [
+          -103,
+          42
+        ],
+        "down": [
+          -92,
+          8
+        ],
+        "snap": 40
+      },
+      {
+        "up": [
+          -58,
+          28
+        ],
+        "down": [
+          -54,
+          6
+        ],
+        "snap": 48
+      },
+      {
+        "up": [
+          -79,
+          30
+        ],
+        "down": [
+          -74,
+          14
+        ],
+        "snap": 28
+      }
     ]
   },
   "follow": {
-    "head.rot": [3.2, 0.5, 0.2],
-    "neck.rot": [4, 0.6, 0.3],
-    "jaw": [6, 0.45, 0.4],
-    "belly": [5, 0.5, 0.5]
+    "head.rot": [
+      6.5,
+      0.5,
+      0.4
+    ],
+    "neck.rot": [
+      5,
+      0.55,
+      0.4
+    ],
+    "jaw": [
+      8,
+      0.45,
+      0.5
+    ],
+    "belly": [
+      5,
+      0.5,
+      0.5
+    ]
   },
   "strands": [
-    {"from": "nape", "length": 46, "nodes": 4, "width": 1.1, "angle": -58, "turn": 1, "hold": 0.8, "stiff": 600, "drag": 24, "limit": 40},
-    {"from": "chin", "length": 40, "nodes": 4, "width": 0.7, "angle": 0, "turn": 0, "hold": 0.8, "stiff": 110, "drag": 5},
-    {"from": "lip", "length": 26, "nodes": 3, "width": 0.42, "angle": 0, "turn": 0, "hold": 0.8, "stiff": 90, "drag": 4},
-    {"from": "cheek", "length": 22, "nodes": 3, "width": 0.5, "angle": 0, "turn": 0, "hold": 0.8, "stiff": 130, "drag": 6}
+    {
+      "from": "chin",
+      "length": 46,
+      "nodes": 4,
+      "width": 0.55,
+      "angle": 0,
+      "turn": 0,
+      "hold": 0.8,
+      "stiff": 110,
+      "drag": 4
+    },
+    {
+      "from": "lip",
+      "length": 60,
+      "nodes": 5,
+      "width": 0.5,
+      "angle": 0,
+      "turn": 0,
+      "hold": 0.8,
+      "stiff": 130,
+      "drag": 7
+    },
+    {
+      "from": "waist",
+      "length": 52,
+      "nodes": 4,
+      "width": 0.7,
+      "angle": -6,
+      "turn": 0,
+      "hold": 0.8,
+      "stiff": 110,
+      "drag": 5
+    },
+    {
+      "from": "rib",
+      "length": 64,
+      "nodes": 4,
+      "width": 0.8,
+      "angle": -4,
+      "turn": 0,
+      "hold": 0.8,
+      "stiff": 90,
+      "drag": 5
+    }
   ],
   "books": [
-    {"piece": "libro_4", "x": 60, "y": -34, "angle": 92, "scale": 0.9, "loose": 1.5, "fan": 1, "follow": [3.6, 0.24, 0]},
-    {"piece": "libro_2", "x": 62, "y": -84, "angle": 66, "scale": 0.94, "loose": 1.3, "fan": 0.6, "follow": [3.1, 0.22, 0]},
-    {"piece": "hoja", "x": 58, "y": -104, "angle": 44, "scale": 1.1, "loose": 2, "fan": -0.2, "follow": [2.2, 0.2, 0]},
-    {"piece": "libro_3", "x": 48, "y": -120, "angle": 46, "scale": 1.05, "loose": 1.3, "fan": 0.2, "follow": [3.4, 0.22, 0]},
-    {"piece": "libro_1", "x": 14, "y": -142, "angle": 20, "scale": 0.95, "loose": 1.5, "fan": -0.5, "follow": [4, 0.24, 0]}
+    {
+      "piece": "pua_2",
+      "x": 44,
+      "y": -34,
+      "angle": 112,
+      "scale": 0.57,
+      "loose": 1.2,
+      "fan": 1.1,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    },
+    {
+      "piece": "pua_1",
+      "x": 74,
+      "y": -84,
+      "angle": 84,
+      "scale": 0.74,
+      "loose": 1.2,
+      "fan": 1,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    },
+    {
+      "piece": "pua_2",
+      "x": 80,
+      "y": -98,
+      "angle": 72,
+      "scale": 0.87,
+      "loose": 1.2,
+      "fan": 0.95,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    },
+    {
+      "piece": "libro",
+      "x": 78,
+      "y": -116,
+      "angle": 66,
+      "scale": 0.79,
+      "loose": 1.2,
+      "fan": 0.95,
+      "follow": [
+        3.1,
+        0.22,
+        0
+      ]
+    },
+    {
+      "piece": "pua_1",
+      "x": 76,
+      "y": -134,
+      "angle": 56,
+      "scale": 0.99,
+      "loose": 1.2,
+      "fan": 0.9,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    },
+    {
+      "piece": "pagina",
+      "x": 60,
+      "y": -150,
+      "angle": 40,
+      "scale": 0.83,
+      "loose": 2,
+      "fan": 0.85,
+      "follow": [
+        2.2,
+        0.2,
+        0
+      ]
+    },
+    {
+      "piece": "pua_2",
+      "x": 56,
+      "y": -160,
+      "angle": 44,
+      "scale": 1.01,
+      "loose": 1.2,
+      "fan": 0.9,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    },
+    {
+      "piece": "pua_2",
+      "x": 12,
+      "y": -174,
+      "angle": 10,
+      "scale": 0.74,
+      "loose": 1.2,
+      "fan": 0.8,
+      "follow": [
+        3.6,
+        0.24,
+        0
+      ]
+    }
   ],
   "rough": {
-    "torso": 3, "cabeza": 2, "mandibula": 1.6, "brazo": 2.4, "palma": 1.6, "dedo": 1,
-    "pierna": 2, "pie": 1.4, "falda": 2, "mechon": 1.4, "cuello": 2, "corona": 1.6,
-    "libro_1": 0.6, "libro_2": 0.6, "libro_3": 0.6, "libro_4": 0.6, "hoja": 0.6,
-    "dientes_arriba": 0.5, "dientes_abajo": 0.5
+    "torso": 1.1,
+    "cabeza": 0.5,
+    "mandibula": 0.5,
+    "brazo": 0.6,
+    "palma": 0.5,
+    "dedo": 0.3,
+    "pierna": 0.6,
+    "pie": 0.4,
+    "falda": 0.6,
+    "mechon": 0.3,
+    "jiron": 0.5,
+    "cuello": 0.5,
+    "corona": 0.5
   },
   "look": {
-    "melt": 4.5, "holes": 900, "edge": 3.2, "inset": 0.74, "line": 0.62,
-    "bulk": [[5, 0.5], [13, 1.2], [36, 2.2]],
-    "front": [-0.55, -0.6, 0.5], "back": [0.8, 0.25, 0.25], "gloss": [-0.42, -0.62, 0.66],
-    "bands": {"low": 0.6, "mid": 0.8, "sheen": 0.72, "bright": 0.86, "high": 0.965, "glint": 0.985},
+    "melt": 2,
+    "holes": 260,
+    "edge": 2.4,
+    "inset": 0.74,
+    "line": 0,
+    "bulk": [
+      [
+        4,
+        0.5
+      ],
+      [
+        10,
+        1.1
+      ],
+      [
+        26,
+        1.6
+      ]
+    ],
+    "front": [
+      -0.55,
+      -0.6,
+      0.5
+    ],
+    "back": [
+      0.8,
+      0.25,
+      0.25
+    ],
+    "gloss": [
+      -0.42,
+      -0.62,
+      0.66
+    ],
+    "bands": {
+      "low": 0.62,
+      "mid": 0.86,
+      "sheen": 9,
+      "bright": 9,
+      "high": 0.985,
+      "glint": 9
+    },
     "colors": {
-      "ink": "#17131c", "low": "#2a2042", "mid": "#46336e", "sheen": "#1c4a45",
-      "bright": "#2f8272", "high": "#8d73c9", "glint": "#e6dbff", "line": "#4b3a78"
+      "ink": "#0c0b10",
+      "low": "#1a1c25",
+      "mid": "#2b303d",
+      "sheen": "#1a1c25",
+      "bright": "#2b303d",
+      "high": "#6b7d83",
+      "glint": "#c4d2d0",
+      "line": "#39424e",
+      "cold": "#8fa3a6"
     },
     "steps": [
-      ["ink", "low", 1], ["low", "mid", 1], ["mid", "high", 2], ["high", "glint", 2],
-      ["ink", "sheen", 1], ["sheen", "bright", 1],
-      ["low", "#46c79a", 4], ["glint", "#46c79a", 2], ["ink", "#46c79a", 3],
-      ["#371a3f", "#5fe3ae", 3], ["#5fe3ae", "#d9ffe9", 1],
-      ["ink", "#5c3f96", 2], ["#5c3f96", "#8a5fd0", 1]
+      [
+        "low",
+        "high",
+        1
+      ],
+      [
+        "ink",
+        "cold",
+        1
+      ],
+      [
+        "ink",
+        "#8cc65f",
+        3
+      ],
+      [
+        "#030206",
+        "#a5dc6e",
+        2
+      ]
+    ],
+    "rims": [
+      {
+        "name": "cold",
+        "from": [
+          -4,
+          4
+        ],
+        "limit": 0.5,
+        "power": 1
+      }
     ]
-  }
+  },
+  "watchers": [
+    {
+      "x": 44,
+      "y": -128,
+      "scale": 1.5,
+      "angle": 10
+    },
+    {
+      "x": 64,
+      "y": -104,
+      "scale": 1,
+      "angle": 30
+    },
+    {
+      "x": 20,
+      "y": -150,
+      "scale": 1.1,
+      "angle": -14
+    },
+    {
+      "x": 30,
+      "y": -92,
+      "scale": 0.8,
+      "angle": 4
+    }
+  ]
 }

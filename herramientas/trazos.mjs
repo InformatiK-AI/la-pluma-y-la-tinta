@@ -170,3 +170,20 @@ export function limbCurve(a, joint, b) {
   }
   return [...points, mixPoint(to, b, 0.5), b];
 }
+
+/** A limb with hard joints: only `round` of each side of a joint is curved. */
+export function chainCurve(points, round) {
+  const curve = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, joint, b] = points.slice(i - 1, i + 2);
+    const from = mixPoint(joint, a, round);
+    const to = mixPoint(joint, b, round);
+    curve.push(mixPoint(curve.at(-1), from, 0.5));
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      curve.push(mixPoint(mixPoint(from, joint, t), mixPoint(joint, to, t), t));
+    }
+  }
+  curve.push(mixPoint(curve.at(-1), points.at(-1), 0.5), points.at(-1));
+  return curve;
+}

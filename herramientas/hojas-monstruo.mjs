@@ -17,15 +17,16 @@ const WIDTH = 4096;
 const HEIGHT = 4096;
 const GAP = 2;
 // Squared distance under which two neighbouring colors become one.
-const SAME = 4000;
+const SAME = 9000;
 
 if (!isMainThread && workerData?.monster) {
   const frames = buildMonster(workerData.monster);
   parentPort.on('message', async (animation) => {
     const drawn = [];
-    for await (const { exit, pixels, points } of frames(animation)) {
+    for await (const { exit, hold, pixels, points } of frames(animation)) {
       drawn.push({
         exit,
+        hold,
         points,
         ...trim(pixels, workerData.monster.rig.size),
       });
@@ -87,16 +88,19 @@ function palette({ rig, pieces }) {
   return list;
 }
 
+// Steps of the soft outer edge.
+const LEVELS = 2;
+
 /** Snaps every pixel to the palette. The outer edge is always ink. */
 function snap(pixels, colors) {
   const known = new Map();
   for (let i = 0; i < pixels.length; i += 4) {
-    const alpha = Math.round((pixels[i + 3] / 255) * 3) * 85;
+    const alpha = Math.round((pixels[i + 3] / 255) * LEVELS) * (255 / LEVELS);
     if (alpha === 0) {
       pixels.fill(0, i, i + 4);
       continue;
     }
-    pixels[i + 3] = alpha;
+    pixels[i + 3] = Math.round(alpha);
     const key = pixels.readUIntBE(i, 3);
     let color = alpha < 255 ? colors[0] : known.get(key);
     if (!color) {
@@ -170,11 +174,26 @@ async function drawAll(character, animations) {
   return result;
 }
 
-/** Skyline packing: each frame goes where it ends highest. */
+/**
+ * Tries several orders and keeps the first that needs the fewest pages: the
+ * tallest first, and frames of about the same height by name, which is also how
+ * they look most alike and compress best.
+ */
 function pack(frames) {
-  const order = [...frames].sort(
-    (a, b) => b.h - a.h || b.w - a.w || (a.key < b.key ? -1 : 1),
-  );
+  return [4, 3, 1, 2, 5, 9, 11, 13, 16, 18, 26, 27, 33]
+    .map((near) => {
+      const tall = ({ h }) => Math.round(h / near);
+      return packInOrder(
+        [...frames].sort(
+          (a, b) => tall(b) - tall(a) || (a.key < b.key ? -1 : 1),
+        ),
+      );
+    })
+    .sort((a, b) => a.length - b.length)[0];
+}
+
+/** Skyline packing: each frame goes where it ends highest. */
+function packInOrder(order) {
   const pages = [];
   for (const frame of order) {
     const [w, h] = [frame.w + GAP, frame.h + GAP];
@@ -258,7 +277,12 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
     }
   }
 
-  const pages = pack(frames);
+  // A held drawing takes no more room: its frames share the same place.
+  const owner = {};
+  for (const [i, { key, hold }] of frames.entries()) {
+    owner[key] = hold ? owner[frames[i - 1].key] : key;
+  }
+  const pages = pack(frames.filter(({ hold }) => !hold));
   const placed = pages.flat();
   const at = Object.fromEntries(placed.map((frame) => [frame.key, frame]));
   const images = [];
@@ -292,9 +316,9 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
       // Phaser copies `meta` of each page to texture.customData.
       meta: { animations: info },
       frames: frames
-        .filter(({ key }) => at[key].page === p)
+        .filter(({ key }) => at[owner[key]].page === p)
         .map(({ key }) => {
-          const { x, y, w, h, left, top } = at[key];
+          const { x, y, w, h, left, top } = at[owner[key]];
           return {
             filename: key,
             frame: { x, y, w, h },

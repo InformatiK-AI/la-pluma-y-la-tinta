@@ -138,6 +138,7 @@ export class InkCanvas {
       height[i] = thin[i] * kThin + mid[i] * kMid + wide[i] * kWide;
     }
     const inner = blur(mask, size, look.edge);
+    const rimmed = blur(mask, size, 1.4);
     const shade = shadow > 0 ? blur(mask, size, 9) : undefined;
     const [front, back, gloss] = [look.front, look.back, look.gloss].map(
       (v) => {
@@ -200,6 +201,14 @@ export class InkCanvas {
         lay('bright', step(rim[i], bands.bright, sr) * deep);
         lay('high', step(wet[i], bands.high, sw) * deep);
         lay('glint', step(wet[i], bands.glint, sw) * deep);
+      }
+      // Cold light from behind: a hard line just inside the outline.
+      for (const { name, from, limit, power } of look.rims) {
+        const j = i - from[1] * size - from[0];
+        if (j < 0 || j >= count) continue;
+        const inside = step(rimmed[i], 0.86, 0.2);
+        const far = 1 - step(rimmed[j], limit, 0.3);
+        lay(name, far * inside * power * free);
       }
       // A thin lit edge where this layer passes over another one.
       if (under > 0.5) {

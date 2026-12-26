@@ -7,6 +7,7 @@ import {
   add,
   alongCurve,
   angleOf,
+  chainCurve,
   clamp,
   fmt,
   limbCurve,
@@ -115,13 +116,14 @@ function hang(strand, anchor, angle, state, dt) {
   }
 }
 
-const anchorOf = (where, head) =>
+const anchorOf = (where, head, { spine }) =>
   ({
-    nape: () => head([22, -34]),
-    chin: () => head([-50, 38], true),
-    lip: () => head([-78, 34], true),
-    cheek: () => head([-26, 40], true),
+    chin: () => head([-62, 54], true),
+    lip: () => head([-98, 32], true),
+    waist: () => add(spine[3], [-14, 0]),
+    rib: () => add(spine[6], [-20, 8]),
   })[where]();
+const isRag = ({ from }) => ['waist', 'rib'].includes(from);
 
 function headMap(rig, c, bones) {
   const k = c['head.squash'] * rig.head.scale;
@@ -147,7 +149,12 @@ const pair = (spec, point) => point.map((v) => follower(spec, v));
 const bookNode = (rig, book) =>
   clamp(Math.round((-book.y / rig.spine.length) * 12), 0, 12);
 const bookAngle = (c, book) =>
-  (c['hip.rot'] + c['chest.rot']) / 2 + book.angle + c['books.fan'] * book.fan;
+  Math.min(
+    (c['hip.rot'] + c['chest.rot']) / 2 +
+      book.angle +
+      c['books.fan'] * book.fan,
+    104,
+  );
 const handOf = (c, side) => [c[`${side}.x`], c[`${side}.y`]];
 
 /** Second order parts and strands: what arrives late. */
@@ -169,10 +176,12 @@ class Body {
       near: pair(rig.hand.follow, handOf(c, 'near')),
       far: pair(rig.hand.follow, handOf(c, 'far')),
     };
+    // The quills of the nape swing after the head.
+    this.crest = follower(rig.head.crest, c['head.rot']);
     this.values = c;
     const head = headMap(rig, c, bones);
     this.strands = rig.strands.map((strand) => {
-      const anchor = anchorOf(strand.from, head);
+      const anchor = anchorOf(strand.from, head, bones);
       return Array.from({ length: strand.nodes + 1 }, (_, i) => ({
         p: add(anchor, [0, (i * strand.length) / strand.nodes]),
         v: [0, 0],
@@ -208,13 +217,19 @@ class Body {
       }
       const head = headMap(rig, c, bones);
       rig.strands.forEach((strand, i) => {
-        const anchor = anchorOf(strand.from, head);
+        const anchor = anchorOf(strand.from, head, bones);
         const base =
           strand.angle + (c['head.rot'] - rig.rest['head.rot']) * strand.turn;
         hang(strand, anchor, base, this.strands[i], h);
       });
+      const crest = clamp(
+        this.crest(c['head.rot'], s) - c['head.rot'],
+        -22,
+        22,
+      );
       this.now = {
         c,
+        crest,
         flesh,
         books,
         hands,
@@ -338,22 +353,38 @@ function hand(rig, pieces, c, side, late) {
     WHITE,
   );
   let nibs = '';
+  // A hand that holds the body stands on the points of its claws.
+  const stand = get('stand');
+  const lift = mix(6, 28, stand) * size;
   const { fingers, reach, gap } = rig.hand;
   for (let i = 0; i < fingers; i++) {
     const k = i - (fingers - 1) / 2;
     const long = reach[i] * size;
     const angle = rot - k * get('spread') + drag * 0.5;
-    const root = add(at, rotate([k * gap * size, 15 * size], rot));
-    const middle = add(root, dir(angle, long * 0.5));
-    const tip = add(middle, dir(angle - get('curl') * 75 + drag, long * 0.55));
+    const root = add(at, rotate([k * gap * size, 13 * size], rot));
+    let middle = add(root, dir(angle, long * 0.5));
+    let tip = add(middle, dir(angle - get('curl') * 75 + drag, long * 0.55));
+    if (stand > 0) {
+      const foot = [at[0] + (k * 21 - 20) * size, GROUND - lift];
+      const knuckle = [
+        mix(at[0], foot[0], 1.15) + k * 7,
+        at[1] + 4 - (i % 2) * 5,
+      ];
+      middle = mixPoint(middle, knuckle, stand);
+      tip = mixPoint(tip, foot, stand);
+    }
     const curve = limbCurve(root, middle, tip).map((p) => {
       const [x, y] = press(p);
-      return [x, Math.min(y, GROUND - 7 * size)];
+      return [x, Math.min(y, GROUND - lift)];
     });
-    ink += drawn(pieces.dedo, alongCurve(curve, 1, 50, size * 1.05), WHITE);
+    ink += drawn(pieces.dedo, alongCurve(curve, 1, 50, size), WHITE);
     const end = curve.at(-1);
     let point = angleOf(sub(end, curve.at(-3)));
-    const nib = 27 * size;
+    if (stand > 0) {
+      const own = ((point + 540) % 360) - 180;
+      point = mix(own, 24 - k * 13 - (get('curl') - 0.7) * 60, stand);
+    }
+    const nib = 38 * size;
     const room = GROUND - end[1];
     if (nib * Math.cos((point * Math.PI) / 180) > room) {
       const limit = (Math.acos(clamp(room / nib, -1, 1)) * 180) / Math.PI;
@@ -379,7 +410,7 @@ function arm(rig, pieces, c, bones, side, late) {
     add(scale([line[1], -line[0]], bend / far), scale(late, 0.5)),
   );
   elbow[1] = Math.min(elbow[1], GROUND - 16);
-  const curve = limbCurve(from, elbow, to);
+  const curve = chainCurve([from, elbow, to], 0.16);
   // A longer arm is a thinner arm.
   const thick =
     c[`${side}.thick`] * Math.sqrt((2 * rig.arm.length) / (2 * half));
@@ -431,7 +462,7 @@ function drips(list, state, points, period) {
 
 async function draw(character, pieces, state, animation, own) {
   const { rig } = character;
-  const { c, flesh, books, hands, ripple, strands } = state;
+  const { c, crest, flesh, books, hands, ripple, strands } = state;
   const { pose } = animation;
   const bones = skeleton(rig, c);
   const canvas = new InkCanvas(rig.size, rig.look);
@@ -466,7 +497,8 @@ async function draw(character, pieces, state, animation, own) {
     const round = clamp(1 - s * s, 0, 1) ** 0.6;
     const rise = clamp(-y / 60, 0, 1);
     const [px, py] = curve([
-      x * (1 + c.belly * round * (x < 0 ? 1.1 : 0.45)) +
+      x * (1 + c.belly * round * 0.2) -
+        c.belly * round * rig.belly.size * clamp(-x / 24, 0, 1) +
         wave(-y) * rise * clamp(x / 60, -1, 1),
       y,
     ]);
@@ -496,56 +528,67 @@ async function draw(character, pieces, state, animation, own) {
     );
   });
 
+  // Hind legs of a hunting animal: knee forward, heel in the air.
   let legs = '';
+  const firm = clamp(c.bulk * 1.15, 0, 1);
   for (const side of [-1, 1]) {
     const hip = add(bones.spine[0], [
-      side * rig.leg.hip * (1 - c.rump * 0.6),
-      6 + c.rump * 30,
+      side * rig.leg.hip * (1 - c.rump * 0.4),
+      -4 + c.rump * 8,
     ]);
-    const foot = [c['feet.x'] + side * rig.leg.foot * c['feet.wide'], -12];
-    const knee = add(mixPoint(hip, foot, 0.5), [side * 10 - 8, 0]);
+    const foot = [c['feet.x'] + side * rig.leg.foot * c['feet.wide'], -6];
+    const high = foot[1] - hip[1];
+    const heel = add(foot, [clamp(high * 0.28, 12, 34), -high * 0.4]);
+    const thigh = sub(heel, hip);
+    const room = rig.leg.thigh ** 2 - (thigh[0] ** 2 + thigh[1] ** 2) / 4;
+    const knee = add(mixPoint(hip, heel, 0.5), [
+      -Math.sqrt(Math.max(room, 100)),
+      0,
+    ]);
+    knee[1] = Math.min(knee[1], GROUND - 14);
     legs += drawn(
       pieces.pierna,
-      alongCurve(limbCurve(hip, knee, foot), 1, 96, 1),
+      alongCurve(chainCurve([hip, knee, heel, foot], 0.2), 1, 150, firm),
       WHITE,
     );
-    legs += drawn(pieces.pie, ([x, y]) => add([foot[0], 0], [x, y]), WHITE);
+    legs += drawn(pieces.pie, ([x, y]) => [foot[0] + x, y], WHITE);
   }
-  // Between the legs there is always ink: a hole there would draw the eye.
   const [hx, hy] = bones.spine[0];
-  legs += blob(
-    [mix(hx, c['feet.x'], 0.6), Math.min(hy * 0.45, -8)],
-    34,
-    Math.max(-hy * 0.5, 8),
-  );
   // With the haunches in the air, the rump closes the back in one curve.
-  if (c.rump > 0) legs += blob(add([hx, hy], [-6, 26]), 72 * c.rump);
+  if (c.rump > 0) legs += blob(add([hx, hy], [-4, 8]), 46 * c.rump);
   const skirt = drawn(
     pieces.falda,
     ([x, y]) => [
-      c['skirt.x'] + x * c['skirt.w'] - (y / 62) * flesh[0][0],
+      c['skirt.x'] + x * c['skirt.w'] - (y / 34) * flesh[0][0],
       y * c['skirt.h'] * (1 + wave(x) * 0.035),
     ],
     WHITE,
   );
 
-  const mane = strands.map((nodes, i) =>
-    drawn(pieces.mechon, alongCurve(nodes, 1, 72, rig.strands[i].width), WHITE),
-  );
-  // The mane grows from a thick root, so that it never leaves a hole.
-  const root = blob(head([14, -42]), 24 * headRig.scale, 20 * headRig.scale);
-  const maneOf = (where) =>
-    mane.filter((_, i) => (rig.strands[i].from !== 'nape') === where).join('');
+  // Threads of drool under the jaw and torn rags of ink under the body.
+  const hung = (rags) =>
+    strands
+      .map((nodes, i) => {
+        const strand = rig.strands[i];
+        return isRag(strand) === rags
+          ? drawn(
+              pieces[rags ? 'jiron' : 'mechon'],
+              alongCurve(nodes, 1, 72, strand.width),
+              WHITE,
+            )
+          : '';
+      })
+      .join('');
 
   const points = {
-    jaw: jaw([-84, 34]),
-    lip: head([-104, 6]),
-    belly: torso([-60, -50]),
+    jaw: jaw([-62, 56]),
+    lip: head([-130, 20]),
+    belly: torso([-50, -90]),
     near_arm: add(near.elbow, [0, 10]),
     far_arm: add(far.elbow, [0, 10]),
     near_hand: add(near.at, [0, 12]),
     far_hand: add(far.at, [0, 12]),
-    crown: head([-30, -40]),
+    crown: head([-30, -50]),
   };
   // The drops of the far arm belong behind the body, like the arm itself.
   const wetDrops = (behind) =>
@@ -608,32 +651,40 @@ async function draw(character, pieces, state, animation, own) {
   }
   if (c['books.size'] > 0) await paint(back);
 
-  const mouth = `M${[
-    [14, -6],
-    [-60, -10],
-    [-82, -2],
-  ]
-    .map((p) => head(p).map(fmt).join(' '))
-    .join('L')}L${[
-    [-90, 8],
-    [-60, 18],
-    [6, 16],
-  ]
-    .map((p) => jaw(p).map(fmt).join(' '))
-    .join('L')}Z`;
-  await ink(drawn(pieces.mandibula, jaw, WHITE) + maneOf(true), {});
-  if (c.jaw > 3) {
-    const [mx, my] = mixPoint(head([-40, 0]), jaw([-40, 14]), 0.5);
-    const heat = clamp(c.throat, 0, 1);
-    await paint(
-      `<defs><radialGradient id="m" gradientUnits="userSpaceOnUse" cx="${fmt(mx + 14)}" cy="${fmt(my)}" r="62"><stop offset="0" stop-color="#d9ffe9" stop-opacity="${fmt(heat)}"/><stop offset="0.35" stop-color="#5fe3ae" stop-opacity="${fmt(heat)}"/><stop offset="1" stop-color="#1f6a5c" stop-opacity="0"/></radialGradient></defs><path fill="#371a3f" d="${mouth}"/><path fill="url(#m)" d="${mouth}"/>`,
-    );
-    await paint(drawn(pieces.dientes_arriba, head));
+  await paint(
+    drawn(pieces.cresta, (p) =>
+      head(add(rotate(sub(p, [8, -40]), crest - c.bristle * 14), [8, -46])),
+    ),
+  );
+  // Its darkness draws back from the front teeth as the jaws open.
+  const gape = clamp(c.jaw / 34, 0, 1);
+  const front = mix(-116, -78, gape);
+  const at = (p, map = head) => map(p).map(fmt).join(' ');
+  const hollow = at(mixPoint([-90, 12], [-30, 8], gape), (p) =>
+    mixPoint(head(p), jaw(p), 0.5),
+  );
+  const mouth = `M${at([2, 6])}L${at([-14, -14])}L${at([-60, 0])}L${at([front, 4])}Q${hollow} ${at([front + 4, 24], jaw)}L${at([-40, 20], jaw)}L${at([6, 14], jaw)}Z`;
+  await ink(drawn(pieces.mandibula, jaw, WHITE) + hung(false), {});
+  const [mx, my] = mixPoint(head([-40, 0]), jaw([-40, 14]), 0.5);
+  const heat = clamp(c.throat, 0, 1);
+  await paint(
+    `<defs><radialGradient id="m" gradientUnits="userSpaceOnUse" cx="${fmt(mx + 14)}" cy="${fmt(my)}" r="70"><stop offset="0" stop-color="#f1ffd8" stop-opacity="${fmt(heat)}"/><stop offset="0.3" stop-color="#a5dc6e" stop-opacity="${fmt(heat * 0.9)}"/><stop offset="1" stop-color="#2f4a2c" stop-opacity="0"/></radialGradient></defs><path fill="#07060a" d="${mouth}"/><path fill="url(#m)" d="${mouth}"/>`,
+  );
+  // Threads that stretch between the teeth when the jaws part.
+  let threads = '';
+  for (const { up, down, snap } of headRig.threads) {
+    if (c.jaw < 7 || c.jaw > snap) continue;
+    const [a, b] = [head(up), jaw(down)];
+    const sag = 10 * (1 - c.jaw / snap);
+    const thick = 3.4 - 2 * (c.jaw / snap);
+    threads += `<path fill="none" stroke="#5f6d66" stroke-width="${fmt(thick)}" d="M${a.map(fmt).join(' ')}Q${fmt((a[0] + b[0]) / 2 + 3)} ${fmt((a[1] + b[1]) / 2 + sag)} ${b.map(fmt).join(' ')}"/>`;
   }
+  if (threads) await paint(threads);
+  await paint(drawn(pieces.dientes_arriba, head));
   const neckCurve = [
     mixPoint(bones.spine[10], bones.chest, 0.5),
     mixPoint(bones.chest, bones.neck, 0.5),
-    add(bones.neck, rotate([-6, -22], c['head.rot'])),
+    add(bones.neck, rotate([8, -18], c['head.rot'])),
   ];
   const neck = drawn(
     pieces.cuello,
@@ -645,52 +696,57 @@ async function draw(character, pieces, state, animation, own) {
       legs +
       drawn(pieces.torso, torso, WHITE) +
       neck +
-      root +
-      maneOf(false) +
+      hung(true) +
       drawn(pieces.cabeza, head, WHITE) +
       bubbles +
       wetDrops(false),
     { shadow: 0.7 },
   );
   await paint(drawn(pieces.dientes_abajo, jaw));
+  await paint(drawn(pieces.costillas, torso), true);
   if (c.ember > 0) {
     const [ex, ey] = torso([-14, -70]);
     await paint(
-      `<defs><radialGradient id="e" gradientUnits="userSpaceOnUse" cx="${fmt(ex)}" cy="${fmt(ey)}" r="${fmt(70 + 20 * c.belly)}"><stop offset="0" stop-color="#8a5fd0" stop-opacity="${fmt(0.75 * c.ember)}"/><stop offset="0.5" stop-color="#5c3f96" stop-opacity="${fmt(0.5 * c.ember)}"/><stop offset="1" stop-color="#3a2866" stop-opacity="0"/></radialGradient></defs><circle cx="${fmt(ex)}" cy="${fmt(ey)}" r="110" fill="url(#e)"/>`,
+      `<defs><radialGradient id="e" gradientUnits="userSpaceOnUse" cx="${fmt(ex)}" cy="${fmt(ey)}" r="${fmt(70 + 20 * c.belly)}"><stop offset="0" stop-color="#a5dc6e" stop-opacity="${fmt(0.75 * c.ember)}"/><stop offset="0.5" stop-color="#4f7a45" stop-opacity="${fmt(0.5 * c.ember)}"/><stop offset="1" stop-color="#22331f" stop-opacity="0"/></radialGradient></defs><circle cx="${fmt(ex)}" cy="${fmt(ey)}" r="110" fill="url(#e)"/>`,
       true,
     );
   }
-  if (c.letters > 0) {
-    await paint(
-      `<g opacity="${fmt(c.letters)}">${drawn(pieces.letras, torso)}</g>`,
-      true,
-    );
-  }
-
   // Eyes: they shine, blink and go out.
   let eyes = '';
   let halo = '';
+  const look = (piece, at, open, size, angle, light) => {
+    const map = ([x, y]) => add(at, rotate([x * size, y * size * open], angle));
+    eyes += drawn(pieces[piece], map);
+    if (light > 0)
+      halo += `<circle cx="${fmt(at[0])}" cy="${fmt(at[1])}" r="${fmt(size * light)}" fill="url(#h)"/>`;
+  };
   headRig.eyes.forEach((eye, i) => {
-    const open = clamp(
-      c['eye.open'] *
-        (i === 0 ? 1 : 1.15 - 0.15 / Math.max(c['eye.open'], 0.2)),
-      0.1,
-      1.3,
+    const wide = c['eye.open'];
+    const open = i === 0 ? wide : wide * 1.2 - 0.2;
+    if (open < 0.06) return;
+    look(
+      i === 0 ? 'ojo' : 'punto',
+      head([eye.x, eye.y]),
+      Math.min(open, 1.5),
+      eye.scale,
+      c['head.rot'] + eye.angle - c['eye.angry'],
+      eye.halo,
     );
-    const at = head([eye.x, eye.y]);
-    const angle = c['head.rot'] + eye.angle + c['eye.angry'] * eye.turn;
-    const map = ([x, y]) =>
-      add(at, rotate([x * eye.scale, y * eye.scale * open], angle));
-    eyes += drawn(pieces[eye.piece], map);
-    halo += `<circle cx="${fmt(at[0])}" cy="${fmt(at[1])}" r="${fmt(eye.scale * eye.halo)}" fill="url(#h)"/>`;
+  });
+  // More eyes hide in the body. They open one after another.
+  rig.watchers.forEach((eye, i) => {
+    const open = clamp(c.watch * (1 + 0.35 * i) - 0.35 * i, 0, 1);
+    if (open < 0.1 || c['eye.glow'] < 0.1) return;
+    const at = torso([eye.x, eye.y]);
+    look('punto', at, open, eye.scale, c['chest.rot'] * 0.5 + eye.angle, 0);
   });
   if (c['eye.glow'] > 0) {
     await paint(
-      `<defs><radialGradient id="h"><stop offset="0" stop-color="#46c79a" stop-opacity="${fmt(0.8 * c['eye.glow'])}"/><stop offset="0.55" stop-color="#2f8f74" stop-opacity="${fmt(0.35 * c['eye.glow'])}"/><stop offset="1" stop-color="#1f6a5c" stop-opacity="0"/></radialGradient></defs>${halo}`,
+      `<defs><radialGradient id="h"><stop offset="0" stop-color="#8cc65f" stop-opacity="${fmt(0.8 * c['eye.glow'])}"/><stop offset="0.55" stop-color="#4f7a45" stop-opacity="${fmt(0.35 * c['eye.glow'])}"/><stop offset="1" stop-color="#22331f" stop-opacity="0"/></radialGradient></defs>${halo}`,
       true,
     );
   }
-  if (c['eye.open'] > 0.05) await paint(eyes);
+  if (eyes) await paint(eyes);
 
   // Near arm.
   if (c['near.size'] > 0.05) {
@@ -702,7 +758,7 @@ async function draw(character, pieces, state, animation, own) {
   }
   return {
     pixels: canvas.bytes(),
-    points: { mouth: head([-104, 12]), hand: near.at },
+    points: { mouth: head([-116, 24]), hand: near.at },
   };
 }
 
@@ -731,11 +787,27 @@ export function buildMonster(character) {
     for (const part of [name, `${name}/exit`]) {
       if (!all[part]) continue;
       const animation = perform(rig, all, part, cache);
+      // Where it hardly moves, a drawing may stay for two frames.
+      const { twos = [] } = animation.pose;
+      let run = 0;
+      let last;
       for (const state of animation.states) {
-        yield {
-          exit: part !== name,
-          ...(await draw(character, pieces, state, animation, animation.own)),
-        };
+        const slow = twos.some(([a, b]) => state.ms >= a && state.ms < b);
+        run = slow ? run + 1 : 0;
+        const hold = run > 0 && run % 2 === 0;
+        last = hold
+          ? { ...last, hold }
+          : {
+              exit: part !== name,
+              ...(await draw(
+                character,
+                pieces,
+                state,
+                animation,
+                animation.own,
+              )),
+            };
+        yield last;
       }
     }
   };
