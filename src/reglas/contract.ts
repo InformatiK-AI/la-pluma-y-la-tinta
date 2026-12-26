@@ -1,8 +1,6 @@
 // Shared numbers from docs/contrato.md. Change them there first.
 export const SCREEN = { width: 1280, height: 720 } as const;
 
-export const HEALTH = { mouse: 5, monster: 16 } as const;
-
 export const DAMAGE = { hit: 1, chargedHit: 2 } as const;
 
 export const TIMING = {
@@ -46,17 +44,62 @@ export const INVULNERABILITY_MS = 1200;
 
 export const PUDDLE = { width: 192, speedFactor: 0.5 } as const;
 
-/** Monster attacks in order: slam, ink drop, wave. */
-export const MONSTER_ATTACKS = [
-  { telegraphMs: 1100, attackMs: 300, openingMs: 1600 },
-  { telegraphMs: 1200, attackMs: 500, openingMs: 1600 },
-  { telegraphMs: 1100, attackMs: 300, openingMs: 2000 },
-] as const;
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+/** Mode preselected when the player presses play. */
+export const DEFAULT_DIFFICULTY: Difficulty = 'normal';
+
+/** Modes that get the help from the third attempt on. */
+export const HELP_MODES: readonly Difficulty[] = ['easy'];
+
+/**
+ * Fight numbers that change with the mode. `attacks` are in order: slam, ink
+ * drop, wave. `phase2At` is the monster health that starts the attack pairs.
+ */
+export const DIFFICULTIES = {
+  easy: {
+    mouseHealth: 5,
+    monsterHealth: 16,
+    phase2At: 8,
+    idleMs: 800,
+    comboGapMs: 400,
+    attacks: [
+      { telegraphMs: 1100, attackMs: 300, openingMs: 1800 },
+      { telegraphMs: 1200, attackMs: 500, openingMs: 1800 },
+      { telegraphMs: 1100, attackMs: 300, openingMs: 2200 },
+    ],
+  },
+  normal: {
+    mouseHealth: 4,
+    monsterHealth: 28,
+    phase2At: 14,
+    idleMs: 500,
+    comboGapMs: 300,
+    attacks: [
+      { telegraphMs: 950, attackMs: 300, openingMs: 1300 },
+      { telegraphMs: 1200, attackMs: 500, openingMs: 1300 },
+      { telegraphMs: 850, attackMs: 300, openingMs: 1500 },
+    ],
+  },
+  hard: {
+    mouseHealth: 3,
+    monsterHealth: 36,
+    phase2At: 24,
+    idleMs: 300,
+    comboGapMs: 200,
+    attacks: [
+      { telegraphMs: 900, attackMs: 300, openingMs: 1200 },
+      { telegraphMs: 1200, attackMs: 500, openingMs: 1200 },
+      { telegraphMs: 750, attackMs: 300, openingMs: 1200 },
+    ],
+  },
+} as const;
 
 const HELP_FROM_ATTEMPT = 3;
 const HELP_SCALE = 1.2;
 
-/** Stretches the monster's warnings and openings from the third attempt on. */
-export function helpScale(attempt: number): number {
-  return attempt >= HELP_FROM_ATTEMPT ? HELP_SCALE : 1;
+/** Stretches the monster's warnings and openings for late attempts. */
+export function helpScale(attempt: number, difficulty: Difficulty): number {
+  const helped = HELP_MODES.includes(difficulty);
+  return helped && attempt >= HELP_FROM_ATTEMPT ? HELP_SCALE : 1;
 }

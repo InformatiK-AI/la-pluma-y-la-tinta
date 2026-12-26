@@ -155,19 +155,21 @@ Las bajadas no exigen salto. Los charcos se pueden cruzar caminando. No hay llav
 
 ## 3. El monstruo
 
-Vida: 16. **Solo recibe daño mientras está `cansado`.** En otro momento el golpe rebota con un sonido y se conserva la carga. Un golpe cuenta si su intervalo activo empieza dentro de la pausa.
+La vida, los avisos y las pausas dependen del modo de dificultad (ver "Modos de dificultad"); en esta sección se dan así: Fácil / Normal / Difícil.
+
+Vida: 16 / 28 / 36. **Solo recibe daño mientras está `cansado`.** En otro momento el golpe rebota con un sonido y se conserva la carga. Un golpe cuenta si su intervalo activo empieza dentro de la pausa.
 
 ### Los tres ataques
 
 | | 1. Manotazo | 2. Gota de tinta | 3. Ola |
 |---|---|---|---|
-| Aviso | `aviso_1`, 1100: levanta el brazo sobre la cabeza | `aviso_2`, 1200: se hincha y echa la cabeza atrás; sombra en el suelo donde caerá | `aviso_3`, 1100: se aplasta contra el suelo y lo araña |
+| Aviso | `aviso_1`, 1100 / 950 / 900: levanta el brazo sobre la cabeza | `aviso_2`, 1200 en los tres modos: se hincha y echa la cabeza atrás; sombra en el suelo donde caerá | `aviso_3`, 1100 / 850 / 750: se aplasta contra el suelo y lo araña |
 | Ataque | `ataque_1`, 300 | `ataque_2`, 500: la gota vuela y cae al final | `ataque_3`, 300: la ola sale a los 100 |
 | Zona de daño | `x` 760 a 896, `y` 400 a 600 | 192 de ancho centrada en el blanco, `y` 440 a 600 | Caja de 64 de ancho y 56 de alto sobre el suelo; nace con su borde izquierdo en 896 y avanza a 420 hasta salir por la izquierda |
 | Activa | Primeros 200 de `ataque_1` | 150 desde que cae | Mientras la ola está en pantalla |
 | Daño | 1 | 1 | 1 |
 | Cómo se evita | Alejarse a `x < 736` | Salir de la sombra | Saltarla |
-| Pausa posterior (`cansado`) | 1600 | 1600 | 2000 |
+| Pausa posterior (`cansado`) | 1800 / 1300 / 1200 | 1800 / 1300 / 1200 | 2200 / 1500 / 1200 |
 | Charcos que deja | 1, centrado en 640, al terminar | 1, centrado en el blanco o en 640, lo que quede más a la izquierda | 0 |
 
 - **Blanco de la gota:** la `x` del ratón al empezar el aviso, limitada entre 96 y 872. No se mueve después. La sombra y la zona de daño se centran en el blanco, así que la gota también alcanza a quien está en posición de golpear.
@@ -175,28 +177,89 @@ Vida: 16. **Solo recibe daño mientras está `cansado`.** En otro momento el gol
 - **Saltar no esquiva la gota:** la zona empieza en `y = 440` y el salto sube 138. Se evita caminando.
 - Puede haber 2 charcos a la vez. Si aparece un tercero, desaparece el más antiguo.
 - La ola pasa por encima de los charcos sin cambiarlos.
-- **Margen para un jugador que reacciona en 350:** manotazo, necesita unos 865 de 1100 en el peor caso; gota, unos 1590 de 1700 en el peor caso (en `x = 24` dentro de un charco, camina 192 hasta `x = 216`, a 150 mientras está en el charco; con dos charcos que cubran todo el trayecto, unos 1660); ola, hay unos 360 de margen para apretar el salto.
+- El aviso dura lo que diga el modo: el motor reparte los cuadros de `aviso_1` a `aviso_3` en ese tiempo. Las zonas de daño, los daños, la velocidad de la ola y la duración de los ataques no cambian entre modos.
 
 ### Conducta
 
 1. **Entrada:** 1500 en `quieto`, sin atacar ni recibir daño.
-2. **Ciclo:** `quieto` 800 → aviso → ataque → `cansado` → vuelve a empezar.
-3. **Fase 1 (vida de 16 a 9):** manotazo, gota, ola, siempre en ese orden y de a uno. Así cada ataque se ve solo antes de combinarse.
-4. **Fase 2 (vida 8 o menos):** se revisa al empezar cada ciclo. Alterna dos parejas: primero gota y manotazo, luego manotazo y ola. Entre los dos ataques hay `quieto` 400, sin pausa para golpear; después del segundo viene su `cansado`. Los avisos no se acortan.
+2. **Ciclo:** `quieto` (800 / 500 / 300) → aviso → ataque → `cansado` → vuelve a empezar.
+3. **Fase 1 (hasta que empieza la fase 2):** manotazo, gota, ola, siempre en ese orden y de a uno. Así cada ataque se ve solo antes de combinarse.
+4. **Fase 2 (vida 8 o menos / 14 o menos / 24 o menos):** se revisa al empezar cada ciclo. Alterna dos parejas: primero gota y manotazo, luego manotazo y ola. Entre los dos ataques hay `quieto` (400 / 300 / 200), sin pausa para golpear; después del segundo viene su `cansado`. Los avisos no se acortan.
 5. Al recibir daño muestra `herido` (200) sin interrumpir la cuenta de `cansado`.
 6. **Vida 0:** desaparecen ola y charcos, `derrota` dura 2000 y sale el texto final.
 
 `cansado` tiene que leerse de lejos: cabeza baja y cuerpo caído. Los tres avisos se distinguen por la silueta. `quieto` y `cansado` son bucles de 1600.
 
-### Ayuda desde el tercer intento
+### Modos de dificultad
 
-Desde el intento 3, los tres avisos y las pausas se multiplican por 1,2 (avisos 1320, 1440 y 1320; pausas 1920, 1920 y 2400). No cambia nada más. No crece en intentos posteriores. La frase de ayuda se muestra al empezar la pelea durante 3000.
+Los tres modos usan el mismo nivel, los mismos ataques y las mismas reglas. Solo cambian estos números, que están en `DIFFICULTIES` (`src/reglas/contract.ts`):
+
+| Número | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Vida del ratón | 5 | 4 | 3 |
+| Vida del monstruo | 16 | 28 | 36 |
+| La fase 2 empieza con vida | 8 o menos (la mitad) | 14 o menos (la mitad) | 24 o menos (dos tercios) |
+| `quieto` antes de cada ciclo | 800 | 500 | 300 |
+| `quieto` entre los dos ataques de una pareja | 400 | 300 | 200 |
+| Aviso: manotazo / gota / ola | 1100 / 1200 / 1100 | 950 / 1200 / 850 | 900 / 1200 / 750 |
+| Pausa `cansado`: manotazo / gota / ola | 1800 / 1800 / 2200 | 1300 / 1300 / 1500 | 1200 / 1200 / 1200 |
+| Ayuda desde el tercer intento | Sí | No | No |
+
+No cambian: el orden de los ataques, las parejas, los daños, las zonas de golpe y de daño, la duración de los ataques, los charcos (cuántos deja cada ataque, máximo 2, ancho y freno), la invulnerabilidad de 1200, las acciones del ratón ni el recorrido antes de la pelea. Ningún aviso baja de 700 ni ninguna pausa de 1200.
+
+**Qué busca cada modo**
+
+- **Fácil:** una persona que juega poco gana en tres intentos o menos. La meta del simulador de la sección 8 de la propuesta (80 % en tres intentos) se comprueba en este modo, igual que la prueba con personas de la fase 3.
+- **Normal:** los errores cuestan caro y los ataques hay que aprenderlos. Perder varias veces antes de ganar es lo esperado.
+- **Difícil:** para quien ya gana en Normal.
+
+**Decisiones del usuario** (cada una se cambia en una línea):
+
+| Decisión | Línea en `src/reglas/contract.ts` |
+|---|---|
+| El modo propuesto al pulsar "Jugar" es Normal | `DEFAULT_DIFFICULTY` |
+| La ayuda del tercer intento existe solo en Fácil | `HELP_MODES` |
+
+#### Ayuda desde el tercer intento (solo Fácil)
+
+Desde el intento 3, los tres avisos y las pausas se multiplican por 1,2 (avisos 1320, 1440 y 1320; pausas 2160, 2160 y 2640). No cambia nada más. No crece en intentos posteriores. La frase de ayuda se muestra al empezar la pelea durante 3000.
+
+El contador de intentos es uno solo para los tres modos: quien pierde dos veces en Normal y pasa a Fácil recibe la ayuda de inmediato.
+
+#### Que todo aviso se pueda esquivar
+
+Peor caso de cada ataque para una persona que reacciona en 350, calculado con pasos de 60 Hz. El margen es el tiempo que sobra.
+
+| Ataque y peor caso | Necesita | Margen en Fácil | Margen en Normal | Margen en Difícil |
+|---|---|---|---|---|
+| Manotazo: ratón en `x = 872`, camina hasta `x < 736` | 867 de aviso | 233 | 83 | 33 |
+| Gota: ratón en `x = 24`, camina hasta `x = 216` frenado por dos charcos | 1667 de aviso más 500 de vuelo (1700) | 33 (273 con ayuda) | 33 | 33 |
+| Gota, mismo caso con un solo charco | 1600 | 100 | 100 | 100 |
+| Ola: ratón en `x = 872`, tiene que saltar | 350 de aviso | 750 | 500 | 400 |
+
+- Para saltar la ola hay una ventana de unos 340 en la que apretar salto sirve, en los tres modos.
+- La gota limita la dificultad: su aviso no puede bajar de 1167 sin dejar casos sin salida. Por eso es igual en los tres modos y lo que aprieta son la vida y las pausas.
+- Quien empieza a absorber justo cuando comienza un aviso queda quieto hasta 600. Saltar anula la absorción.
+- Con una reacción de más de 380, el peor caso de la gota ya no tiene salida en ningún modo (salvo Fácil con ayuda), y el del manotazo tampoco en Difícil: hay que aprender a no quedar en el extremo.
+
+#### Qué cambia respecto de la propuesta y el plan
+
+La propuesta aprobada no se reescribe. Mientras no se actualice, vale lo siguiente:
+
+| Texto aprobado | A qué modo aplica ahora |
+|---|---|
+| "Público: personas que juegan poco. Deberían ganar en dos o tres intentos" (sección 1) | Fácil |
+| Simulador: 80 % gana en tres intentos o menos (sección 8; F2-05 en el plan) | Fácil. Normal y Difícil no tienen meta aprobada |
+| Fase 3: 4 de 5 personas ganan en tres intentos o menos (sección 7) | Fácil. Como el juego propone Normal, a esas personas habría que pedirles que elijan Fácil |
+| Ayuda desde el tercer intento (decisión 3 y sección 5) | Solo Fácil |
+| Juego de unos 3 minutos | Fácil |
+| Vida del monstruo 16, golpe 1 y 2 (sección 5) | La vida vale para Fácil; el daño, para los tres |
 
 ### Derrota y reaparición
 
 1. Vida 0: `derrota` (1200), pantalla oscurecida y texto de caída.
-2. "Volver a intentar" con saltar, golpear o clic.
-3. El ratón reaparece en `x = 8320` del mundo con 5 de vida y sin carga. El monstruo vuelve a 16, sin ola ni charcos. El intento sube en 1.
+2. Dos opciones: "Volver a intentar" (resaltada) y "Cambiar dificultad". Saltar, golpear, Enter o clic eligen la resaltada. "Cambiar dificultad" abre la pantalla de dificultad; al elegir un modo se reaparece igual que al volver a intentar, sin repetir el recorrido.
+3. El ratón reaparece en `x = 8320` del mundo con la vida completa de su modo y sin carga. El monstruo vuelve a su vida completa, sin ola ni charcos. El intento sube en 1.
 4. Se reabre el paso en 8960 y la cámara vuelve a seguir al ratón. La sala se cierra de nuevo, y la pelea empieza, al cruzar `x = 9040`.
 
 Antes de la pelea no se puede perder. El contador de intentos vive mientras la página está abierta; no se guarda.
@@ -205,35 +268,56 @@ No hay forma de recuperar vida durante la pelea.
 
 ### Duración y dificultad estimadas
 
-**La tabla corresponde a los números anteriores** (aviso de la gota de 900 y blanco limitado a 640). No se volvió a simular la pelea después de cambiarlos.
+Simulación con un guion desechable fuera del repositorio: 600 series por fila, con las reglas y números de arriba (gota con aviso de 1200 y blanco hasta 872), hasta 10 intentos seguidos. Los jugadores no aprenden de un intento al otro: la mejora real se ve pasando de una fila a otra. No reemplaza al simulador de `qa-publicacion` ni a personas reales.
 
-Se simuló con un guion desechable: 300 series, jugador que no absorbe, con las reglas de arriba. No reemplaza al simulador de `qa-publicacion` ni a personas reales.
+"Reacción / error" es el tiempo en reaccionar y la parte de las esquivas y golpes que fallan. Cada casilla: gana al primer intento / en 3 o menos / en 10 o menos.
 
-| Jugador artificial | Gana al primer intento | Gana en 3 o menos | Duración media de la pelea ganada |
+**Sin absorber**
+
+| Jugador artificial | Fácil | Normal | Difícil |
 |---|---|---|---|
-| Reacciona en 350, falla 1 de 5 (el de la sección 8 de la propuesta) | 99 % | 100 % | 47 s |
-| Reacciona en 500, falla 35 de 100 | 39 % | 89 % | 75 s |
-| Reacciona en 550, falla 45 de 100 | 6 % | 41 % | 72 s |
+| 550 / 45 % (juega muy poco) | 6 / 29 / 84 % | 0 / 0 / 0 % | 0 / 0 / 0 % |
+| 500 / 35 % (juega poco) | 41 / 81 / 100 % | 0 / 0 / 0 % | 0 / 0 / 0 % |
+| 350 / 20 % (el de la sección 8 de la propuesta) | 97 / 100 / 100 % | 23 / 59 / 95 % | 3 / 10 / 28 % |
+| 300 / 8 % (juega seguido) | 100 / 100 / 100 % | 95 / 100 / 100 % | 58 / 93 / 100 % |
+| 280 / 3 % (experto) | 100 / 100 / 100 % | 100 / 100 / 100 % | 95 / 100 / 100 % |
 
-Recorrer el nivel sin detenerse toma unos 30 s; con saltos, lectura y manchas se estima 1:30 a 2:00. El total esperado es de 2 a 3 minutos. Si la pelea resulta difícil o fácil, se cambian primero las pausas y después la vida del monstruo.
+**Absorbiendo tinta cuando puede**
+
+| Jugador artificial | Fácil | Normal | Difícil |
+|---|---|---|---|
+| 550 / 45 % | 17 / 53 / 98 % | 0 / 0 / 0 % | 0 / 0 / 0 % |
+| 500 / 35 % | 65 / 95 / 100 % | 0 / 1 / 5 % | 0 / 0 / 0 % |
+| 350 / 20 % | 98 / 100 / 100 % | 59 / 91 / 100 % | 0 / 2 / 4 % |
+| 300 / 8 % | 100 / 100 / 100 % | 98 / 100 / 100 % | 53 / 89 / 100 % |
+| 280 / 3 % | 100 / 100 / 100 % | 100 / 100 / 100 % | 93 / 100 / 100 % |
+
+- La pelea ganada dura en promedio 30 a 60 s en Fácil, 50 a 110 s en Normal y 80 a 130 s en Difícil.
+- Fácil: las pausas subieron de 1600 / 1600 / 2000 a 1800 / 1800 / 2200. Con las anteriores y la gota actual, el jugador de 500 / 35 % ganaba en tres intentos solo el 65 %; ahora, el 81 %.
+- Recorrer el nivel sin detenerse toma unos 30 s; con saltos, lectura y manchas se estima 1:30 a 2:00. En Fácil el total es de 2 a 3 minutos; en Normal y Difícil, con reintentos, es más.
+- Si un modo resulta difícil o fácil, se cambian primero sus pausas y después la vida del monstruo.
 
 ## 4. Pantallas, menú y opciones
 
 | Pantalla | Contenido |
 |---|---|
 | Título | Nombre del juego, "Jugar", "Opciones" |
+| Dificultad (al pulsar "Jugar" o "Cambiar dificultad") | "Fácil", "Normal" y "Difícil", cada una con su frase, y "Volver" (al título o a la pantalla de derrota, según desde dónde se abrió) |
 | Pausa (Esc; botón Start del mando) | "Continuar", "Opciones", "Salir al título". Detiene todo. También se activa si se oculta la pestaña |
 | Opciones | Controles de teclado y de mando, "Música" y "Efectos" (0 a 10; empiezan en 7 y 8), "Restablecer", "Volver" |
-| Derrota | Texto de caída y "Volver a intentar" |
+| Derrota | Texto de caída, "Volver a intentar" y "Cambiar dificultad" |
 | Final | Textos de cierre, "Jugar de nuevo", "Volver al título" |
 
+- Al abrir la pantalla de dificultad está resaltado el último modo elegido; la primera vez, Normal. Elegirlo empieza el juego.
+- El modo se cambia desde la pantalla de derrota o, saliendo al título, al pulsar "Jugar" (el recorrido empieza de nuevo). No se cambia a mitad de una pelea. "Jugar de nuevo" conserva el modo.
+- El modo no se guarda: vale mientras la página está abierta.
 - Los menús se usan con flechas o W y S, Enter o Espacio para elegir, Esc para volver; con cruceta o palanca, botón inferior para elegir y derecho para volver; o con clic.
 - En volumen, izquierda y derecha cambian de a 1.
 - Para cambiar un control: elegir la acción y apretar la tecla o botón nuevo. Si ya estaba en uso, las dos acciones intercambian. Esc cancela y no se puede asignar. Se pueden cambiar saltar, golpear, absorber e ir a cada lado.
 - Controles y volumen se guardan en el navegador (`localStorage`).
 - Las ayudas muestran la tecla o el botón asignado, según lo último que se usó.
 
-**En pantalla durante el juego:** vida del ratón (5 gotas, arriba a la izquierda, desde T4), carga (la punta de la pluma brilla y aparece un icono de gota junto a la vida o, antes de T4, arriba a la izquierda), y vida del monstruo (barra de 16 partes, arriba al centro, solo en la pelea). Lo cargado y lo absorbible se distinguen por brillo y movimiento, no solo por color.
+**En pantalla durante el juego:** vida del ratón (5, 4 o 3 gotas según el modo, arriba a la izquierda, desde T4), carga (la punta de la pluma brilla y aparece un icono de gota junto a la vida o, antes de T4, arriba a la izquierda), y vida del monstruo (barra con una parte por punto de vida: 16, 28 o 36, arriba al centro, solo en la pelea). Lo cargado y lo absorbible se distinguen por brillo y movimiento, no solo por color.
 
 ## 5. Eventos con sonido
 
@@ -259,9 +343,9 @@ Recorrer el nivel sin detenerse toma unos 30 s; con saltos, lectura y manchas se
 | `checkpoint` | Se enciende el tintero |
 | `arena_close` | Se cierra la sala |
 | `boss_appear` | Entrada del monstruo |
-| `boss_warn_1` | Aviso del manotazo (1100) |
-| `boss_warn_2` | Aviso de la gota (900) |
-| `boss_warn_3` | Aviso de la ola (1100) |
+| `boss_warn_1` | Aviso del manotazo (1100 / 950 / 900) |
+| `boss_warn_2` | Aviso de la gota (1200) |
+| `boss_warn_3` | Aviso de la ola (1100 / 850 / 750) |
 | `boss_slam` | Cae el manotazo |
 | `boss_drop_launch` | Sale la gota |
 | `boss_drop_land` | Cae la gota |
@@ -273,7 +357,7 @@ Recorrer el nivel sin detenerse toma unos 30 s; con saltos, lectura y manchas se
 | `boss_defeat` | `derrota` del monstruo |
 | `victory` | Texto final |
 
-Los tres `boss_warn_*` deben distinguirse entre sí. Ningún sonido es la única señal de algo.
+Los tres `boss_warn_*` deben distinguirse entre sí y durar como máximo lo que su aviso en Difícil (900, 1200 y 750). La pantalla de dificultad usa los sonidos de menú. Ningún sonido es la única señal de algo.
 
 ## 6. Textos en pantalla
 
@@ -284,6 +368,13 @@ Los tres `boss_warn_*` deben distinguirse entre sí. Ningún sonido es la única
 | `title` | La pluma y la tinta |
 | `menu_play` | Jugar |
 | `menu_options` | Opciones |
+| `diff_title` | Elige la dificultad |
+| `diff_easy` | Fácil |
+| `diff_easy_text` | Para disfrutar sin apuro. |
+| `diff_normal` | Normal |
+| `diff_normal_text` | Tendrás que aprender los ataques. |
+| `diff_hard` | Difícil |
+| `diff_hard_text` | Cada error pesa. |
 | `pause_title` | Pausa |
 | `menu_resume` | Continuar |
 | `menu_quit` | Salir al título |
@@ -310,12 +401,13 @@ Los tres `boss_warn_*` deben distinguirse entre sí. Ningún sonido es la única
 | `help` | El monstruo pierde fuerza: ahora ataca un poco más lento. |
 | `defeat_title` | La tinta te venció |
 | `defeat_retry` | Volver a intentar |
+| `defeat_change` | Cambiar dificultad |
 | `win_title` | La tinta se aquieta |
 | `win_text` | La biblioteca vuelve a respirar. |
 | `win_again` | Jugar de nuevo |
 | `win_menu` | Volver al título |
 
-`tip_boss` se muestra 3000 en el primer intento, al empezar la pelea.
+`tip_boss` se muestra 3000 en el primer intento, al empezar la pelea. `help` solo aparece en Fácil.
 
 ## 7. Sala gris de F1-03
 
@@ -330,5 +422,7 @@ Una pantalla fija de 1280 × 720, con formas grises, paredes en `x = 0` y `x = 1
 | Bloque para golpear | 1088 a 1184, de `y = 360` a 600 | Vida 6 con tres etapas; reaparece 2000 después de romperse; si el ratón ocupa ese espacio, espera a que salga |
 | Lectura de estado, arriba a la izquierda | | Vida, carga, animación actual |
 | Tecla H (solo en esta sala) | | Daña 1 al ratón, para probar `herido`, `derrota` y reaparición en `x = 160` |
+
+La vida del ratón en esta sala es 5.
 
 Pruebas mínimas: la altura y la distancia medidas del salto, y que cada acción dure lo de la tabla.
