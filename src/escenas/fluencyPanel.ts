@@ -19,7 +19,7 @@ export function showFluency(game: Phaser.Game): void {
   panel.setAttribute('role', 'status');
   Object.assign(panel.style, {
     position: 'fixed',
-    left: '12px',
+    right: '12px',
     bottom: '12px',
     padding: '8px 14px',
     background: '#1b1712',
@@ -63,6 +63,7 @@ function describe(
   finished: boolean,
   { renderer }: Phaser.Game,
 ): string {
+  if (result.measuredMs === 0) return 'Fluidez: empezando a medir';
   const number = (value: number, digits = 0) =>
     value.toLocaleString('es', {
       minimumFractionDigits: digits,

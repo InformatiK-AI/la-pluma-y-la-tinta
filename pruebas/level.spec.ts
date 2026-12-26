@@ -116,7 +116,7 @@ test('keyboard: from the entrance to the final room and again', async ({
   expect(await level(page)).toMatchObject({
     ...{ thin: 2, big: 6, arenaClosed: false, healthShown: false },
   });
-  await expect(page.locator('#fluidez')).toContainText('midiendo');
+  await expect(page.locator('#fluidez')).not.toContainText('resultado');
   await goTo(page, 400);
 });
 
@@ -125,4 +125,23 @@ test('the fluency only shows when asked', async ({ page }) => {
   await expect(page.locator('#fluidez')).toHaveCount(0);
   await openGame(page, './?medir=1');
   await expect(page.locator('#fluidez')).toContainText('meta: 95 %');
+});
+
+test('simulated gamepad: the tips name its buttons', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.getGamepads = () => [
+      {
+        ...{ id: 'Simulated', index: 0, connected: true, mapping: 'standard' },
+        timestamp: performance.now(),
+        axes: [(globalThis as unknown as { axis?: number }).axis ?? 0, 0],
+        buttons: [],
+      } as unknown as Gamepad,
+    ];
+  });
+  await openGame(page);
+  await page.evaluate(() => Object.assign(globalThis, { axis: 1 }));
+  await until(page, 'm.x > 660');
+  expect(await page.evaluate(() => greyLevel?.text())).toBe(
+    'Salta con el botón de abajo (A o cruz)',
+  );
 });

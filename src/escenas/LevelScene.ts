@@ -50,7 +50,9 @@ export const JOURNEY = {
   restarted: 'journey-restarted',
 } as const;
 
-const BLOT_COLOUR = 0x2b2822;
+/** Lighter than the mouse, which stands in front of it. */
+const BLOT_COLOUR = 0x4f5a66;
+const LIFE = 0x2b2822;
 const SHELF = 0xd9ccae;
 const CAMERA_CLOSE_MS = 600;
 const TEXT_FADE_MS = 250;
@@ -70,7 +72,9 @@ const CONTROLS: Controls<Action | 'restart'> = {
 
 declare global {
   /** Read by the browser tests. The game never uses it. */
-  var greyLevel: { level: Level; frame: () => string } | undefined;
+  var greyLevel:
+    | { level: Level; frame: () => string; text: () => string }
+    | undefined;
 }
 
 /** The whole level with grey shapes (F2-02). */
@@ -106,7 +110,8 @@ export class LevelScene extends Phaser.Scene {
     this.inkwell = this.add.graphics();
     this.blots = { thin: this.add.graphics(), big: this.add.graphics() };
     this.gate = this.add.graphics();
-    drawStone(this.gate, { ...GATE, top: 0 });
+    // The screen ends where the wall does, so a strip of it stays in view.
+    drawStone(this.gate, { ...GATE, right: GATE.right + 12, top: 0 });
     this.view = new MouseView(this);
     this.puddles = this.add.graphics();
 
@@ -158,6 +163,7 @@ export class LevelScene extends Phaser.Scene {
     globalThis.greyLevel = {
       level: this.level,
       frame: () => this.view.sprite.frame.name,
+      text: () => this.text.text,
     };
   }
 
@@ -253,7 +259,7 @@ export class LevelScene extends Phaser.Scene {
     if (healthShown) {
       const full = DIFFICULTIES[DEFAULT_DIFFICULTY].mouseHealth;
       for (let i = 0; i < full; i++) {
-        drop(this.hud, x, 52, 0.8, i < mouse.health ? BLOT_COLOUR : STONE);
+        drop(this.hud, x, 52, 0.8, i < mouse.health ? LIFE : STONE);
         if (i >= mouse.health) drop(this.hud, x, 52, 0.6, STONE_LIGHT);
         x += 40;
       }

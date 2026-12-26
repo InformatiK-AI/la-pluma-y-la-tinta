@@ -6,6 +6,9 @@ test('tips name the assigned key or button', () => {
   expect(textFor('tip_jump', DEFAULT_CONTROLS, 'key')).toBe(
     'Salta con Espacio',
   );
+  expect(textFor('tip_move', DEFAULT_CONTROLS, 'key')).toBe(
+    'Muévete con ← (A) y → (D)',
+  );
   expect(textFor('tip_hit', DEFAULT_CONTROLS, 'pad')).toBe(
     'Golpea la mancha con el botón izquierdo (X o cuadrado)',
   );

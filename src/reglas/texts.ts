@@ -36,7 +36,10 @@ export function controlName(controls: readonly string[], device: Device) {
     .map(
       (control) => NAMES[control] ?? control.replace(/^\w+:(?:Key|Digit)?/, ''),
     );
-  return device === 'pad' ? (names[0] ?? '') : names.join(' o ');
+  const [first = '', ...others] = names;
+  // One is enough on the gamepad: its names are long.
+  if (device === 'pad' || others.length === 0) return first;
+  return `${first} (${others.join(', ')})`;
 }
 
 /** Puts the assigned controls in the places marked with braces. */
