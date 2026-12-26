@@ -375,11 +375,15 @@ const placer = (node) => (p) =>
 
 // --- Ink effects ----------------------------------------------------------------
 
-/** The stroke left by the nib: it follows the real arc of the swing. */
+/**
+ * The stroke left by the nib: it follows the real arc of the swing. Nothing is
+ * drawn after frame `last`, so the stroke shows only while the hit is active.
+ */
 function drawTrail(trail, read, rig, frame) {
   const head = Math.min(frame, trail.to);
   const tail = Math.max(trail.from, frame - trail.length);
-  if (frame < trail.from || head - tail < 0.7) return '';
+  if (frame < trail.from || frame > trail.last) return '';
+  if (head - tail < 0.7) return '';
   const fade = 1 - clamp((frame - trail.to) / trail.length, 0, 1);
   const steps = 40;
   const spine = [];
