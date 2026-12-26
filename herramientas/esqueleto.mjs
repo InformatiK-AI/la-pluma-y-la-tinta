@@ -111,6 +111,8 @@ function solve(rig, pose) {
     tail: {
       position: add(hip, rotate(spine.tail, p('hip.rot'))),
       rot: p('hip.rot'),
+      // Pointing towards the camera, it looks shorter.
+      sy: p('tail.stretch'),
     },
   };
   const missing = [];
@@ -134,23 +136,24 @@ function solve(rig, pose) {
     add(onSpine(bone * arm.height), rotate(arm.at[side], chest));
   const swing = (side, hand) =>
     add(shoulder(side), rotate([0, p(`${hand}.r`)], p(`${hand}.a`)));
-  const reach = (side, target) =>
-    bend(shoulder(side), target, arm.upper, arm.fore, 1);
+  // An arm that must go further stretches, as in a smear, instead of falling short.
+  const reach = (side, target) => {
+    const far = Math.hypot(...sub(target, shoulder(side)));
+    const k = clamp(far / (arm.upper + arm.fore), 1, arm.stretch);
+    return bend(shoulder(side), target, arm.upper * k, arm.fore * k, 1);
+  };
   const free = p('quill.free');
   const own = swing('near', 'hand');
   const loose = [p('quill.x'), p('quill.y')];
   const quillRot = p('quill.rot');
-  const owner = mixPoint(
+  // `quill.grip` moves the hand along the quill, from the middle to the nib.
+  const owner = sub(
     reach('near', own).end,
-    reach('far', swing('far', 'far_hand')).end,
-    p('quill.side'),
+    rotate([0, p('quill.grip') * p('quill.stretch')], quillRot),
   );
   const held = mixPoint(owner, loose, free);
   const onQuill = (d) => add(held, rotate([0, d], quillRot));
-  const near = reach(
-    'near',
-    mixPoint(own, onQuill(p('hand.slide')), p('hand.lock')),
-  );
+  const near = reach('near', own);
   const far = reach(
     'far',
     mixPoint(
@@ -168,6 +171,7 @@ function solve(rig, pose) {
     sy: p('quill.stretch'),
   };
   placed.nib = onQuill(rig.nib * p('quill.stretch'));
+  placed.tip = onQuill(-rig.tip * p('quill.stretch'));
   for (const { name, parent, at } of rig.chains) {
     const node = placed[parent];
     const sy = node.sy ?? 1;
@@ -180,13 +184,37 @@ function solve(rig, pose) {
   }
 
   // Where a point of the resting cape goes on this body.
-  const drape = ([x, y]) => {
+  const onBody = ([x, y]) => {
     const d = bone - y * stretch;
     if (d >= 0) {
       return add(onSpine(d), rotate([x * width, 0], angleAt(d)));
     }
-    const hang = p('hip.rot') * spine.hang;
+    const hang = p('hip.rot') * p('cape.hang');
     return add(hip, rotate([x * width, -d], hang));
+  };
+  // `cape.swing` turns the whole sheet around the neck, more towards the hem:
+  // 0 hangs, 90 flies straight back, 150 goes up.
+  const swung = p('cape.swing');
+  const drape = ([x, y], follows = 1) => {
+    const v = clamp(y / 45, 0, 1);
+    // Over a lying body the hem slides down to the ground.
+    const lying = mix(x, (x + 18) * 0.55, p('cape.flat') * v);
+    const body = onBody([lying, y]);
+    if (swung === 0) return body;
+    // It leaves the neck with the chest and bends little by little.
+    const turnAt = (w) =>
+      mix(
+        chest * 0.5 + swung * follows * 0.5,
+        chest * 0.15 + swung * follows,
+        smooth(clamp(w * 1.3, 0, 1)),
+      );
+    let flying = add(neck, rotate([0, Math.min(y, 0)], chest));
+    for (let i = 0; i < 8 && y > 0; i++) {
+      flying = add(flying, rotate([0, y / 8], turnAt((v * (i + 0.5)) / 8)));
+    }
+    flying = add(flying, rotate([x * width, 0], turnAt(v)));
+    const k = smooth(clamp(Math.abs(swung) / 14, 0, 1));
+    return mixPoint(body, flying, k);
   };
   return { placed, drape, missing };
 }
@@ -323,7 +351,7 @@ function simulate(rig, poses, name) {
       };
       const lift = pose['cape.lift'];
       const place = (p) => {
-        const [x, y] = body.drape(p);
+        const [x, y] = body.drape(p, cloth.follows);
         return [x + lift * clamp(p[1] / 40, 0, 1) * (p[0] < 0 ? -1 : 0.6), y];
       };
       stepCloth(cloth, place, air, dt);
@@ -358,33 +386,49 @@ function simulate(rig, poses, name) {
 
 // --- Ink on the ground ----------------------------------------------------------
 
-/**
- * The puddle at the nib while it drinks: the ink runs along the ground, climbs
- * the nib in waves and is gone. It never leaves the quill.
- */
-function drawPool(pool, { ms, placed, pose }) {
+/** The puddle in front of the body: it shrinks as the quill drinks it. */
+function drawPool(pool, { ms, placed }) {
   const width = track(pool.width)(ms);
   if (width < 1) return '';
-  const climb = track(pool.climb)(ms);
-  const [x] = placed.nib;
-  const up = add(placed.nib, rotate([0, -climb], pose['quill.rot']));
+  const [nibX] = placed.nib;
+  // Only a nib that touches the ink lifts it a little.
+  const touch = smooth(clamp((placed.nib[1] + 8) / 6, 0, 1));
   const edge = [];
   for (let i = 0; i <= 160; i++) {
     const s = i / 80 - 1;
-    const far = Math.abs(s) * width;
+    const x = pool.at + s * width;
+    const far = Math.abs(x - nibX);
     // Waves that travel towards the nib.
     const wave = Math.max(0, Math.sin(far / 5 + ms / pool.pulse)) ** 2;
-    const depth = (3 + 3.4 * wave) * Math.sqrt(1 - s * s);
-    const pull = Math.exp(-((far / 5.5) ** 1.4));
-    edge.push(mixPoint([x + s * width, 0.5 - depth], up, pull));
+    const depth = (3 + 2.4 * wave) * Math.sqrt(1 - s * s);
+    const pull = 5 * touch * Math.exp(-((far / 5) ** 2)) * (1 - s * s);
+    edge.push([x, 0.5 - depth - pull]);
   }
   const under = edge.map((_, i) => [
-    x + (1 - i / 80) * width,
+    pool.at + (1 - i / 80) * width,
     0.5 + 2.5 * Math.sin((Math.PI * i) / 160),
   ]);
   const shine = (from, to) => toPath(edge.slice(from, to), false);
   const line = `fill="none" stroke="${pool.shine}" stroke-width="1.2" stroke-linecap="round"`;
-  return `<path d="${toPath([...edge, ...under], true)}" fill="${pool.fill}"/><path d="${shine(30, 48)}" ${line}/><path d="${shine(104, 116)}" ${line}/>`;
+  return `<path d="${toPath([...edge, ...under], true)}" fill="${pool.fill}"/><path d="${shine(26, 46)}" ${line}/><path d="${shine(112, 128)}" ${line}/>`;
+}
+
+/** The ink that climbs the quill, from the nib to the end of the plume. */
+function drawClimb(pool, { ms }, rig, onNib, onPlume) {
+  const climb = track(pool.climb)(ms);
+  const fade = track(pool.fade)(ms);
+  if (climb < 1 || fade < 0.02) return '';
+  // The plume starts 5 px above the middle of the quill.
+  const at = (d) =>
+    d < rig.nib + 5 ? onNib([0, rig.nib - d]) : onPlume([0, rig.nib + 5 - d]);
+  const line = (from, to, width, color) => {
+    const points = [];
+    for (let d = from; d <= to; d += 2) points.push(onGround(at(d)));
+    if (points.length < 2) return '';
+    return `<path d="${toPath(points, false)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+  // A drop of light goes up with the ink.
+  return `<g opacity="${fmt(fade)}">${line(0, climb, 3.6, pool.fill)}${line(Math.max(2, climb - 12), climb - 3, 1.5, pool.shine)}</g>`;
 }
 
 // --- Drawing --------------------------------------------------------------------
@@ -406,7 +450,14 @@ const glow = (map, center, facing, floor) => {
   return clamp(0.42 + 0.7 * Math.cos((turned - facing) * RAD), floor, 1);
 };
 
+const isOut = ({ pose }) => pose['eye.out'] >= 0.5;
+const isBehind = ({ pose }) => pose['quill.behind'] >= 0.5;
+
 const HIDDEN = {
+  out: (state) => !isOut(state),
+  awake: isOut,
+  behind: (state) => !isBehind(state),
+  front: isBehind,
   open: ({ pose }) => pose['eye.squint'] >= 0.5 || pose['eye.open'] < 0.3,
   closed: ({ pose }) => pose['eye.squint'] >= 0.5 || pose['eye.open'] >= 0.3,
   squint: ({ pose }) => pose['eye.squint'] < 0.5,
@@ -454,6 +505,12 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
       if (layer.effect === 'pool' && animation.pool) {
         body += drawPool(animation.pool, state);
       }
+      if (layer.effect === 'climb' && animation.pool) {
+        const [onNib, onPlume] = ['quill', 'plume'].map((b) =>
+          mapper(b, state),
+        );
+        body += drawClimb(animation.pool, state, rig, onNib, onPlume);
+      }
       if (layer.effect) continue;
       const { bone, piece, when, rim } = layer;
       if (when?.some((test) => HIDDEN[test](state))) continue;
@@ -491,11 +548,11 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
       problems.push('the nib goes through the ground');
     const [ox, oy] = rig.origin;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-ox} ${-oy} ${size} ${size}"><defs>${defs}</defs>${body}</svg>`;
-    const { nib, head, near_ball: near, far_ball: far } = state.placed;
+    const { nib, tip, head, near_ball: near, far_ball: far } = state.placed;
     return {
       svg,
       problems,
-      marks: { nib, head: placer(head)([4, -18]), near, far },
+      marks: { nib, tip, head: placer(head)([4, -18]), near, far },
     };
   });
 }

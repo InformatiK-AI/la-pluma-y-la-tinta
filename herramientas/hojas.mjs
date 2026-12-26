@@ -31,6 +31,7 @@ const COLUMNS = 21;
 const PNG = { compressionLevel: 9, adaptiveFiltering: true };
 const MARKS = {
   nib: '#9b2c20',
+  tip: '#e2b866',
   head: '#1b1712',
   near: '#6b5638',
   far: '#2f5d8a',
@@ -161,7 +162,7 @@ const canvas = (width, height, background) =>
 
 /**
  * One strip per animation: every frame with a ground line, the paths of nib,
- * head and feet with one dot per frame, and the silhouettes at 64 px.
+ * feather tip, head and feet with one dot per frame, and the silhouettes at 64 px.
  */
 async function writeStrips(name, { images, size, ox, oy, info }) {
   const perRow = 8;
