@@ -46,6 +46,8 @@ export interface ActionState<A extends string = Action> {
   move: -1 | 0 | 1;
 }
 
+export type Device = 'key' | 'pad';
+
 const STICK_THRESHOLD = 0.4;
 
 export class ActionReader<A extends string = Action> {
@@ -55,6 +57,8 @@ export class ActionReader<A extends string = Action> {
   /** When each control was last pressed, to know which direction wins. */
   private readonly order = new Map<string, number>();
   private count = 0;
+  /** What the player touched last, to name the right control on screen. */
+  device: Device = 'key';
 
   constructor(private readonly controls: Controls<A | Action>) {}
 
@@ -95,6 +99,7 @@ export class ActionReader<A extends string = Action> {
 
   private press(control: string): void {
     this.fresh.add(control);
+    this.device = control.startsWith('pad:') ? 'pad' : 'key';
     this.order.set(control, ++this.count);
   }
 

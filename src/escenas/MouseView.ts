@@ -15,6 +15,8 @@ const GLOW_SIZE = 96;
 const INK = 0x1b1712;
 const CHARGED_INK = 0x2f5d8a;
 const CHARGED_LIGHT = 0xa9cdec;
+/** Phaser skips what has no opacity at all. */
+const UNSEEN = 0.001;
 const BLINK = { periodMs: 200, alpha: 0.35 } as const;
 
 /**
@@ -82,7 +84,12 @@ export class MouseView {
   private drawGlow(on: boolean, x: number, y: number, timeMs: number): void {
     const pulse = Math.sin(timeMs / 130);
     const size = 44 + 8 * pulse;
-    this.glow.setVisible(on).setPosition(x, y).setDisplaySize(size, size);
+    // Without a charge it is there but cannot be seen: the first time that it is
+    // drawn takes several frames, and that must happen while loading.
+    this.glow
+      .setAlpha(on ? 1 : UNSEEN)
+      .setPosition(x, y)
+      .setDisplaySize(size, size);
     // Drops of light climb from the tip, so the charge is not only a colour.
     this.sparks.forEach((spark, i) => {
       const life = (timeMs / 900 + i / this.sparks.length) % 1;
