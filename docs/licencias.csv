@@ -1,7 +1,8 @@
 archivo,titulo,autor,licencia,fuente,fecha
 public/licencias/eb-garamond-OFL.txt,EB Garamond (fuente incluida en la compilación),The EB Garamond Project Authors,OFL-1.1,https://github.com/octaviopardo/EBGaramond12,2026-12-26
 public/licencias/phaser-MIT.txt,Phaser 4.3.0 (motor incluido en la compilación),Richard Davey y Phaser Studio Inc.,MIT,https://github.com/phaserjs/phaser,2026-12-26
+public/licencias/zzfx-MIT.txt,ZzFX 1.4.0 (código de los efectos incluido en la compilación y en la página de escucha),Frank Force,MIT,https://github.com/KilledByAPixel/ZzFX,2026-12-26
 public/audio/monstruo-aparece.ogg,"80 CC0 creature SFX #2 (roar_05, más grave y con eco)",rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
 public/audio/monstruo-fase-2.ogg,"80 CC0 creature SFX #2 (roar_06, más grave y con eco)",rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
 public/audio/monstruo-herido.ogg,"80 CC0 creature SFX #2 (monster_12, más grave)",rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
-public/audio/monstruo-derrota.ogg,"80 CC0 creature SFX (monster_04, más grave y con eco)",rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/monstruo-derrota.ogg,"80 CC0 creature SFX (monster_04, más grave, con eco y armónicos añadidos)",rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26

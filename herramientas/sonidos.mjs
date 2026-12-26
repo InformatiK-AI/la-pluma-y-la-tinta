@@ -23,7 +23,11 @@ if (rest.length > 0) throw new Error('The page must be a single script');
 
 const template = await readFile('herramientas/sonidos-pagina.html', 'utf8');
 const code = chunk.code.replaceAll(/<\/(script)/gi, '<\\/$1');
-const html = template.replace('/*SCRIPT*/', () => code);
+// The page carries the ZzFX code, so it has to carry its license too.
+const license = await readFile('public/licencias/zzfx-MIT.txt', 'utf8');
+const html = template
+  .replace('/*ZZFX_LICENSE*/', () => license.replaceAll('<', '&lt;'))
+  .replace('/*SCRIPT*/', () => code);
 await mkdir(dirname(target), { recursive: true });
 await writeFile(target, html);
 console.log(`${target}: ${(html.length / 1024).toFixed(0)} KB`);

@@ -158,16 +158,20 @@ async function load() {
   }
 }
 
-/** Puts a sound into a context. Returns its source and volume node. */
+/**
+ * Puts a sound into a context. Returns its source and volume node, and a
+ * second node for fades, so that moving a slider does not undo a fade.
+ */
 function start(target, id, at) {
   const source = target.createBufferSource();
   source.buffer = buffers[id];
   source.loop = SOUNDS[id].loop;
   const node = target.createGain();
   node.gain.value = gain(id, volumes[SOUNDS[id].channel]);
-  source.connect(node).connect(target.destination);
+  const fade = target.createGain();
+  source.connect(node).connect(fade).connect(target.destination);
   source.start(at);
-  return { id, source, node };
+  return { id, source, node, fade };
 }
 
 function scheduleMix(target, mix, at) {
@@ -176,9 +180,8 @@ function scheduleMix(target, mix, at) {
   const nodes = [music];
   for (const [time, id] of mix.events) {
     if (id === 'fade') {
-      const level = gain(mix.music, volumes.music);
-      music.node.gain.setValueAtTime(level, at + time);
-      music.node.gain.linearRampToValueAtTime(
+      music.fade.gain.setValueAtTime(1, at + time);
+      music.fade.gain.linearRampToValueAtTime(
         0,
         at + time + MUSIC_FADE_MS / 1000,
       );
@@ -210,10 +213,9 @@ function play(id, button) {
   playing = mix ? scheduleMix(context, mix, now) : [start(context, id, now)];
   current = button;
   button.classList.add('on');
-  playing[0].source.onended = () => {
-    if (!mix) stopAll();
-  };
-  if (mix) setTimeout(() => current === button && stopAll(), mix.length * 1000);
+  // The first source of a mix is its music, which stops when the mix ends.
+  // stopAll() removes this handler, so an old mix cannot stop a new one.
+  playing[0].source.onended = stopAll;
 }
 
 const answer = document.querySelector('#answer');
@@ -273,7 +275,6 @@ for (const channel of ['music', 'sfx']) {
     value.textContent = slider.value;
     for (const { id, node } of playing) {
       if (SOUNDS[id].channel === channel) {
-        node.gain.cancelScheduledValues(0);
         node.gain.value = gain(id, volumes[channel]);
       }
     }

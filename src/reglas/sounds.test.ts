@@ -6,13 +6,14 @@ import { MUSIC_RATE, renderMusic } from './music';
 import {
   DEFAULT_VOLUMES,
   gain,
+  HEADROOM,
   render,
   SOUND_IDS,
   SOUNDS,
   type Sound,
   type SoundId,
 } from './sounds';
-import type { BuildSamples } from './synth';
+import { type BuildSamples, PEAK } from './synth';
 
 let build: BuildSamples;
 
@@ -114,5 +115,16 @@ test('the music loops have no jump at the joint', () => {
 test('music and effects have separate volumes', () => {
   expect(DEFAULT_VOLUMES).toEqual({ music: 7, sfx: 8 });
   expect(gain('music_boss', 0)).toBe(0);
-  expect(gain('ui_move', 10)).toBe(SOUNDS.ui_move.volume);
+  expect(gain('ui_move', 10)).toBeCloseTo(SOUNDS.ui_move.volume * HEADROOM);
+});
+
+test('the music and one effect do not clip at volume 10', () => {
+  const loudest = (channel: 'music' | 'sfx') =>
+    Math.max(
+      ...SOUND_IDS.filter((id) => SOUNDS[id].channel === channel).map((id) =>
+        gain(id, 10),
+      ),
+    );
+  // PEAK bounds the sounds made in code; the stored files peak below it.
+  expect(PEAK * (loudest('music') + loudest('sfx'))).toBeLessThanOrEqual(1);
 });

@@ -21,6 +21,12 @@ export type Sound = {
 export const VOLUME_STEPS = 10;
 export const DEFAULT_VOLUMES = { music: 7, sfx: 8 } as const;
 
+/**
+ * Room for the music and one effect to add up at volume 10 without clipping.
+ * It scales both channels alike, so the balance between sounds does not change.
+ */
+export const HEADROOM = 0.59;
+
 /** Sample rate of the ZzFX recipes. It is the ZzFX default. */
 export const ZZFX_RATE = 44100;
 
@@ -94,6 +100,8 @@ export const SOUNDS = {
     0.64,
     layer(0, { freq: 120, release: 0.09, slide: -4 }),
     layer(0, { volume: 0.6, freq: 300, release: 0.06, shape: 4, filter: -700 }),
+    // Mid thud that small speakers can reproduce.
+    layer(0, { volume: 1.3, freq: 330, release: 0.09, shape: 1, slide: -2 }),
   ),
   mouse_swing: zzfx(
     0.73,
@@ -185,6 +193,15 @@ export const SOUNDS = {
       release: 0.14,
       shape: 4,
       filter: -900,
+    }),
+    layer(0, {
+      volume: 1.2,
+      freq: 520,
+      sustain: 0.05,
+      release: 0.14,
+      shape: 1,
+      slide: -3,
+      modulation: 28,
     }),
   ),
   absorb_start: zzfx(
@@ -285,6 +302,22 @@ export const SOUNDS = {
       release: 0.7,
       shape: 2,
       filter: -1500,
+    }),
+    // The clank of the gate, above the range that small speakers lose.
+    layer(330, {
+      volume: 0.8,
+      freq: 196,
+      sustain: 0.1,
+      release: 0.35,
+      shape: 2,
+      filter: -1800,
+    }),
+    layer(330, {
+      volume: 0.55,
+      freq: 620,
+      release: 0.3,
+      shape: 1,
+      modulation: 170,
     }),
   ),
   boss_appear: file(1, 'monstruo-aparece'),
@@ -663,7 +696,7 @@ export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
 /** Gain to play a sound with, for a volume setting from 0 to 10. */
 export function gain(id: SoundId, setting: number): number {
-  return (SOUNDS[id].volume * setting) / VOLUME_STEPS;
+  return (SOUNDS[id].volume * HEADROOM * setting) / VOLUME_STEPS;
 }
 
 /** Samples of a sound made in code, or null for a sound stored in a file. */
