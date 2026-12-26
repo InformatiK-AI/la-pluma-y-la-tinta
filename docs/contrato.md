@@ -21,15 +21,15 @@ Permite que arte, código y audio avancen a la vez. Los números son supuestos i
 
 | Tema | Valor |
 |---|---|
-| Vida del ratón | 5 |
-| Vida del monstruo | 16 |
+| Vida del ratón | Según el modo (ver "Modos de dificultad") |
+| Vida del monstruo | Según el modo |
 | Daño del golpe | 1 |
 | Daño del golpe cargado | 2 |
 | Aviso de cada ataque | 700 ms o más |
 | Pausa del monstruo para golpearlo | 1.200 ms o más |
 | Salto después de dejar el borde | 100 ms |
 | Salto recordado antes de caer | 120 ms |
-| Desde el tercer intento | Avisos y pausas 20 % más largos, con una frase en pantalla |
+| Desde el tercer intento, solo en Fácil | Avisos y pausas 20 % más largos, con una frase en pantalla |
 | Invulnerabilidad del ratón tras un daño | 1.200 ms |
 | Ancho de un charco | 192 píxeles |
 | Velocidad dentro de un charco | La mitad |
@@ -61,13 +61,27 @@ El detalle (intervalo activo, daño y cancelación) está en `docs/diseno.md`.
 | `herido` | 400 ms |
 | `derrota` | 1.200 ms |
 
+## Modos de dificultad
+
+Modo propuesto al pulsar "Jugar": Normal. El detalle está en `docs/diseno.md`.
+
+| Tema | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Vida del ratón | 5 | 4 | 3 |
+| Vida del monstruo | 16 | 28 | 36 |
+| Fase 2 con vida | 8 o menos | 14 o menos | 24 o menos |
+| `quieto` antes de cada ciclo | 800 ms | 500 ms | 300 ms |
+| `quieto` dentro de una pareja | 400 ms | 300 ms | 200 ms |
+
 ## Ataques del monstruo
+
+Aviso y pausa: Fácil / Normal / Difícil, en ms.
 
 | Ataque | Aviso | Ataque | Pausa posterior |
 |---|---|---|---|
-| 1. Manotazo | 1.100 ms | 300 ms | 1.600 ms |
-| 2. Gota de tinta | 1.200 ms | 500 ms | 1.600 ms |
-| 3. Ola | 1.100 ms | 300 ms | 2.000 ms |
+| 1. Manotazo | 1.100 / 950 / 900 | 300 ms | 1.800 / 1.300 / 1.200 |
+| 2. Gota de tinta | 1.200 / 1.200 / 1.200 | 500 ms | 1.800 / 1.300 / 1.200 |
+| 3. Ola | 1.100 / 850 / 750 | 300 ms | 2.200 / 1.500 / 1.200 |
 
 El monstruo mira a la izquierda y solo recibe daño durante la pausa.
 
@@ -89,3 +103,4 @@ Las teclas son un supuesto. El jugador puede cambiarlas en las opciones.
 | 2026-12-26 | Se agregan movimiento, duraciones de las animaciones del ratón, charcos, invulnerabilidad y tiempos de los ataques (F1-01) | El control, el arte y el audio usan los mismos números. No cambia ningún valor anterior |
 | 2026-12-26 | El aviso de la gota pasa de 900 a 1.200 ms (F1-01, revisión) | Que se pueda salir de la sombra caminando dentro de un charco, sin la ayuda del tercer intento |
 | 2026-12-26 | El trazo de los golpes y el brillo de la carga los dibuja el motor, fuera de las hojas del ratón (F1-01) | El cuadro de 192 píxeles no cubre las zonas de golpe. No cambia ningún valor anterior ni agrega animaciones |
+| 2026-12-26 | Tres modos de dificultad (Fácil, Normal y Difícil) con vida, avisos, pausas y fase 2 propios. La ayuda del tercer intento queda solo en Fácil. Las pausas de Fácil suben de 1.600 / 1.600 / 2.000 a 1.800 / 1.800 / 2.200 ms. Cambian la vida del monstruo en Normal y Difícil | Pedido del usuario: dificultad cercana a la de la obra de referencia, con modos. Los mínimos de aviso y pausa no cambian |

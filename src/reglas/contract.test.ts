@@ -1,35 +1,56 @@
 import { expect, test } from 'vitest';
 import {
+  DEFAULT_DIFFICULTY,
+  DIFFICULTIES,
+  type Difficulty,
   helpScale,
-  MONSTER_ATTACKS,
   MOVEMENT,
   PUDDLE,
   TIMING,
 } from './contract';
 
-test('the first two attempts run at normal speed', () => {
-  expect([1, 2].map(helpScale)).toEqual([1, 1]);
+const MODES = Object.keys(DIFFICULTIES) as Difficulty[];
+const REACTION_MS = 350;
+
+test('play proposes the normal mode', () => {
+  expect(DEFAULT_DIFFICULTY).toBe('normal');
 });
 
-test('help starts at the third attempt and does not grow', () => {
-  expect([3, 4, 10].map(helpScale)).toEqual([1.2, 1.2, 1.2]);
+test('only the easy mode helps, from the third attempt and without growing', () => {
+  expect([1, 2, 3, 10].map((n) => helpScale(n, 'easy'))).toEqual([
+    1, 1, 1.2, 1.2,
+  ]);
+  expect(helpScale(10, 'normal')).toBe(1);
+  expect(helpScale(10, 'hard')).toBe(1);
 });
 
 test('every attack respects the minimum warning and opening', () => {
-  for (const attack of MONSTER_ATTACKS) {
-    expect(attack.telegraphMs).toBeGreaterThanOrEqual(TIMING.telegraphMs);
-    expect(attack.openingMs).toBeGreaterThanOrEqual(TIMING.openingMs);
+  for (const mode of MODES) {
+    for (const attack of DIFFICULTIES[mode].attacks) {
+      expect(attack.telegraphMs).toBeGreaterThanOrEqual(TIMING.telegraphMs);
+      expect(attack.openingMs).toBeGreaterThanOrEqual(TIMING.openingMs);
+    }
   }
 });
 
-test('the ink drop can be escaped on foot through a puddle', () => {
-  // Worst case in docs/diseno.md: from the wall to the edge of the shadow,
-  // slowed all the way, after a 350 ms reaction.
-  const speed = MOVEMENT.runSpeed * PUDDLE.speedFactor;
-  const startUpMs = (speed / MOVEMENT.acceleration / 2) * 1000;
-  const escapeMs = 350 + startUpMs + (PUDDLE.width / speed) * 1000;
-  const drop = MONSTER_ATTACKS[1];
-  expect(escapeMs).toBeLessThanOrEqual(drop.telegraphMs + drop.attackMs);
+test('slam, ink drop and wave can be escaped in every mode', () => {
+  // Worst cases in docs/diseno.md, after a 350 ms reaction.
+  const run = MOVEMENT.runSpeed;
+  const slow = run * PUDDLE.speedFactor;
+  const startUpMs = (speed: number) =>
+    (speed / MOVEMENT.acceleration / 2) * 1000;
+  // Slam: from the far right of the room to just outside its reach.
+  const slamMs = REACTION_MS + startUpMs(run) + (136 / run) * 1000;
+  // Ink drop: from the wall to the edge of the shadow, slowed all the way.
+  const dropMs = REACTION_MS + startUpMs(slow) + (PUDDLE.width / slow) * 1000;
+
+  for (const mode of MODES) {
+    const [slam, drop, wave] = DIFFICULTIES[mode].attacks;
+    expect(slamMs).toBeLessThanOrEqual(slam.telegraphMs);
+    expect(dropMs).toBeLessThanOrEqual(drop.telegraphMs + drop.attackMs);
+    // The wave is jumped: pressing by the end of the warning is enough.
+    expect(REACTION_MS).toBeLessThanOrEqual(wave.telegraphMs);
+  }
 });
 
 test('required jumps in the level stay within 70 % of the reach', () => {
