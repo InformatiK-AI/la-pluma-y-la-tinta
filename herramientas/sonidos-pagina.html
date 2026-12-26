@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La pluma y la tinta: sonidos</title>
+<style>
+body { font-family: Georgia, serif; background: #ece2cc; color: #2b2118; margin: 0 auto; max-width: 760px; padding: 24px 16px 60px; line-height: 1.45; }
+h1 { margin-bottom: 4px; }
+h2 { border-bottom: 2px solid #2b2118; margin-top: 32px; }
+button { font: inherit; padding: 6px 14px; border: 2px solid #2b2118; border-radius: 8px; background: #fbf6ea; color: inherit; cursor: pointer; }
+button:hover { background: #fff; }
+button.on { background: #2b2118; color: #fbf6ea; }
+.sound { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid #b9a98a; }
+.sound > button { align-self: start; }
+.rate label { margin-right: 10px; white-space: nowrap; }
+input[type="text"], textarea { font: inherit; width: 100%; box-sizing: border-box; background: #fbf6ea; border: 1px solid #8a7a60; border-radius: 6px; padding: 5px 8px; }
+.box { background: #fbf6ea; border: 2px solid #2b2118; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Sonidos de La pluma y la tinta</h1>
+<p>Sube el volumen de tu equipo a un nivel cómodo y, si puedes, usa audífonos. Quien preparó estos sonidos no puede escucharlos: solo los midió. Tu oído decide.</p>
+<p>Califica de 1 (malo) a 5 (muy bueno). No hace falta calificar todo. Al final, copia el texto y pégalo en la conversación.</p>
+<div class="box">
+  <p><b>Volumen del juego</b> (empieza igual que en el juego)</p>
+  <label>Música <input type="range" id="music" min="0" max="10"> <output id="music-value"></output></label><br>
+  <label>Efectos <input type="range" id="sfx" min="0" max="10"> <output id="sfx-value"></output></label>
+  <p><button type="button" id="stop">Detener todo</button> <span id="status">Preparando los sonidos…</span></p>
+</div>
+<main id="list"></main>
+<h2>Tu respuesta</h2>
+<p><label>Comentario general<textarea id="general" rows="3"></textarea></label></p>
+<p><button type="button" id="copy">Copiar respuesta</button> <span id="copied"></span></p>
+<textarea id="answer" rows="10" readonly></textarea>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>

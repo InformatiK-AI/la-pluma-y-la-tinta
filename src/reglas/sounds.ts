@@ -43,10 +43,10 @@ function zzfx(volume: number, ...layers: Layer[]): Sound {
 }
 
 export const SOUNDS = {
-  music_explore: music(0.5, 'explore'),
-  music_boss: music(0.6, 'boss'),
+  music_explore: music(0.48, 'explore'),
+  music_boss: music(0.87, 'boss'),
   ui_move: zzfx(
-    0.3,
+    0.66,
     layer(0, { freq: 520, release: 0.04, shape: 1, slide: -4 }),
     layer(0, {
       volume: 0.3,
@@ -57,22 +57,22 @@ export const SOUNDS = {
     }),
   ),
   ui_confirm: zzfx(
-    0.45,
+    0.5,
     layer(0, { freq: 392, sustain: 0.04, release: 0.09, shape: 1 }),
     layer(70, { freq: 587, sustain: 0.05, release: 0.18, shape: 1 }),
   ),
   ui_back: zzfx(
-    0.4,
+    0.45,
     layer(0, { freq: 440, sustain: 0.03, release: 0.08, shape: 1 }),
     layer(65, { freq: 294, sustain: 0.04, release: 0.14, shape: 1 }),
   ),
   mouse_step: zzfx(
-    0.22,
+    0.55,
     layer(0, { freq: 130, release: 0.045, shape: 4, filter: -500 }),
     layer(0, { volume: 0.5, freq: 95, release: 0.04, slide: -3 }),
   ),
   mouse_jump: zzfx(
-    0.32,
+    0.48,
     layer(0, {
       freq: 260,
       attack: 0.01,
@@ -91,12 +91,12 @@ export const SOUNDS = {
     }),
   ),
   mouse_land: zzfx(
-    0.36,
+    0.64,
     layer(0, { freq: 120, release: 0.09, slide: -4 }),
     layer(0, { volume: 0.6, freq: 300, release: 0.06, shape: 4, filter: -700 }),
   ),
   mouse_swing: zzfx(
-    0.45,
+    0.73,
     layer(0, {
       freq: 1500,
       attack: 0.04,
@@ -115,7 +115,7 @@ export const SOUNDS = {
     }),
   ),
   mouse_swing_charged: zzfx(
-    0.65,
+    0.8,
     layer(0, {
       freq: 900,
       attack: 0.07,
@@ -137,7 +137,7 @@ export const SOUNDS = {
     layer(40, { volume: 0.4, freq: 660, release: 0.25, shape: 1, slide: 6 }),
   ),
   mouse_hurt: zzfx(
-    0.65,
+    1,
     layer(0, {
       freq: 760,
       sustain: 0.03,
@@ -149,7 +149,7 @@ export const SOUNDS = {
     layer(0, { volume: 0.6, freq: 110, release: 0.14, shape: 4, filter: -600 }),
   ),
   mouse_defeat: zzfx(
-    0.65,
+    0.53,
     layer(0, { freq: 440, sustain: 0.18, release: 0.12, shape: 1, slide: -1 }),
     layer(260, {
       freq: 349,
@@ -170,7 +170,7 @@ export const SOUNDS = {
     }),
   ),
   puddle_enter: zzfx(
-    0.4,
+    0.56,
     layer(0, {
       freq: 210,
       sustain: 0.04,
@@ -188,7 +188,7 @@ export const SOUNDS = {
     }),
   ),
   absorb_start: zzfx(
-    0.45,
+    0.32,
     layer(0, {
       freq: 130,
       attack: 0.15,
@@ -208,13 +208,13 @@ export const SOUNDS = {
     }),
   ),
   absorb_done: zzfx(
-    0.55,
+    0.58,
     layer(0, { freq: 587, sustain: 0.04, release: 0.2, shape: 1 }),
     layer(70, { freq: 880, sustain: 0.04, release: 0.22, shape: 1 }),
     layer(140, { freq: 1175, sustain: 0.05, release: 0.35 }),
   ),
   blot_hit: zzfx(
-    0.5,
+    1,
     layer(0, { freq: 170, release: 0.14, slide: -6, shape: 1 }),
     layer(0, {
       volume: 0.7,
@@ -225,7 +225,7 @@ export const SOUNDS = {
     }),
   ),
   blot_break: zzfx(
-    0.65,
+    0.99,
     layer(0, {
       freq: 90,
       sustain: 0.06,
@@ -246,7 +246,7 @@ export const SOUNDS = {
     layer(310, { volume: 0.2, freq: 700, release: 0.06, slide: -20 }),
   ),
   checkpoint: zzfx(
-    0.5,
+    0.43,
     layer(0, {
       volume: 0.4,
       freq: 300,
@@ -260,7 +260,7 @@ export const SOUNDS = {
     layer(480, { freq: 1047, sustain: 0.05, release: 0.8 }),
   ),
   arena_close: zzfx(
-    0.75,
+    1,
     layer(0, {
       volume: 0.5,
       freq: 80,
@@ -287,9 +287,9 @@ export const SOUNDS = {
       filter: -1500,
     }),
   ),
-  boss_appear: file(0.9, 'monstruo-aparece'),
+  boss_appear: file(1, 'monstruo-aparece'),
   boss_warn_1: zzfx(
-    0.7,
+    1,
     layer(0, {
       freq: 55,
       attack: 0.5,
@@ -322,7 +322,7 @@ export const SOUNDS = {
     }),
   ),
   boss_warn_2: zzfx(
-    0.7,
+    0.92,
     layer(0, {
       volume: 0.55,
       freq: 120,
@@ -406,7 +406,7 @@ export const SOUNDS = {
     }),
   ),
   boss_warn_3: zzfx(
-    0.65,
+    0.64,
     layer(0, {
       volume: 0.7,
       freq: 2200,
@@ -469,7 +469,7 @@ export const SOUNDS = {
     }),
   ),
   boss_slam: zzfx(
-    0.85,
+    1,
     layer(0, { freq: 110, sustain: 0.04, release: 0.34, slide: -3, shape: 1 }),
     layer(0, {
       volume: 0.9,
@@ -507,7 +507,7 @@ export const SOUNDS = {
     }),
   ),
   boss_drop_land: zzfx(
-    0.7,
+    1,
     layer(0, { freq: 300, release: 0.16, slide: -13, shape: 1 }),
     layer(10, {
       volume: 0.9,
@@ -522,7 +522,7 @@ export const SOUNDS = {
     layer(230, { volume: 0.2, freq: 420, release: 0.08, slide: -12 }),
   ),
   boss_wave: zzfx(
-    0.65,
+    0.72,
     layer(0, {
       freq: 60,
       attack: 0.2,
@@ -546,7 +546,7 @@ export const SOUNDS = {
     }),
   ),
   boss_tired: zzfx(
-    0.55,
+    0.82,
     layer(0, {
       volume: 0.6,
       freq: 170,
@@ -580,16 +580,16 @@ export const SOUNDS = {
       shape: 1,
     }),
   ),
-  boss_hurt: file(0.7, 'monstruo-herido'),
+  boss_hurt: file(0.75, 'monstruo-herido'),
   boss_block: zzfx(
-    0.5,
+    0.88,
     layer(0, { freq: 1250, release: 0.16, shape: 1, modulation: 330 }),
     layer(0, { volume: 0.5, freq: 170, release: 0.1, shape: 1, slide: -2 }),
   ),
-  boss_phase_2: file(0.9, 'monstruo-fase-2'),
-  boss_defeat: file(0.9, 'monstruo-derrota'),
+  boss_phase_2: file(1, 'monstruo-fase-2'),
+  boss_defeat: file(1, 'monstruo-derrota'),
   victory: zzfx(
-    0.65,
+    0.78,
     layer(0, {
       volume: 0.8,
       freq: 294,
