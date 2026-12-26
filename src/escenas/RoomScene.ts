@@ -181,7 +181,8 @@ export class RoomScene extends Phaser.Scene {
       return;
     }
     const shock = Math.max(0, 1 - sinceHitMs / HIT_FEEDBACK_MS);
-    this.block.x = shock * 6 * Math.cos(sinceHitMs / 12);
+    // Before the first hit the time is infinite, which has no cosine.
+    this.block.x = shock > 0 ? shock * 6 * Math.cos(sinceHitMs / 12) : 0;
     drawStone(this.block, BLOCK);
     if (health <= 4) this.crack(left + 30, top, 1);
     if (health <= 2) this.crack(right - 34, bottom - 14, -1);

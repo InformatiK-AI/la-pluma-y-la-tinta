@@ -22,7 +22,7 @@ const BLINK = { periodMs: 200, alpha: 0.35 } as const;
  * in degrees. The outer edge touches the end of the strike zone.
  */
 const STROKES = {
-  golpe: { x: 16, y: -46, rx: 96, ry: 30, from: 115, to: -30, thick: 26 },
+  golpe: { x: 16, y: -50, rx: 96, ry: 26, from: 125, to: -22, thick: 24 },
   golpe_cargado: {
     x: 20,
     y: -4,
@@ -81,7 +81,7 @@ export class MouseView {
 
   private drawGlow(on: boolean, x: number, y: number, timeMs: number): void {
     const pulse = Math.sin(timeMs / 130);
-    const size = 50 + 9 * pulse;
+    const size = 44 + 8 * pulse;
     this.glow.setVisible(on).setPosition(x, y).setDisplaySize(size, size);
     // Drops of light climb from the tip, so the charge is not only a colour.
     this.sparks.forEach((spark, i) => {
@@ -126,7 +126,7 @@ function crescent(
   start: number,
   fill: number,
 ): Phaser.Math.Vector2[] {
-  const parts = 24;
+  const parts = 48;
   const outer: Phaser.Math.Vector2[] = [];
   const inner: Phaser.Math.Vector2[] = [];
   for (let i = 0; i <= parts; i++) {
@@ -134,7 +134,7 @@ function crescent(
     const angle = Phaser.Math.DegToRad(
       Phaser.Math.Linear(from, to, Phaser.Math.Linear(start, 1, s)),
     );
-    const width = thick * Math.sin(Math.PI * s ** 1.6) ** 0.8;
+    const width = thick * Math.sin(Math.PI * s ** 1.15) ** 1.2;
     const at = (inset: number) =>
       new Phaser.Math.Vector2(
         x + (rx - inset) * Math.cos(angle),

@@ -96,6 +96,22 @@ async function shoot(page, name, condition) {
   );
 }
 
+/** Colour on the screen, read in the frame in which it is drawn. */
+const colourAt = (page, x, y) =>
+  page.evaluate(
+    ([px, py]) =>
+      new Promise((done) => {
+        requestAnimationFrame(() => {
+          const { width, height } = document.querySelector('canvas');
+          const copy = new OffscreenCanvas(width, height).getContext('2d');
+          copy.drawImage(document.querySelector('canvas'), 0, 0);
+          const [r, g, b] = copy.getImageData(px, py, 1, 1).data;
+          done(((r << 16) | (g << 8) | b).toString(16).padStart(6, '0'));
+        });
+      }),
+    [x, y],
+  );
+
 /** The drawn frame right after the first frame that follows the input. */
 async function answerToKey(page, code, expected) {
   await page.evaluate((wanted) => {
@@ -217,6 +233,8 @@ async function playWithKeyboard() {
   const { keyboard } = page;
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/sala-quieto.png` });
+  // The block must be on the screen, not only in the rules.
+  assert.equal(await colourAt(page, 1136, 500), '8d8a84', 'block not drawn');
 
   // Every key answers in the frame of the press.
   await answerToKey(page, 'KeyA', 'correr');
@@ -305,7 +323,9 @@ async function playWithKeyboard() {
   await page.screenshot({ path: `${SHOTS}/sala-bloque-roto.png` });
   await until(page, () => greyRoom.room.block.health === 6);
 
-  // Five hits: hurt four times, then the defeat and the return.
+  // Five hits: hurt four times, then the defeat and the return. Looking left,
+  // the damage pushes it towards the block and not into the gap.
+  await keyboard.press('KeyA');
   for (let left = 4; left > 0; left--) {
     const hurt = left === 4 && shoot(page, 'sala-herido', 'm.actionMs > 130');
     await keyboard.press('KeyH');
