@@ -1,16 +1,23 @@
 import '@fontsource/eb-garamond/latin-400.css';
 import Phaser from 'phaser';
 import { ArtScene } from './escenas/ArtScene';
+import { showFluency } from './escenas/fluencyPanel';
+import { LevelScene } from './escenas/LevelScene';
 import { RoomScene } from './escenas/RoomScene';
 import { SCREEN } from './reglas/contract';
 
 // Phaser draws text once, so the font has to be ready before the first Scene.
 await document.fonts.load('64px "EB Garamond"');
 
-// ?ver=arte opens the page where every animation can be judged.
-const view = new URLSearchParams(window.location.search).get('ver');
+const query = new URLSearchParams(window.location.search);
+// ?ver=arte opens the page where every animation can be judged, and ?ver=sala
+// the room where the controls are tried.
+const views = new Map<string | null, new () => Phaser.Scene>([
+  ['arte', ArtScene],
+  ['sala', RoomScene],
+]);
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'juego',
   width: SCREEN.width,
@@ -19,5 +26,6 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { gamepad: true },
   physics: { default: 'arcade' },
-  scene: [view === 'arte' ? ArtScene : RoomScene],
+  scene: [views.get(query.get('ver')) ?? LevelScene],
 });
+if (query.get('medir') === '1') showFluency(game);

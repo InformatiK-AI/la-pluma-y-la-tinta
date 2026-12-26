@@ -1,12 +1,12 @@
 // Packs dist/ into one HTML file that opens with a double click, without a
 // server or a connection.
-// Usage: npm run archivo                     writes archivo/sala.html
+// Usage: npm run archivo                     writes archivo/juego.html
 //        npm run archivo -- ../other.html    writes it somewhere else
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, sep } from 'node:path';
 
 const DIST = 'dist';
-const target = process.argv[2] ?? 'archivo/sala.html';
+const target = process.argv[2] ?? 'archivo/juego.html';
 const TYPES = {
   '.json': 'application/json',
   '.mp3': 'audio/mpeg',

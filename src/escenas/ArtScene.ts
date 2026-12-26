@@ -6,6 +6,7 @@ import {
   createAnimations,
   loadCharacter,
 } from './characters';
+import { signalReady } from './grey';
 
 const CHARACTER = 'raton';
 const INK = 0x1b1712;
@@ -91,11 +92,7 @@ export class ArtScene extends Phaser.Scene {
     this.bindKeys();
     this.select(0);
 
-    // Read by herramientas/captura.mjs once the first frame is on screen.
-    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
-      document.documentElement.dataset.renderer =
-        this.renderer.type === Phaser.WEBGL ? 'webgl' : 'canvas';
-    });
+    signalReady(this);
   }
 
   /** Moves the ground under the big mouse, which shows whether the feet slide. */

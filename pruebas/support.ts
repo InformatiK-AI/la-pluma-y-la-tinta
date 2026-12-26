@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import type {} from '../src/escenas/LevelScene';
 import type {} from '../src/escenas/RoomScene';
 
 export { expect };

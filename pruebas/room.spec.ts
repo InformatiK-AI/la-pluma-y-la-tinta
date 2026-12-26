@@ -1,4 +1,4 @@
-// The journey of the grey room with real keys. The state is only read, never
+// The room where the controls are tried, with real keys. The state is only read, never
 // written, and every wait is on the state so that a slow machine still passes.
 import type { Page } from '@playwright/test';
 import { expect, openGame, test } from './support';
@@ -19,7 +19,7 @@ const settled = (page: Page) =>
   );
 
 test('keyboard: across the room to break the block', async ({ page }, info) => {
-  await openGame(page);
+  await openGame(page, './?ver=sala');
   const { keyboard } = page;
   const shoot = (name: string) =>
     page.screenshot({ path: info.outputPath(`${name}.png`) });
@@ -78,7 +78,7 @@ test('keyboard: across the room to break the block', async ({ page }, info) => {
 });
 
 test('keyboard: damage, defeat and return', async ({ page }, info) => {
-  await openGame(page);
+  await openGame(page, './?ver=sala');
   const { keyboard } = page;
 
   for (let left = 4; left > 0; left--) {
@@ -117,7 +117,7 @@ test('simulated gamepad: move, hit and jump', async ({ page }) => {
       } as unknown as Gamepad,
     ];
   });
-  await openGame(page);
+  await openGame(page, './?ver=sala');
   const set = (axis: number, ...buttons: number[]) =>
     page.evaluate(
       ([nextAxis, ...nextButtons]) => {

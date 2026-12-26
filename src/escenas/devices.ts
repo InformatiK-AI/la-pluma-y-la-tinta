@@ -4,6 +4,7 @@ import {
   ActionReader,
   type ActionState,
   type Controls,
+  type Device,
   key,
 } from '../reglas/actions';
 
@@ -32,6 +33,11 @@ export class Devices<A extends string = Action> {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       game.events.off(Phaser.Core.Events.BLUR, release),
     );
+  }
+
+  /** What the player used last. */
+  get device(): Device {
+    return this.actions.device;
   }
 
   /** Call once per frame. Reads the gamepads as they are right now. */
