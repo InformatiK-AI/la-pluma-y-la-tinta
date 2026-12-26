@@ -12,6 +12,7 @@ const TYPES = {
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
   '.png': 'image/png',
+  '.txt': 'text/plain',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
