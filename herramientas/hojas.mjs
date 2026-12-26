@@ -7,6 +7,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { buildFrames } from './esqueleto.mjs';
+import { buildMonsterSheet, writeMonsterStrips } from './hojas-monstruo.mjs';
 
 const CONTRACT = {
   raton: {
@@ -19,6 +20,21 @@ const CONTRACT = {
       'golpe',
       'golpe_cargado',
       'absorber',
+      'herido',
+      'derrota',
+    ],
+  },
+  monstruo: {
+    size: 512,
+    animations: [
+      'quieto',
+      'aviso_1',
+      'aviso_2',
+      'aviso_3',
+      'ataque_1',
+      'ataque_2',
+      'ataque_3',
+      'cansado',
       'herido',
       'derrota',
     ],
@@ -96,6 +112,10 @@ async function build(name) {
   if (found.join() !== animations.join()) {
     throw new Error(`${name}: animations must be ${animations.join(', ')}`);
   }
+  // The monster is ink that melts together: it is drawn in another way.
+  if (name === 'monstruo') {
+    return buildMonsterSheet(name, character, CONTRACT[name]);
+  }
 
   const [ox, oy] = rig.origin;
   const atlas = { frames: {}, meta: {} };
@@ -154,7 +174,8 @@ async function build(name) {
     .png(PNG)
     .toBuffer();
   const json = `${JSON.stringify(atlas, null, 1)}\n`;
-  return { png, json, images, size, ox, oy, info, problems };
+  const pages = [{ file: `${name}.png`, png }];
+  return { pages, json, images, size, ox, oy, info, problems };
 }
 
 const canvas = (width, height, background) =>
@@ -231,7 +252,8 @@ for (const name of Object.keys(CONTRACT)) {
   const target = `public/arte/${name}`;
   if (args.includes('--tiras')) {
     await mkdir('capturas', { recursive: true });
-    await writeStrips(name, result);
+    if (name === 'monstruo') await writeMonsterStrips(name, result, 'capturas');
+    else await writeStrips(name, result);
   }
   if (result.problems.length > 0) {
     console.error(result.problems.join('\n'));
@@ -239,17 +261,20 @@ for (const name of Object.keys(CONTRACT)) {
     continue;
   }
   if (args.includes('--revisar')) {
-    const same =
-      result.png.equals(await readFile(`${target}.png`)) &&
-      result.json === (await readFile(`${target}.json`, 'utf8'));
+    let same = result.json === (await readFile(`${target}.json`, 'utf8'));
+    for (const { file, png } of result.pages) {
+      same &&= png.equals(await readFile(`public/arte/${file}`));
+    }
     console.log(`${name}: ${same ? 'identical' : 'DIFFERENT'}`);
     if (!same) process.exitCode = 1;
     continue;
   }
   await mkdir('public/arte', { recursive: true });
-  await writeFile(`${target}.png`, result.png);
+  for (const { file, png } of result.pages) {
+    await writeFile(`public/arte/${file}`, png);
+  }
   await writeFile(`${target}.json`, result.json);
   console.log(
-    `${name}: ${result.images.length} frames, ${Math.round(result.png.length / 1024)} KB`,
+    `${name}: ${result.images.length} frames, ${result.pages.map(({ png }) => `${Math.round(png.length / 1024)} KB`).join(' + ')}`,
   );
 }

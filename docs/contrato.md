@@ -9,7 +9,7 @@ Permite que arte, código y audio avancen a la vez. Los números son supuestos i
 | Pantalla | 1280 × 720, escalada sin deformar |
 | Cuadro del ratón | 192 × 192 píxeles, origen entre los pies, mirando a la derecha |
 | Cuadro del monstruo | 512 × 512 píxeles, mismo origen |
-| Hojas | `public/arte/<nombre>.png` y `public/arte/<nombre>.json`, en formato atlas de Phaser |
+| Hojas | `public/arte/<nombre>.png` y `public/arte/<nombre>.json`, en formato atlas de Phaser. Si no caben en una textura de 4096 × 4096, se usa el formato multiatlas, con páginas adicionales `<nombre>-2.png`, `<nombre>-3.png` y así, y un solo `.json` |
 | Nombre de cada cuadro | `<animacion>_<numero>`, con dos cifras desde `00` |
 | Efectos que dibuja el motor | Trazo de tinta de los golpes y brillo de la pluma cargada; no van en las hojas. Sin animaciones de aterrizaje ni de carga |
 
@@ -104,3 +104,4 @@ Las teclas son un supuesto. El jugador puede cambiarlas en las opciones.
 | 2026-12-26 | El aviso de la gota pasa de 900 a 1.200 ms (F1-01, revisión) | Que se pueda salir de la sombra caminando dentro de un charco, sin la ayuda del tercer intento |
 | 2026-12-26 | El trazo de los golpes y el brillo de la carga los dibuja el motor, fuera de las hojas del ratón (F1-01) | El cuadro de 192 píxeles no cubre las zonas de golpe. No cambia ningún valor anterior ni agrega animaciones |
 | 2026-12-26 | Tres modos de dificultad (Fácil, Normal y Difícil) con vida, avisos, pausas y fase 2 propios. La ayuda del tercer intento queda solo en Fácil. Las pausas de Fácil suben de 1.600 / 1.600 / 2.000 a 1.800 / 1.800 / 2.200 ms. Cambian la vida del monstruo en Normal y Difícil | Pedido del usuario: dificultad cercana a la de la obra de referencia, con modos. Los mínimos de aviso y pausa no cambian |
+| 2026-12-26 | Las hojas pueden repartirse en varias páginas, en formato multiatlas de Phaser (F2-01) | El atlas del monstruo no cabe en una textura de 4096 × 4096. No cambia ningún número |
