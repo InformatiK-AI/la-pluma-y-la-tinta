@@ -54,6 +54,7 @@ El nombre es el de la animación del contrato. "Activo" es el intervalo, desde q
 - **Teclas apretadas durante otra acción:** se ignoran, salvo el salto recordado de 120 ms.
 - **Zona del `golpe`,** mirando a la derecha: de `x+16` a `x+112` y de `y−104` a `y−8`. Se refleja al mirar a la izquierda.
 - **Zona del `golpe_cargado`:** de `x+16` a `x+144` y de `y−120` a `y`.
+- **Trazo de tinta:** el cuadro del ratón no alcanza a dibujar toda la zona. El motor (F1-03) dibuja un trazo de tinta aparte, solo mientras el golpe está activo, que sigue al ratón, se refleja con él y llega hasta el borde lejano de su zona (`x+112` o `x+144`). No es parte de la hoja del ratón y no cambia el daño.
 - Cada golpe daña una sola vez a cada objetivo.
 - **Empuje al ser herido:** 240 en horizontal, alejándose de lo que dañó, y 240 hacia arriba.
 - Durante la invulnerabilidad el ratón parpadea (visible 100, tenue 100).
@@ -64,6 +65,7 @@ El nombre es el de la animación del contrato. "Activo" es el intervalo, desde q
 - **Frena:** si el ratón está en el suelo y su `x` está dentro del charco, su velocidad máxima es la mitad (150). En el aire no frena.
 - **Absorber:** si está en el suelo y su `x` está a 48 o menos del charco, la tecla inicia `absorber`. Al terminar, el charco desaparece y el ratón queda cargado. Lejos de un charco, la tecla no hace nada.
 - **Carga:** es una sola, sí o no. Absorber ya cargado quita el charco y sigue con una carga.
+- El ratón cargado usa las mismas animaciones `quieto` y `correr`: la carga se ve en el brillo de la punta de la pluma, que dibuja el motor encima (sección 4). Tampoco hay animación de aterrizaje: al tocar el suelo pasa a `quieto` o `correr` y suena `mouse_land`.
 - La carga se gasta solo cuando el golpe cargado conecta con una mancha o daña al monstruo. Fallar o rebotar la conserva. Recibir daño la conserva. Al reaparecer se pierde.
 - Los charcos del recorrido reaparecen 3000 después de absorberlos. Los de la pelea no reaparecen.
 

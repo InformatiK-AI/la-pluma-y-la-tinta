@@ -11,6 +11,7 @@ Permite que arte, código y audio avancen a la vez. Los números son supuestos i
 | Cuadro del monstruo | 512 × 512 píxeles, mismo origen |
 | Hojas | `public/arte/<nombre>.png` y `public/arte/<nombre>.json`, en formato atlas de Phaser |
 | Nombre de cada cuadro | `<animacion>_<numero>`, con dos cifras desde `00` |
+| Efectos que dibuja el motor | Trazo de tinta de los golpes y brillo de la pluma cargada; no van en las hojas. Sin animaciones de aterrizaje ni de carga |
 
 **Ratón:** `quieto`, `correr`, `saltar`, `caer`, `golpe`, `golpe_cargado`, `absorber`, `herido`, `derrota`.
 
@@ -87,3 +88,4 @@ Las teclas son un supuesto. El jugador puede cambiarlas en las opciones.
 |---|---|---|
 | 2026-12-26 | Se agregan movimiento, duraciones de las animaciones del ratón, charcos, invulnerabilidad y tiempos de los ataques (F1-01) | El control, el arte y el audio usan los mismos números. No cambia ningún valor anterior |
 | 2026-12-26 | El aviso de la gota pasa de 900 a 1.200 ms (F1-01, revisión) | Que se pueda salir de la sombra caminando dentro de un charco, sin la ayuda del tercer intento |
+| 2026-12-26 | El trazo de los golpes y el brillo de la carga los dibuja el motor, fuera de las hojas del ratón (F1-01) | El cuadro de 192 píxeles no cubre las zonas de golpe. No cambia ningún valor anterior ni agrega animaciones |
