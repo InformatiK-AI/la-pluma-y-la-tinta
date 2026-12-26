@@ -19,12 +19,12 @@ import {
   smooth,
   sub,
   toPath,
-  wobble,
 } from './trazos.mjs';
 
 const STEPS_PER_SECOND = 480;
 const LOOP_WARM_UP = 6;
 const REST_WARM_UP_MS = 1800;
+const SWAY_DELAY = 0.55;
 
 // --- Pose ---------------------------------------------------------------------
 
@@ -170,9 +170,12 @@ function solve(rig, pose) {
   placed.nib = onQuill(rig.nib * p('quill.stretch'));
   for (const { name, parent, at } of rig.chains) {
     const node = placed[parent];
+    const sy = node.sy ?? 1;
     placed[name] ??= {
-      position: add(node.position, rotate(at, node.rot)),
+      position: add(node.position, rotate([at[0], at[1] * sy], node.rot)),
       rot: node.rot,
+      // Seen from the front, the whole quill looks shorter.
+      sy: name === 'plume' ? sy : 1,
     };
   }
 
@@ -199,11 +202,14 @@ const chainNodes = (origin, axis, step, angles) => {
 };
 
 /** Tail, ears and plume: springs in a row, pushed by the air they cross. */
-function stepChain(chain, state, anchor, lift, wind, dt) {
+function stepChain(chain, state, anchor, liftAt, wind, dt) {
   const { axis, length, rest, spring, damping, drag } = chain;
   const count = rest.length;
   const target = rest.map(
-    (angle, i) => anchor.rot * chain.inherit + angle + lift * ((i + 1) / count),
+    (angle, i) =>
+      anchor.rot * chain.inherit +
+      angle +
+      liftAt(i) * (chain.hinge ? 1 : (i + 1) / count),
   );
   state.angles ??= [...target];
   state.speeds ??= rest.map(() => 0);
@@ -222,54 +228,86 @@ function stepChain(chain, state, anchor, lift, wind, dt) {
     const brake = 2 * damping * Math.sqrt(spring) * state.speeds[i];
     state.speeds[i] += (pull - brake) * dt;
     state.angles[i] += state.speeds[i] * dt;
+    if (Math.abs(state.angles[i] - target[i]) > chain.limit) {
+      const side = Math.sign(state.angles[i] - target[i]);
+      state.angles[i] = target[i] + side * chain.limit;
+      state.speeds[i] = 0;
+    }
   }
   state.nodes = nodes;
 }
 
 /** Runs the animation in small steps and keeps a sample for each frame. */
-function simulate(rig, animation) {
+function simulate(rig, poses, name) {
+  const animation = poses[name];
+  const { from, rejoin = 0 } = animation;
+  const first =
+    from && simulate(rig, poses, from).at(poses[from].loop ? 0 : -1);
+  const last = rejoin && simulate(rig, poses, 'quieto')[0];
   const read = poseReader(rig, animation);
   const { fps, duration, loop, ripple = {} } = animation;
   const total = Math.round((duration * fps) / 1000);
   const perFrame = Math.max(1, Math.round(STEPS_PER_SECOND / fps));
   const dt = 1 / (fps * perFrame);
-  const warmUp = loop
-    ? total * perFrame * LOOP_WARM_UP
-    : Math.ceil(REST_WARM_UP_MS / 1000 / dt);
+  let warmUp = Math.ceil(REST_WARM_UP_MS / 1000 / dt);
+  if (loop) warmUp = total * perFrame * LOOP_WARM_UP;
+  if (first) warmUp = 0;
   // A single play shows the middle of each interval: it reacts at once.
   const offset = loop ? 0 : Math.floor(perFrame / 2);
   const follow = { ...rig.follow, ...animation.follow };
   const followers = {};
-  const chains = Object.fromEntries(rig.chains.map(({ name }) => [name, {}]));
-  const cloths = Object.fromEntries(
-    Object.entries(rig.cloths).map(([name, options]) => [
-      name,
-      createCloth(options),
+  const chains = Object.fromEntries(
+    rig.chains.map(({ name: key }) => [
+      key,
+      first ? { angles: [...first.chains[key]] } : {},
     ]),
   );
-  const history = [];
+  const cloths = Object.fromEntries(
+    Object.entries(rig.cloths).map(([key, options]) => {
+      const cloth = createCloth(options);
+      if (first) {
+        cloth.points = first.cloths[key].map((p) => [...p]);
+        cloth.before = first.cloths[key].map((p) => [...p]);
+      }
+      return [key, cloth];
+    }),
+  );
   const frames = [];
   for (let step = -warmUp; step < total * perFrame; step++) {
     const ms = step * dt * 1000;
     const pose = read(ms);
     for (const [name, values] of Object.entries(follow)) {
       if (!values) continue;
-      followers[name] ??= follower(values, pose[name]);
+      followers[name] ??= follower(values, (first?.pose ?? pose)[name]);
       pose[name] = followers[name](pose[name], dt);
+    }
+    // The end of an action melts into the first frame of `quieto`.
+    const back = last
+      ? smooth(clamp((ms - duration + rejoin) / rejoin, 0, 1))
+      : 0;
+    if (back > 0) {
+      for (const key of Object.keys(pose)) {
+        // Angles go back by the short way.
+        const turns = key.endsWith('.a')
+          ? 360 * Math.round((pose[key] - last.pose[key]) / 360)
+          : 0;
+        pose[key] = mix(pose[key], last.pose[key] + turns, back);
+      }
     }
     const body = solve(rig, pose);
     const wind = [pose['wind.x'], pose['wind.y']];
     for (const chain of rig.chains) {
-      const sway =
-        chain.sway *
-        pose['tail.sway'] *
-        Math.sin((ms / duration) * 2 * Math.PI * (ripple.sway ?? 1));
-      const lift = (pose[`${chain.name}.lift`] ?? 0) + sway;
+      const swing = (ms / duration) * 2 * Math.PI * (ripple.sway ?? 1);
+      const lift = pose[`${chain.name}.lift`] ?? 0;
+      // The sway starts at the root and travels to the tip, like a whip.
+      const liftAt = (i) =>
+        lift +
+        chain.sway * pose['tail.sway'] * Math.sin(swing - i * SWAY_DELAY);
       stepChain(
         chain,
         chains[chain.name],
         body.placed[chain.name],
-        lift,
+        liftAt,
         wind,
         dt,
       );
@@ -291,100 +329,62 @@ function simulate(rig, animation) {
       stepCloth(cloth, place, air, dt);
     }
     if (step < 0) continue;
-    history.push({ ms, tip: body.placed.nib, rot: pose['quill.rot'] });
     if (step % perFrame === offset) {
       frames.push({
         ms,
         pose,
         ...body,
         chains: Object.fromEntries(
-          Object.entries(chains).map(([k, v]) => [k, [...v.angles]]),
+          Object.entries(chains).map(([k, v]) => [
+            k,
+            v.angles.map((a, i) =>
+              back ? mix(a, last.chains[k][i], back) : a,
+            ),
+          ]),
         ),
         cloths: Object.fromEntries(
           Object.entries(cloths).map(([k, v]) => [
             k,
-            v.points.map((p) => [...p]),
+            v.points.map((p, i) =>
+              back ? mixPoint(p, last.cloths[k][i], back) : [...p],
+            ),
           ]),
         ),
-        seen: history.length,
       });
     }
   }
-  return { frames, history };
+  return frames;
 }
 
-// --- Ink effects ----------------------------------------------------------------
+// --- Ink on the ground ----------------------------------------------------------
 
-/** The stroke left by the nib, along the real arc it has just crossed. */
-function drawTrail(trail, history, { ms, seen }) {
-  const { from, to, length, last, layers } = trail;
-  if (ms < from || ms > last) return '';
-  const points = history
-    .slice(0, seen)
-    .filter((p) => p.ms >= Math.max(from, ms - length) && p.ms <= to);
-  if (points.length < 4) return '';
-  const fade = 1 - 0.8 * clamp((ms - to) / length, 0, 1);
-  let arc = 0;
-  for (let i = 1; i < points.length; i++) {
-    arc += Math.hypot(...sub(points[i].tip, points[i - 1].tip));
+/**
+ * The puddle at the nib while it drinks: the ink runs along the ground, climbs
+ * the nib in waves and is gone. It never leaves the quill.
+ */
+function drawPool(pool, { ms, placed, pose }) {
+  const width = track(pool.width)(ms);
+  if (width < 1) return '';
+  const climb = track(pool.climb)(ms);
+  const [x] = placed.nib;
+  const up = add(placed.nib, rotate([0, -climb], pose['quill.rot']));
+  const edge = [];
+  for (let i = 0; i <= 160; i++) {
+    const s = i / 80 - 1;
+    const far = Math.abs(s) * width;
+    // Waves that travel towards the nib.
+    const wave = Math.max(0, Math.sin(far / 5 + ms / pool.pulse)) ** 2;
+    const depth = (3 + 3.4 * wave) * Math.sqrt(1 - s * s);
+    const pull = Math.exp(-((far / 5.5) ** 1.4));
+    edge.push(mixPoint([x + s * width, 0.5 - depth], up, pull));
   }
-  const ribbon = (full, inset, seed) => {
-    const width = full * clamp(arc / 90, 0, 1);
-    const outer = [];
-    const inner = [];
-    for (const [i, { tip, rot }] of points.entries()) {
-      const t = i / (points.length - 1);
-      const breadth =
-        width *
-        fade *
-        t ** 0.9 *
-        (1 - 0.7 * t ** 8) *
-        (1 + 0.16 * wobble(seed, t * 13));
-      const along = rotate([0, 1], rot);
-      outer.push(add(tip, scale(along, -inset * fade)));
-      inner.push(add(tip, scale(along, -inset * fade - breadth)));
-    }
-    return toPath([...outer, ...inner.reverse()], true);
-  };
-  return layers
-    .map(
-      ({ width, inset, fill }, i) =>
-        `<path d="${ribbon(width, inset, 90 + i)}" fill="${fill}"/>`,
-    )
-    .join('');
-}
-
-/** Drops that fly from one point to another. `to: "nib"` follows the quill. */
-function drawDrops(drops, { ms, placed }) {
-  let out = '';
-  for (const {
-    at,
-    life,
-    from,
-    to,
-    bend: arc = 0,
-    size,
-    fill,
-    shine,
-  } of drops) {
-    const t = (ms - at) / life;
-    if (t < 0 || t > 1) continue;
-    const end = to === 'nib' ? placed.nib : to;
-    const path = (u) => {
-      const [dx, dy] = sub(end, from);
-      const k = 4 * u * (1 - u) * arc;
-      return [from[0] + dx * u - dy * k, from[1] + dy * u + dx * k];
-    };
-    // Sucked drops speed up; thrown drops slow down.
-    const ease = (u) => (to === 'nib' ? u ** 1.7 : 1 - (1 - u) ** 1.7);
-    const now = clamp(ease(t), 0.03, 0.97);
-    const p = path(now);
-    const [dx, dy] = sub(path(now + 0.03), path(now - 0.03));
-    const angle = Math.atan2(dy, dx) / RAD;
-    const r = size * (0.4 + 0.6 * Math.sin(Math.PI * (0.12 + 0.76 * t)));
-    out += `<g transform="translate(${fmt(p[0])} ${fmt(p[1])}) rotate(${fmt(angle)})"><path d="M${fmt(r)} 0C${fmt(r)} ${fmt(r * 0.8)} ${fmt(-r * 0.6)} ${fmt(r * 0.8)} ${fmt(-r * 2.2)} 0C${fmt(-r * 0.6)} ${fmt(-r * 0.8)} ${fmt(r)} ${fmt(-r * 0.8)} ${fmt(r)} 0Z" fill="${fill}"/>${shine ? `<circle cx="${fmt(r * 0.1)}" cy="${fmt(-r * 0.2)}" r="${fmt(r * 0.3)}" fill="${shine}"/>` : ''}</g>`;
-  }
-  return out;
+  const under = edge.map((_, i) => [
+    x + (1 - i / 80) * width,
+    0.5 + 2.5 * Math.sin((Math.PI * i) / 160),
+  ]);
+  const shine = (from, to) => toPath(edge.slice(from, to), false);
+  const line = `fill="none" stroke="${pool.shine}" stroke-width="1.2" stroke-linecap="round"`;
+  return `<path d="${toPath([...edge, ...under], true)}" fill="${pool.fill}"/><path d="${shine(30, 48)}" ${line}/><path d="${shine(104, 116)}" ${line}/>`;
 }
 
 // --- Drawing --------------------------------------------------------------------
@@ -401,22 +401,15 @@ const placer =
     add(position, rotate([p[0] * sx, p[1] * sy], rot));
 
 /** A reflection follows the way the surface turns towards the light. */
-const glow = (map, center, facing) => {
+const glow = (map, center, facing, floor) => {
   const turned = angleOf(sub(map(add(center, [0, 1])), map(center)));
-  return clamp(0.42 + 0.7 * Math.cos((turned - facing) * RAD), 0.08, 1);
+  return clamp(0.42 + 0.7 * Math.cos((turned - facing) * RAD), floor, 1);
 };
 
 const HIDDEN = {
   open: ({ pose }) => pose['eye.squint'] >= 0.5 || pose['eye.open'] < 0.3,
   closed: ({ pose }) => pose['eye.squint'] >= 0.5 || pose['eye.open'] >= 0.3,
   squint: ({ pose }) => pose['eye.squint'] < 0.5,
-  front: ({ pose }) => pose['quill.behind'] >= 0.5,
-  behind: ({ pose }) => pose['quill.behind'] < 0.5,
-  plume_front: ({ pose }) =>
-    Math.max(pose['quill.behind'], pose['plume.behind']) >= 0.5,
-  plume_behind: ({ pose }) =>
-    Math.max(pose['quill.behind'], pose['plume.behind']) < 0.5,
-  ink: ({ pose }) => pose['ink.level'] <= 0.01,
 };
 
 /** Every frame of one animation: its SVG, what breaks the rules and marks. */
@@ -429,14 +422,16 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
     ]),
   );
   const chains = Object.fromEntries(rig.chains.map((c) => [c.name, c]));
-  const { frames, history } = simulate(rig, animation);
+  const frames = simulate(rig, poses, name);
 
   const mapper = (bone, state) => {
     if (rig.cloths[bone])
       return clothMapper(rig.cloths[bone], state.cloths[bone]);
     const place = state.placed[bone];
     if (chains[bone]) {
-      const { axis, length } = chains[bone];
+      const { axis } = chains[bone];
+      const { length } = chains[bone];
+      const drawn = length * (place.sy ?? 1);
       const angles = state.chains[bone];
       const nodes = [place.position];
       const parts = angles.length * 4;
@@ -444,7 +439,7 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
         const k = clamp((i + 0.5) / 4 - 0.5, 0, angles.length - 1);
         const j = Math.min(Math.floor(k), angles.length - 2);
         const turn = mix(angles[j], angles[j + 1], k - j);
-        nodes.push(add(nodes[i], rotate([0, (axis * length) / parts], turn)));
+        nodes.push(add(nodes[i], rotate([0, (axis * drawn) / parts], turn)));
       }
       return alongCurve(nodes, axis, length);
     }
@@ -456,11 +451,8 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
     let defs = '';
     let under = '';
     for (const [index, layer] of rig.draw.entries()) {
-      if (layer.effect === 'trail' && animation.trail) {
-        body += drawTrail(animation.trail, history, state);
-      }
-      if (layer.effect === 'drops' && animation.drops) {
-        body += drawDrops(animation.drops, state);
+      if (layer.effect === 'pool' && animation.pool) {
+        body += drawPool(animation.pool, state);
       }
       if (layer.effect) continue;
       const { bone, piece, when, rim } = layer;
@@ -471,16 +463,12 @@ export function buildFrames({ pieces, rig, poses }, name, size) {
         const open = clamp(state.pose['eye.open'], 0, 1.15);
         map = ([x, y]) => base([x, rig.eye + (y - rig.eye) * open]);
       }
-      if (piece === 'carga') {
-        const base = map;
-        map = ([x, y]) => base([x, rig.inkAt + y * state.pose['ink.level']]);
-      }
       const shapes = parsed[piece].map(
-        ({ style, lines, filled, light, center }) => ({
+        ({ style, lines, filled, light, floor, center }) => ({
           style:
             light === undefined
               ? style
-              : `${style} opacity="${fmt(glow(map, center, light))}"`,
+              : `${style} opacity="${fmt(glow(map, center, light, floor))}"`,
           filled,
           d: lines
             .map((line) => line.map(map))

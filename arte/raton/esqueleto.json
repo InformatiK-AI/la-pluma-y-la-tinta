@@ -4,7 +4,6 @@
   "rimWidth": 2.4,
   "nib": 43,
   "eye": -20.8,
-  "inkAt": 22,
   "rest": {
     "wind.x": 0,
     "wind.y": 0,
@@ -43,12 +42,9 @@
     "quill.rot": 46,
     "quill.stretch": 1,
     "quill.free": 0,
-    "quill.behind": 0,
     "quill.side": 0,
-    "plume.behind": 0,
     "quill.x": 0,
-    "quill.y": 0,
-    "ink.level": 0
+    "quill.y": 0
   },
   "follow": {
     "chest.rot": [6, 0.7, 0.6],
@@ -61,23 +57,21 @@
   "arm": { "at": { "near": [3, 2], "far": [7, 2] }, "height": 0.84, "upper": 12.5, "fore": 12.5, "drawn": 25 },
   "chains": [
     { "name": "tail", "parent": "tail", "at": [0, 0], "axis": 1, "length": 66, "inherit": 0.4,
-      "rest": [50, 62, 74, 86, 98, 112, 128, 146], "spring": 170, "damping": 0.42, "drag": 0.0016, "follow": 0.75, "sway": 9 },
+      "rest": [50, 62, 74, 86, 98, 112, 128, 146], "spring": 170, "damping": 0.42, "drag": 0.0006, "follow": 0.75, "sway": 16 },
     { "name": "ear_near", "parent": "head", "at": [-9, -29], "axis": -1, "length": 34, "inherit": 1,
-      "rest": [-20, -24, -28], "spring": 520, "damping": 0.36, "drag": 0.0016, "follow": 0.8, "sway": 0 },
+      "rest": [-20, -24, -28], "spring": 520, "damping": 0.36, "drag": 0.0016, "follow": 0.8, "sway": 0, "hinge": true, "limit": 34 },
     { "name": "ear_far", "parent": "head", "at": [6, -32], "axis": -1, "length": 34, "inherit": 1,
-      "rest": [13, 15, 17], "spring": 460, "damping": 0.34, "drag": 0.0016, "follow": 0.8, "sway": 0 },
+      "rest": [13, 15, 17], "spring": 460, "damping": 0.34, "drag": 0.0016, "follow": 0.8, "sway": 0, "hinge": true, "limit": 34 },
     { "name": "plume", "parent": "quill", "at": [0, -5], "axis": -1, "length": 56, "inherit": 1,
-      "rest": [0, 3, 6, 10], "spring": 1500, "damping": 0.4, "drag": 0.0006, "follow": 0.5, "sway": 0 }
+      "rest": [0, 3, 6, 10], "spring": 2600, "damping": 0.4, "drag": 0.00025, "follow": 0.5, "sway": 0, "limit": 14 }
   ],
   "cloths": {
-    "cape": { "columns": 7, "rows": 9, "top": [[-9, -3], [10, -3]], "bottom": [[-25, 46], [18, 44]],
+    "cape": { "columns": 7, "rows": 9, "top": [[-11, -3], [6, -3]], "bottom": [[-31, 45], [-5, 46]],
       "hold": 900, "loose": 55, "drag": 7, "weight": 420 },
-    "cape_far": { "columns": 5, "rows": 8, "top": [[-8, -3], [11, -3]], "bottom": [[-17, 43], [21, 42]],
+    "cape_far": { "columns": 5, "rows": 8, "top": [[-9, -3], [9, -3]], "bottom": [[-24, 43], [3, 43]],
       "hold": 900, "loose": 50, "drag": 5.5, "weight": 420, "late": -1.2, "rippleScale": 0.8 }
   },
   "draw": [
-    { "bone": "plume", "piece": "barbas", "ground": true, "when": ["plume_behind"] },
-    { "bone": "quill", "piece": "pluma", "when": ["behind"] },
     { "bone": "tail", "piece": "cola", "ground": true },
     { "bone": "cape_far", "piece": "capa_lejos", "ground": true },
     { "bone": "ear_far", "piece": "oreja_lejos", "ground": true },
@@ -90,16 +84,14 @@
     { "bone": "cape", "piece": "capa", "ground": true },
     { "bone": "head", "piece": "cabeza", "ground": true, "rim": "#6b5638" },
     { "bone": "ear_near", "piece": "oreja_cerca", "ground": true, "rim": "#6b5638" },
-    { "bone": "head", "piece": "bigotes" },
-    { "bone": "head", "piece": "ojo_abierto", "when": ["open"] },
-    { "bone": "head", "piece": "ojo_cerrado", "when": ["closed"] },
-    { "bone": "head", "piece": "ojo_apretado", "when": ["squint"] },
+    { "bone": "head", "piece": "bigotes", "ground": true },
+    { "bone": "head", "piece": "ojo_abierto", "ground": true, "when": ["open"] },
+    { "bone": "head", "piece": "ojo_cerrado", "ground": true, "when": ["closed"] },
+    { "bone": "head", "piece": "ojo_apretado", "ground": true, "when": ["squint"] },
     { "bone": "collar", "piece": "cuello", "ground": true },
-    { "effect": "trail" },
-    { "bone": "plume", "piece": "barbas", "ground": true, "when": ["plume_front"], "rim": "#c9b88f" },
-    { "bone": "quill", "piece": "pluma", "when": ["front"], "rim": "#c9b88f" },
-    { "bone": "quill", "piece": "carga", "when": ["ink"] },
+    { "bone": "plume", "piece": "barbas", "ground": true, "rim": "#c9b88f" },
+    { "bone": "quill", "piece": "pluma", "ground": true, "rim": "#c9b88f" },
     { "bone": "near_arm", "piece": "brazo", "ground": true, "rim": "#6b5638" },
-    { "effect": "drops" }
+    { "effect": "pool" }
   ]
 }

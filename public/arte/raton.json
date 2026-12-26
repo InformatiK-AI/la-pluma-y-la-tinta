@@ -4531,7 +4531,7 @@
     "frames": 20,
     "frameRate": 40,
     "repeat": -1,
-    "groundSpeed": 280
+    "groundSpeed": 300
    },
    "saltar": {
     "frames": 12,

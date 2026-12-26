@@ -34,14 +34,19 @@ export const wobble = (seed, t) => {
 /**
  * Reads the paths of a piece. Only absolute M, L, C and Z are allowed.
  * `data-light="A"` marks a reflection: it is brightest when the piece is turned
- * A degrees from the way it was drawn.
+ * A degrees from the way it was drawn, and never fainter than `data-floor`.
  */
 export function parsePiece(source, seed, rough) {
   return [...source.matchAll(/<path\b([^>]*?)\/>/g)].map((match, index) => {
     const attributes = Object.fromEntries(
       [...match[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]),
     );
-    const { d, 'data-light': light, ...style } = attributes;
+    const {
+      d,
+      'data-light': light,
+      'data-floor': floor = 0.08,
+      ...style
+    } = attributes;
     const filled = style.fill !== 'none';
     const lines = flatten(d).map((line) =>
       filled ? roughen(line, seed + index * 31, rough) : line,
@@ -54,6 +59,7 @@ export function parsePiece(source, seed, rough) {
         .join(' '),
       filled,
       light: light === undefined ? undefined : Number(light),
+      floor: Number(floor),
       center,
       lines,
     };
