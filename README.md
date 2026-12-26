@@ -2,7 +2,7 @@
 
 Minijuego 2D de unos 3 minutos para navegador de computador. Un ratón con una pluma cruza una biblioteca hundida, aprende a absorber tinta y se enfrenta a un monstruo de tinta.
 
-Está en construcción. Por ahora se puede probar una sala gris con el ratón, un charco y un bloque para golpear.
+Está en construcción. Por ahora se puede recorrer el nivel completo, con formas grises, hasta la sala final. La pelea todavía no existe.
 
 ## Probarlo en tu computador
 
@@ -19,10 +19,20 @@ npm run dev
 |---|---|
 | `npm run dev` | Abre el juego en modo de desarrollo |
 | `npm run verificar` | Revisa formato, tipos y pruebas, y compila |
-| `npm run archivo` | Crea `archivo/sala.html`: el juego en un solo archivo, que se abre con doble clic y sin conexión |
-| `npm run prueba:sala` | Tras compilar, juega la sala en Chrome con teclado y mando simulado, y mide el salto y las acciones |
+| `npm run archivo` | Crea `archivo/juego.html`: el juego en un solo archivo, que se abre con doble clic y sin conexión |
+| `npm run prueba:sala` | Tras compilar, juega la sala de prueba (`?ver=sala`) en Chrome con teclado y mando simulado, y mide el salto y las acciones |
 | `npm run captura` | Abre la versión compilada en Chrome y guarda una captura en `capturas/` |
 | `npm run prueba:navegador` | Tras compilar, corre las pruebas de navegador en Chrome y Firefox |
+
+## Vistas
+
+Se agregan al final de la dirección del juego.
+
+| Vista | Qué muestra |
+|---|---|
+| `?medir=1` | El nivel con la fluidez: el resultado queda fijo al llegar a la sala final. La meta es 95 % de los cuadros en 20 ms o menos |
+| `?ver=sala` | La sala de prueba del control, con daño en la tecla H |
+| `?ver=arte` | Las animaciones, una por una |
 
 ## Pruebas y publicación
 

@@ -1,7 +1,7 @@
 // Plays the grey room in Chrome with real keys and a simulated gamepad, and
 // measures the jump and the length of each action.
 // Usage: npm run build && npm run prueba:sala
-//        npm run prueba:sala -- archivo/sala.html   tests the single file (file://)
+//        npm run prueba:sala -- archivo/juego.html   tests the single file (file://)
 import { strict as assert } from 'node:assert';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -26,9 +26,10 @@ const PAD = { jump: 0, absorb: 1, hit: 2, left: 14, right: 15 };
 const server = file
   ? null
   : await preview({ preview: { port: PORT, host: '127.0.0.1' } });
-const url = file
+const base = file
   ? pathToFileURL(resolve(file)).href
   : `http://127.0.0.1:${PORT}/`;
+const url = `${base}?ver=sala`;
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
