@@ -49,7 +49,7 @@ export const PUDDLE = { width: 192, speedFactor: 0.5 } as const;
 /** Monster attacks in order: slam, ink drop, wave. */
 export const MONSTER_ATTACKS = [
   { telegraphMs: 1100, attackMs: 300, openingMs: 1600 },
-  { telegraphMs: 900, attackMs: 500, openingMs: 1600 },
+  { telegraphMs: 1200, attackMs: 500, openingMs: 1600 },
   { telegraphMs: 1100, attackMs: 300, openingMs: 2000 },
 ] as const;
 

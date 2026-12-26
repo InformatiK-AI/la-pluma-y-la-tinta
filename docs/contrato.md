@@ -65,7 +65,7 @@ El detalle (intervalo activo, daño y cancelación) está en `docs/diseno.md`.
 | Ataque | Aviso | Ataque | Pausa posterior |
 |---|---|---|---|
 | 1. Manotazo | 1.100 ms | 300 ms | 1.600 ms |
-| 2. Gota de tinta | 900 ms | 500 ms | 1.600 ms |
+| 2. Gota de tinta | 1.200 ms | 500 ms | 1.600 ms |
 | 3. Ola | 1.100 ms | 300 ms | 2.000 ms |
 
 El monstruo mira a la izquierda y solo recibe daño durante la pausa.
@@ -86,3 +86,4 @@ Las teclas son un supuesto. El jugador puede cambiarlas en las opciones.
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-12-26 | Se agregan movimiento, duraciones de las animaciones del ratón, charcos, invulnerabilidad y tiempos de los ataques (F1-01) | El control, el arte y el audio usan los mismos números. No cambia ningún valor anterior |
+| 2026-12-26 | El aviso de la gota pasa de 900 a 1.200 ms (F1-01, revisión) | Que se pueda salir de la sombra caminando dentro de un charco, sin la ayuda del tercer intento |

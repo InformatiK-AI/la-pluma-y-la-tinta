@@ -159,19 +159,21 @@ Vida: 16. **Solo recibe daño mientras está `cansado`.** En otro momento el gol
 
 | | 1. Manotazo | 2. Gota de tinta | 3. Ola |
 |---|---|---|---|
-| Aviso | `aviso_1`, 1100: levanta el brazo sobre la cabeza | `aviso_2`, 900: se hincha y echa la cabeza atrás; sombra en el suelo donde caerá | `aviso_3`, 1100: se aplasta contra el suelo y lo araña |
+| Aviso | `aviso_1`, 1100: levanta el brazo sobre la cabeza | `aviso_2`, 1200: se hincha y echa la cabeza atrás; sombra en el suelo donde caerá | `aviso_3`, 1100: se aplasta contra el suelo y lo araña |
 | Ataque | `ataque_1`, 300 | `ataque_2`, 500: la gota vuela y cae al final | `ataque_3`, 300: la ola sale a los 100 |
 | Zona de daño | `x` 760 a 896, `y` 400 a 600 | 192 de ancho centrada en el blanco, `y` 440 a 600 | Caja de 64 de ancho y 56 de alto sobre el suelo; nace con su borde izquierdo en 896 y avanza a 420 hasta salir por la izquierda |
 | Activa | Primeros 200 de `ataque_1` | 150 desde que cae | Mientras la ola está en pantalla |
 | Daño | 1 | 1 | 1 |
 | Cómo se evita | Alejarse a `x < 736` | Salir de la sombra | Saltarla |
 | Pausa posterior (`cansado`) | 1600 | 1600 | 2000 |
-| Charcos que deja | 1, centrado en 640, al terminar | 1, centrado en el blanco | 0 |
+| Charcos que deja | 1, centrado en 640, al terminar | 1, centrado en el blanco o en 640, lo que quede más a la izquierda | 0 |
 
-- **Blanco de la gota:** la `x` del ratón al empezar el aviso, limitada entre 96 y 640. No se mueve después. Así ningún charco queda donde se golpea al monstruo (`x ≥ 752`).
+- **Blanco de la gota:** la `x` del ratón al empezar el aviso, limitada entre 96 y 872. No se mueve después. La sombra y la zona de daño se centran en el blanco, así que la gota también alcanza a quien está en posición de golpear.
+- **Charco de la gota:** se centra en el blanco, pero nunca más allá de 640 (`min(blanco, 640)`). Si el blanco es mayor, la tinta salpica hacia la izquierda. Así ningún charco queda donde se golpea al monstruo (`x ≥ 752`).
+- **Saltar no esquiva la gota:** la zona empieza en `y = 440` y el salto sube 138. Se evita caminando.
 - Puede haber 2 charcos a la vez. Si aparece un tercero, desaparece el más antiguo.
 - La ola pasa por encima de los charcos sin cambiarlos.
-- **Margen para un jugador que reacciona en 350:** manotazo, necesita unos 865 de 1100 en el peor caso; gota, unos 1050 de 1400 (contra la pared, el caso más lejano); ola, hay unos 360 de margen para apretar el salto.
+- **Margen para un jugador que reacciona en 350:** manotazo, necesita unos 865 de 1100 en el peor caso; gota, unos 1590 de 1700 en el peor caso (en `x = 24` dentro de un charco, camina 192 hasta `x = 216`, a 150 mientras está en el charco; con dos charcos que cubran todo el trayecto, unos 1660); ola, hay unos 360 de margen para apretar el salto.
 
 ### Conducta
 
@@ -186,19 +188,22 @@ Vida: 16. **Solo recibe daño mientras está `cansado`.** En otro momento el gol
 
 ### Ayuda desde el tercer intento
 
-Desde el intento 3, los tres avisos y las pausas se multiplican por 1,2 (avisos 1320, 1080 y 1320; pausas 1920, 1920 y 2400). No cambia nada más. No crece en intentos posteriores. La frase de ayuda se muestra al empezar la pelea durante 3000.
+Desde el intento 3, los tres avisos y las pausas se multiplican por 1,2 (avisos 1320, 1440 y 1320; pausas 1920, 1920 y 2400). No cambia nada más. No crece en intentos posteriores. La frase de ayuda se muestra al empezar la pelea durante 3000.
 
 ### Derrota y reaparición
 
 1. Vida 0: `derrota` (1200), pantalla oscurecida y texto de caída.
 2. "Volver a intentar" con saltar, golpear o clic.
-3. El ratón reaparece en `x = 8320` del mundo con 5 de vida y sin carga. El monstruo vuelve a 16, sin charcos. El intento sube en 1.
+3. El ratón reaparece en `x = 8320` del mundo con 5 de vida y sin carga. El monstruo vuelve a 16, sin ola ni charcos. El intento sube en 1.
+4. Se reabre el paso en 8960 y la cámara vuelve a seguir al ratón. La sala se cierra de nuevo, y la pelea empieza, al cruzar `x = 9040`.
 
 Antes de la pelea no se puede perder. El contador de intentos vive mientras la página está abierta; no se guarda.
 
 No hay forma de recuperar vida durante la pelea.
 
 ### Duración y dificultad estimadas
+
+**La tabla corresponde a los números anteriores** (aviso de la gota de 900 y blanco limitado a 640). No se volvió a simular la pelea después de cambiarlos.
 
 Se simuló con un guion desechable: 300 series, jugador que no absorbe, con las reglas de arriba. No reemplaza al simulador de `qa-publicacion` ni a personas reales.
 
@@ -320,7 +325,7 @@ Una pantalla fija de 1280 × 720, con formas grises, paredes en `x = 0` y `x = 1
 | Escalón | 320 a 448, arriba en 510 | Salto de 90 y sus ayudas |
 | Charco | 560 a 752 | Freno, absorción y carga; reaparece a los 3000 |
 | Hueco | 832 a 972 (140), fondo en 690 | El salto más largo |
-| Bloque para golpear | 1088 a 1184, de `y = 360` a 600 | Vida 6 con tres etapas; reaparece 2000 después de romperse |
+| Bloque para golpear | 1088 a 1184, de `y = 360` a 600 | Vida 6 con tres etapas; reaparece 2000 después de romperse; si el ratón ocupa ese espacio, espera a que salga |
 | Lectura de estado, arriba a la izquierda | | Vida, carga, animación actual |
 | Tecla H (solo en esta sala) | | Daña 1 al ratón, para probar `herido`, `derrota` y reaparición en `x = 160` |
 

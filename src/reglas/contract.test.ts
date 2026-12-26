@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { helpScale, MONSTER_ATTACKS, MOVEMENT, TIMING } from './contract';
+import {
+  helpScale,
+  MONSTER_ATTACKS,
+  MOVEMENT,
+  PUDDLE,
+  TIMING,
+} from './contract';
 
 test('the first two attempts run at normal speed', () => {
   expect([1, 2].map(helpScale)).toEqual([1, 1]);
@@ -14,6 +20,16 @@ test('every attack respects the minimum warning and opening', () => {
     expect(attack.telegraphMs).toBeGreaterThanOrEqual(TIMING.telegraphMs);
     expect(attack.openingMs).toBeGreaterThanOrEqual(TIMING.openingMs);
   }
+});
+
+test('the ink drop can be escaped on foot through a puddle', () => {
+  // Worst case in docs/diseno.md: from the wall to the edge of the shadow,
+  // slowed all the way, after a 350 ms reaction.
+  const speed = MOVEMENT.runSpeed * PUDDLE.speedFactor;
+  const startUpMs = (speed / MOVEMENT.acceleration / 2) * 1000;
+  const escapeMs = 350 + startUpMs + (PUDDLE.width / speed) * 1000;
+  const drop = MONSTER_ATTACKS[1];
+  expect(escapeMs).toBeLessThanOrEqual(drop.telegraphMs + drop.attackMs);
 });
 
 test('required jumps in the level stay within 70 % of the reach', () => {
