@@ -4,21 +4,12 @@
 //        node herramientas/sonidos.mjs other.html   writes it somewhere else
 // First run herramientas/sonidos/crear.mjs, which leaves in its cache the other
 // options for the music that the page offers.
-import { execFileSync } from 'node:child_process';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { build } from 'vite';
 import { CACHE } from './sonidos/fuentes.mjs';
 
 const target = process.argv[2] ?? 'archivo/sonidos.html';
-
-// How the sounds would be if the game could not grow.
-const small = join(CACHE, 'minimo');
-execFileSync(
-  'node',
-  ['herramientas/sonidos/crear.mjs', '--peso', '140000', '--salida', small],
-  { stdio: 'inherit' },
-);
 
 const audio = {};
 const add = async (key, path) => {
@@ -30,9 +21,6 @@ for (const file of await readdir('public/audio')) {
 }
 for (const name of ['pelea-b', 'explorar-b']) {
   await add(name, join(CACHE, 'pagina', `${name}.ogg`));
-}
-for (const name of ['musica-pelea', 'musica-explorar', 'monstruo-aparece']) {
-  await add(`minimo-${name}`, join(small, `${name}.ogg`));
 }
 
 // The page picks variants and volumes with the same code as the game.

@@ -25,14 +25,6 @@ const GROUPS = [
     ],
   ],
   [
-    'Si el juego no puede pesar más (así de mal se oiría)',
-    [
-      ['small_explore', 'Música al recorrer, muy comprimida'],
-      ['small_boss', 'Música de la pelea, muy comprimida'],
-      ['small_appear', 'El monstruo aparece, muy comprimido'],
-    ],
-  ],
-  [
     'Menús',
     [
       ['ui_move', 'Pasar de una opción a otra'],
@@ -141,13 +133,6 @@ const MIXES = {
 const EXTRAS = {
   other_explore: { file: 'explorar-b', like: 'music_explore', loops: true },
   other_boss: { file: 'pelea-b', like: 'music_boss', loops: true },
-  small_explore: {
-    file: 'minimo-musica-explorar',
-    like: 'music_explore',
-    loops: true,
-  },
-  small_boss: { file: 'minimo-musica-pelea', like: 'music_boss', loops: true },
-  small_appear: { file: 'minimo-monstruo-aparece', like: 'boss_appear' },
 };
 /** Sounds that are judged better several times in a row: how many and how far apart. */
 const RUNS = { mouse_step: [8, 0.25], ui_move: [4, 0.22] };
@@ -186,7 +171,7 @@ function start(target, key, at) {
     source.loop = true;
     // The options of the page are plain loops; the files of the game carry
     // their loop points.
-    if (!extra || file.startsWith('minimo-')) {
+    if (!extra) {
       source.loopStart = sound.loop.start;
       source.loopEnd = sound.loop.end;
       offset = sound.loop.start;

@@ -68,7 +68,7 @@ La página de escucha ofrece además otra opción para cada música, que no est�
 | Mezcla | Ajustes 7 y 8 | Ajustes 10 y 10 |
 |---|---|---|
 | Recorrido (17,5 s) | pico −5,6 dBFS, −21,9 LUFS | pico −3,5 dBFS, −19,5 LUFS |
-| Pelea (24 s) | pico −3,4 dBFS, −16,4 LUFS | pico −0,3 dBFS, −14,4 LUFS |
+| Pelea (24 s) | pico −1,8 dBFS, −16,4 LUFS | pico +0,2 dBFS (recorta algunas muestras), −14,4 LUFS |
 
 - Varios sonidos fuertes a la vez con los volúmenes en 10 podrían pasar el máximo en algún instante.
 - **Parlantes chicos:** parte de la energía sobre 150 Hz: música al recorrer 79 %, pelea 72 %, aparición del monstruo 64 %. Lo más grave se pierde en un portátil, pero queda contenido audible.
@@ -91,17 +91,14 @@ La página de escucha ofrece además otra opción para cada música, que no est�
 
 `public/audio/` pesa **1.556.781 bytes** en 54 archivos (música 1.134.794; efectos 421.987). El presupuesto de trabajo es 1,8 MB y lo comprueba una prueba.
 
-El juego, con el monstruo y sin audio, mide unos 5,86 MB. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`; el usuario lo subió de 6 MB el 2026-12-26). La biblioteca (F2-03, en otra rama) suma unos 0,41 MB; con ella y este audio quedaría cerca de 7,83 MB.
+El juego, con el monstruo y sin audio, mide unos 5,86 MB. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`; el usuario lo subió de 6 MB el 2026-12-26). La biblioteca (F2-03, en otra rama) suma unos 0,41 MB; con ella y este audio queda en unos 7,78 MB.
 
 ```
 node herramientas/sonidos/crear.mjs                 # 1,8 MB como máximo
 node herramientas/sonidos/crear.mjs --peso 900000   # más comprimido
-node herramientas/sonidos/crear.mjs --peso 140000   # lo que cabe hoy
 ```
 
 Necesita FFmpeg con libopus, curl y unzip. Descarga las fuentes a una carpeta temporal fuera del repositorio (`SONIDOS_CACHE` la cambia), comprueba su huella SHA-256 y reescribe `public/audio/` y sus filas de licencias. Mismas fuentes y mismo FFmpeg dan los mismos archivos.
-
-**A 140 KB** (probado: 123.543 bytes, mismos 54 archivos): música mono a 7 kbit/s y efectos a 6 kbit/s. Se pierde casi todo lo que está sobre 4 kHz (el golpe de pluma baja de 14 kHz a 4 kHz de ancho), el estéreo y la definición de la orquesta; sonaría como una llamada telefónica. La página trae tres ejemplos para juzgarlo.
 
 ## Página para escuchar
 
