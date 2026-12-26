@@ -33,6 +33,8 @@ Para correr solo Chrome, o para probar un sitio ya publicado:
 ```bash
 npm run prueba:navegador -- --project=chrome
 GAME_URL=https://<cuenta>.github.io/<repositorio>/ npm run prueba:navegador -- smoke
+# La primera vez, para correr Firefox en un computador:
+npx playwright install firefox
 ```
 
 Las capturas quedan en `capturas/navegador/`. `CHROME_PATH` elige otro Chrome.
