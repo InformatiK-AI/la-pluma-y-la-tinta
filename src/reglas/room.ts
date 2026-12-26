@@ -1,5 +1,6 @@
 // The grey room of docs/diseno.md, section 7, where the controls are judged.
 import { MOUSE_ANIMATION_MS, PUDDLE } from './contract';
+import { PUDDLE_BACK_MS } from './level';
 import {
   createMouse,
   hurtMouse,
@@ -19,7 +20,6 @@ const GROUND = 600;
 const GAP = { left: 832, right: 972, bottom: 690 } as const;
 const DEPTH = 720;
 const START_X = 160;
-const PUDDLE_BACK_MS = 3000;
 const BLOCK_BACK_MS = 2000;
 const EPSILON = 1e-6;
 
