@@ -1,0 +1,31 @@
+{
+  "name": "la-pluma-y-la-tinta",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "biome check .",
+    "tipos": "tsc --noEmit",
+    "test": "vitest run",
+    "captura": "node herramientas/captura.mjs",
+    "verificar": "npm run lint && npm run tipos && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/eb-garamond": "5.3.1",
+    "phaser": "4.3.0",
+    "zzfx": "1.4.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "sharp": "0.35.6",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
