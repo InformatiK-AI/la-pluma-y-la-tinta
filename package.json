@@ -12,6 +12,7 @@
     "lint": "biome check .",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
+    "hojas": "node herramientas/hojas.mjs",
     "captura": "node herramientas/captura.mjs",
     "verificar": "npm run lint && npm run tipos && npm run test && npm run build"
   },
