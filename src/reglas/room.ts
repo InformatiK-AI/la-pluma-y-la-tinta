@@ -69,9 +69,6 @@ export function createRoom(): Room {
   };
 }
 
-export const damageMouse = (room: Room, sourceX: number): boolean =>
-  hurtMouse(room.mouse, sourceX);
-
 /** Advances the whole room one step of STEP_MS. */
 export function stepRoom(room: Room, input: RoomInput): void {
   stepPuddle(room);
@@ -92,7 +89,7 @@ export function stepRoom(room: Room, input: RoomInput): void {
   }
   strikeBlock(room);
   // The test damage comes from the front, so it pushes back.
-  if (input.hurt) damageMouse(room, mouse.x + mouse.facing);
+  if (input.hurt) hurtMouse(mouse, mouse.x + mouse.facing);
   if (
     mouse.action === 'derrota' &&
     mouse.actionMs >= MOUSE_ANIMATION_MS.derrota - EPSILON

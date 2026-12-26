@@ -3,7 +3,6 @@ import { NO_INPUT, STEP_MS } from './mouse';
 import {
   BLOCK,
   createRoom,
-  damageMouse,
   PUDDLE_AREA,
   type Room,
   type RoomInput,
@@ -111,10 +110,4 @@ test('the longest gap can be crossed and left', () => {
   stepRoom(fallen, { ...NO_INPUT, move: 1, jump: true });
   run(fallen, 800, { move: 1 });
   expect(fallen.mouse.y).toBe(600);
-});
-
-test('damage from outside uses the same rules as the test key', () => {
-  const room = createRoom();
-  damageMouse(room, 0);
-  expect(room.mouse.vx).toBe(240);
 });

@@ -14,6 +14,9 @@
     "test": "vitest run",
     "hojas": "node herramientas/hojas.mjs",
     "captura": "node herramientas/captura.mjs",
+    "puntas": "node herramientas/puntas.mjs",
+    "archivo": "vite build && node herramientas/archivo.mjs",
+    "prueba:sala": "node herramientas/prueba-sala.mjs",
     "verificar": "npm run lint && npm run tipos && npm run test && npm run build"
   },
   "dependencies": {

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { assetUrl } from './assets';
 
 /** Written by herramientas/hojas.mjs in the atlas metadata. */
 export interface AnimationInfo {
@@ -16,8 +17,8 @@ export const animationKey = (character: string, animation: string): string =>
 export function loadCharacter(scene: Phaser.Scene, character: string): void {
   scene.load.atlas(
     character,
-    `arte/${character}.png`,
-    `arte/${character}.json`,
+    assetUrl(`arte/${character}.png`),
+    assetUrl(`arte/${character}.json`),
   );
 }
 

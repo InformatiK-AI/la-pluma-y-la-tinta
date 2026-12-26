@@ -1,7 +1,7 @@
 import '@fontsource/eb-garamond/latin-400.css';
 import Phaser from 'phaser';
 import { ArtScene } from './escenas/ArtScene';
-import { StartScene } from './escenas/StartScene';
+import { RoomScene } from './escenas/RoomScene';
 import { SCREEN } from './reglas/contract';
 
 // Phaser draws text once, so the font has to be ready before the first Scene.
@@ -19,5 +19,5 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { gamepad: true },
   physics: { default: 'arcade' },
-  scene: [view === 'arte' ? ArtScene : StartScene],
+  scene: [view === 'arte' ? ArtScene : RoomScene],
 });
