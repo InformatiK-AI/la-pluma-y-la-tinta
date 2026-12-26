@@ -14,19 +14,28 @@ description: Estilo visual y método de animación de La pluma y la tinta. Úsal
 | Papel claro | `#e8dcc0` |
 | Papel en sombra | `#c9b88f` |
 | Tinta que se puede absorber | `#2f5d8a` |
+| Rojo del ratón: capa y cuello | `#9b2c20` |
+| Rojo en sombra y forro | `#5e1813`, `#4a130f` |
+| Rojo iluminado | `#d2552f`, `#b8381f` |
+| Luz de la tela | `#f6b48e` |
+| Oro: brillo de la pluma, plumín y broche | `#e2b866`, en sombra `#7f5f2e` |
+| Raquis de la pluma | `#f4ead0` |
 
 El azul queda reservado para lo que se absorbe y siempre va con brillo y movimiento, para no depender solo del color.
+
+El rojo y el oro son solo del ratón: ni el monstruo ni el escenario los usan. Su brillo es luz reflejada: cálido, dibujado dentro del contorno de tinta y sin halo. Así no se confunde con el azul ni con el brillo de carga.
 
 ## Trazo
 
 - La silueta debe reconocerse rellena de negro y a 64 píxeles de alto.
 - Bordes algo irregulares, como tinta en papel poroso. El mismo borde se mantiene entre cuadros: si cambia al azar, tiembla.
-- Detalle interior mínimo: ojos, filo de la pluma y pliegues de la capa.
+- Detalle interior mínimo: ojos, filo de la pluma, y pliegues y luces de la capa.
 - Lo que se pisa lleva un borde claro. Al pasar la captura a grises, suelo y fondo deben distinguirse.
 
 ## Animación
 
-- Las piezas se mueven desde su articulación. Las poses guardan ángulos, posición y escala por pieza.
+- Las piezas se mueven desde su articulación. Cada canal (cadera, pecho, mano...) tiene su propia pista en milisegundos: si todos comparten las mismas claves, parece un títere.
+- La capa es una malla con peso, y brazos, piernas y cola se curvan. No los conviertas en piezas rígidas.
 - Cada acción tiene anticipación, movimiento y recuperación. El golpe es rápido y su recuperación, visible.
 - Orejas, cola y capa llegan entre uno y tres cuadros después que el cuerpo.
 - El cuerpo se estira al subir y se aplasta al caer, sin cambiar de volumen.
