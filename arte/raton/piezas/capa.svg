@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -8 64 70">
-  <path fill="#1b1712" d="M-6 -5C-13 0 -19 12 -22 26C-24 35 -27 41 -30 47C-26 47 -24 45 -21 46C-20 49 -20 52 -21 55C-16 51 -14 48 -10 48C-7 51 -5 54 -5 58C-1 53 1 49 5 48C8 48 10 50 12 53C14 46 13 34 11 24C9 12 7 2 4 -4Z"/>
-  <path fill="none" stroke="#6b5638" stroke-width="1.5" stroke-linecap="round" d="M-8 10C-12 20 -15 30 -17 40M0 16C-1 26 -3 35 -5 44"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -8 60 62">
+  <path fill="#9b2c20" stroke="#1b1712" stroke-width="2.4" stroke-linejoin="round" d="M-9 -4C-14 3 -18 14 -21 26C-23 34 -25 40 -28 47C-24 46 -21 45 -19 46C-17 48 -16 50 -15 52C-12 48 -9 46 -6 46C-3 47 -1 49 0 51C3 47 6 44 9 44C12 44 15 46 18 48C19 40 18 28 16 18C14 9 12 2 10 -4C4 -7 -4 -7 -9 -4Z"/>
+  <path fill="#5e1813" d="M-1 4C-3 16 -6 30 -9 45C-7 45 -5 45 -3 46C-1 34 1 18 1 4Z"/>
+  <path fill="#5e1813" d="M10 0C12 12 14 28 14 45L17 46C18 34 16 16 11 1Z"/>
+  <path fill="#5e1813" d="M-13 14C-16 24 -19 34 -23 45L-20 45C-16 36 -13 25 -13 14Z"/>
+  <path fill="#d2552f" data-light="8" d="M-8 0C-11 10 -13 24 -17 43C-14 44 -13 44 -12 45C-8 30 -5 14 -4 1Z"/>
+  <path fill="#d2552f" data-light="-8" d="M5 3C7 14 7 28 6 42C8 41 10 41 11 42C11 28 10 14 8 3Z"/>
+  <path fill="none" stroke="#f6b48e" stroke-width="1.7" stroke-linecap="round" data-light="10" d="M-8 6C-10 15 -11.500 24 -13.500 33"/>
+  <path fill="none" stroke="#f6b48e" stroke-width="1.3" stroke-linecap="round" data-light="-12" d="M7 8C8.500 16 8.800 23 8.500 31"/>
 </svg>

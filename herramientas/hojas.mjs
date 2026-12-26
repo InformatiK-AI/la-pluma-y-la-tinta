@@ -26,8 +26,15 @@ const CONTRACT = {
 };
 const PAPER = '#e8dcc0';
 const INK = '#1b1712';
-const COLUMNS = 10;
+// 21 x 192 = 4032: every browser accepts textures up to 4096 pixels.
+const COLUMNS = 21;
 const PNG = { compressionLevel: 9, adaptiveFiltering: true };
+const MARKS = {
+  nib: '#9b2c20',
+  head: '#1b1712',
+  near: '#6b5638',
+  far: '#2f5d8a',
+};
 
 const args = process.argv.slice(2);
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
@@ -95,9 +102,14 @@ async function build(name) {
   const problems = [];
   const info = {};
   for (const animation of animations) {
-    const { fps, loop, groundSpeed } = poses[animation];
+    const { fps, duration, loop, groundSpeed } = poses[animation];
+    if (!Number.isInteger((duration * fps) / 1000)) {
+      throw new Error(
+        `${animation}: ${duration} ms is not a whole frame count`,
+      );
+    }
     const frames = buildFrames(character, animation, size);
-    for (const [i, { svg, problems: broken }] of frames.entries()) {
+    for (const [i, { svg, marks, problems: broken }] of frames.entries()) {
       const key = frameName(animation, i);
       for (const text of broken) problems.push(`${key}: ${text}`);
       const x = (images.length % COLUMNS) * size;
@@ -105,6 +117,7 @@ async function build(name) {
       images.push({
         key,
         animation,
+        marks,
         x,
         y,
         png: await rasterise(svg, size, key, problems),
@@ -140,50 +153,67 @@ async function build(name) {
     .png(PNG)
     .toBuffer();
   const json = `${JSON.stringify(atlas, null, 1)}\n`;
-  return { png, json, images, size, oy, info, problems };
+  return { png, json, images, size, ox, oy, info, problems };
 }
 
 const canvas = (width, height, background) =>
   sharp({ create: { width, height, channels: 4, background } });
 
-/** One strip per animation: frames with a ground line, then 64 px silhouettes. */
-async function writeStrips(name, { images, size, oy, info }) {
-  const perRow = 6;
+/**
+ * One strip per animation: every frame with a ground line, the paths of nib,
+ * head and feet with one dot per frame, and the silhouettes at 64 px.
+ */
+async function writeStrips(name, { images, size, ox, oy, info }) {
+  const perRow = 8;
   for (const animation of Object.keys(info)) {
     const own = images.filter((image) => image.animation === animation);
-    const rows = Math.ceil(own.length / perRow);
+    const rows = Math.ceil((own.length + 1) / perRow);
     const width = perRow * size;
     const small = 64;
     const height = rows * size + Math.round(((oy + 6) * small) / 125) + 8;
+    const cell = (i) => [(i % perRow) * size, Math.floor(i / perRow) * size];
+    // The character is about 125 px tall, so this scale makes it 64 px.
+    const side = Math.round((size * small) / 125);
+    const step = Math.min(
+      side,
+      Math.floor((width - side) / Math.max(own.length - 1, 1)),
+    );
+    const every = Math.max(1, Math.ceil((side * 0.6) / step));
     const layers = [];
     for (const [i, { png }] of own.entries()) {
-      layers.push({
-        input: png,
-        left: (i % perRow) * size,
-        top: Math.floor(i / perRow) * size,
-      });
-      // The character is about 125 px tall, so this scale makes it 64 px.
-      const side = Math.round((size * small) / 125);
+      const [left, top] = cell(i);
+      layers.push({ input: png, left, top });
+      if (i % every !== 0) continue;
       const shape = await sharp(png)
         .extract({ left: 0, top: 0, width: size, height: oy + 6 })
         .resize({ width: side })
         .png()
         .toBuffer({ resolveWithObject: true });
-      const step = Math.floor((width - side) / Math.max(own.length - 1, 1));
       layers.push({
         input: await canvas(shape.info.width, shape.info.height, INK)
           .composite([{ input: shape.data, blend: 'dest-in' }])
           .png()
           .toBuffer(),
-        left: i * Math.min(step, side),
+        left: i * step,
         top: rows * size + 2,
       });
     }
     let marks = '';
-    for (const [i] of own.entries()) {
-      const x = (i % perRow) * size;
-      const y = Math.floor(i / perRow) * size;
-      marks += `<path d="M${x} ${y + oy}h${size}M${x + size / 2} ${y + oy}v8M${x} ${y}v${size}" stroke="#c9b88f"/><text x="${x + 6}" y="${y + 18}" font-size="13" fill="#6b5638">${i}</text>`;
+    for (let i = 0; i <= own.length; i++) {
+      const [x, y] = cell(i);
+      const label = i < own.length ? i : 'recorridos';
+      marks += `<path d="M${x} ${y + oy}h${size}M${x + ox} ${y + oy}v8M${x} ${y}v${size}" stroke="#c9b88f"/><text x="${x + 6}" y="${y + 18}" font-size="13" fill="#6b5638">${label}</text>`;
+    }
+    const [px, py] = cell(own.length);
+    for (const [part, color] of Object.entries(MARKS)) {
+      const points = own.map(({ marks: at }) => [
+        px + ox + at[part][0],
+        py + oy + at[part][1],
+      ]);
+      marks += `<path d="M${points.map((p) => p.join(' ')).join('L')}" fill="none" stroke="${color}"/>`;
+      for (const [x, y] of points) {
+        marks += `<circle cx="${x}" cy="${y}" r="1.8" fill="${color}"/>`;
+      }
     }
     const under = Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${marks}</svg>`,
