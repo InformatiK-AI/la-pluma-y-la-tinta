@@ -4,6 +4,7 @@
     "includes": [
       "src/**",
       "herramientas/**",
+      "pruebas/**",
       "*.ts",
       "*.json",
       "!package-lock.json"

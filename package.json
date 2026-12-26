@@ -17,6 +17,7 @@
     "puntas": "node herramientas/puntas.mjs",
     "archivo": "vite build && node herramientas/archivo.mjs",
     "prueba:sala": "node herramientas/prueba-sala.mjs",
+    "prueba:navegador": "playwright test",
     "verificar": "npm run lint && npm run tipos && npm run test && npm run build"
   },
   "dependencies": {
