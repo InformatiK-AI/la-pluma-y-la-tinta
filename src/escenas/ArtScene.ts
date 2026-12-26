@@ -188,13 +188,10 @@ export class ArtScene extends Phaser.Scene {
         : '',
     ].filter(Boolean);
     this.title.setText(name);
-    this.details.setText(
-      [
-        `${info.frames} cuadros, ${info.frameRate} por segundo`,
-        info.repeat === 0 ? 'se repite aquí tras una pausa' : 'en bucle',
-        ...state,
-      ].join(' · '),
-    );
+    const rhythm = `${info.frames} cuadros, ${info.frameRate} por segundo`;
+    const repeats =
+      info.repeat === 0 ? 'se repite aquí tras una pausa' : 'en bucle';
+    this.details.setText(`${rhythm} · ${repeats}\n${state.join(' · ')}`);
   }
 
   private write(
