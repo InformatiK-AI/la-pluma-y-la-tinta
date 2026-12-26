@@ -29,6 +29,46 @@ Permite que arte, código y audio avancen a la vez. Los números son supuestos i
 | Salto después de dejar el borde | 100 ms |
 | Salto recordado antes de caer | 120 ms |
 | Desde el tercer intento | Avisos y pausas 20 % más largos, con una frase en pantalla |
+| Invulnerabilidad del ratón tras un daño | 1.200 ms |
+| Ancho de un charco | 192 píxeles |
+| Velocidad dentro de un charco | La mitad |
+
+## Movimiento del ratón
+
+| Tema | Valor |
+|---|---|
+| Caja del cuerpo | 48 × 96 píxeles |
+| Velocidad al correr | 300 px/s |
+| Aceleración y frenado | 2.400 px/s² |
+| Gravedad | 1.800 px/s² |
+| Velocidad inicial de salto | 720 px/s |
+| Velocidad máxima de caída | 900 px/s |
+
+## Duración de las animaciones del ratón
+
+El detalle (intervalo activo, daño y cancelación) está en `docs/diseno.md`.
+
+| Animación | Duración |
+|---|---|
+| `quieto` | 1.600 ms, en bucle |
+| `correr` | 500 ms, en bucle |
+| `saltar` | 400 ms, mantiene el último cuadro |
+| `caer` | 400 ms, mantiene el último cuadro |
+| `golpe` | 450 ms: impacto de 100 a 200 |
+| `golpe_cargado` | 700 ms: impacto de 250 a 400 |
+| `absorber` | 600 ms |
+| `herido` | 400 ms |
+| `derrota` | 1.200 ms |
+
+## Ataques del monstruo
+
+| Ataque | Aviso | Ataque | Pausa posterior |
+|---|---|---|---|
+| 1. Manotazo | 1.100 ms | 300 ms | 1.600 ms |
+| 2. Gota de tinta | 900 ms | 500 ms | 1.600 ms |
+| 3. Ola | 1.100 ms | 300 ms | 2.000 ms |
+
+El monstruo mira a la izquierda y solo recibe daño durante la pausa.
 
 ## Controles
 
@@ -45,3 +85,4 @@ Las teclas son un supuesto. El jugador puede cambiarlas en las opciones.
 
 | Fecha | Cambio | Motivo |
 |---|---|---|
+| 2026-12-26 | Se agregan movimiento, duraciones de las animaciones del ratón, charcos, invulnerabilidad y tiempos de los ataques (F1-01) | El control, el arte y el audio usan los mismos números. No cambia ningún valor anterior |
