@@ -154,7 +154,7 @@ async function writeStrips(name, { images, size, oy, info }) {
     const rows = Math.ceil(own.length / perRow);
     const width = perRow * size;
     const small = 64;
-    const height = rows * size + Math.round(((oy + 6) * small) / 112) + 8;
+    const height = rows * size + Math.round(((oy + 6) * small) / 125) + 8;
     const layers = [];
     for (const [i, { png }] of own.entries()) {
       layers.push({
@@ -162,8 +162,8 @@ async function writeStrips(name, { images, size, oy, info }) {
         left: (i % perRow) * size,
         top: Math.floor(i / perRow) * size,
       });
-      // The character is about 112 px tall, so this scale makes it 64 px.
-      const side = Math.round((size * small) / 112);
+      // The character is about 125 px tall, so this scale makes it 64 px.
+      const side = Math.round((size * small) / 125);
       const shape = await sharp(png)
         .extract({ left: 0, top: 0, width: size, height: oy + 6 })
         .resize({ width: side })

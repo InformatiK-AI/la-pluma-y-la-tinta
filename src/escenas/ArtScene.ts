@@ -15,8 +15,8 @@ const COLUMNS = 3;
 const CELL = { width: 232, height: 214, left: 24, top: 66 };
 const PANEL = { x: 1000, ground: 500, width: 500 };
 const BIG = 2.4;
-// The mouse is about 112 px tall in its frame.
-const SMALL = 64 / 112;
+// The mouse is about 125 px tall in its frame, ears included.
+const SMALL = 64 / 125;
 const LOOP_PAUSE_MS = 500;
 const SLOW = 0.25;
 const MARK_GAP = 80;

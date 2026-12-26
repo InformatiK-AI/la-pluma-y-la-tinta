@@ -188,7 +188,7 @@
         "body": { "y": -31, "rot": 11 },
         "head": { "rot": 14 },
         "arm": { "rot": -76 },
-        "quill": { "rot": -48 },
+        "quill": { "rot": -72 },
         "leg_near": { "footX": -6, "footY": -11, "footRot": 26 },
         "leg_far": { "footX": 9, "footY": -5, "footRot": 14 },
         "cape": { "lift": 12 }
@@ -197,8 +197,8 @@
         "at": 7,
         "body": { "y": -32, "rot": 9 },
         "head": { "rot": 11 },
-        "arm": { "rot": -98 },
-        "quill": { "rot": -16 },
+        "arm": { "rot": -70 },
+        "quill": { "rot": -66 },
         "leg_near": { "footX": -8, "footY": -8, "footRot": 30 },
         "leg_far": { "footX": 12, "footY": -7, "footRot": 8 },
         "cape": { "lift": 4 }
