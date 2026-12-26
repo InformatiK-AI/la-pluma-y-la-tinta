@@ -1,33 +1,35 @@
 // Script of the listening page that herramientas/sonidos.mjs builds.
-import { ZZFX } from 'zzfx';
 import {
   DEFAULT_VOLUMES,
   gain,
   MUSIC_FADE_MS,
-  render,
-  SOUND_IDS,
+  pickFile,
   SOUNDS,
 } from '../src/reglas/sounds';
-
-const files = import.meta.glob('../public/audio/*.ogg', {
-  query: '?inline',
-  import: 'default',
-  eager: true,
-});
 
 const GROUPS = [
   [
     'La mezcla (música con efectos encima)',
     [
-      ['mix_explore', 'Recorrer la biblioteca: 16 segundos'],
-      ['mix_boss', 'La pelea: 20 segundos'],
+      ['mix_explore', 'Recorrer la biblioteca: 18 segundos'],
+      ['mix_boss', 'La pelea: 24 segundos'],
     ],
   ],
   [
     'Música',
     [
-      ['music_explore', 'Música al recorrer la biblioteca (se repite)'],
-      ['music_boss', 'Música de la pelea (se repite)'],
+      ['music_explore', 'Al recorrer la biblioteca, opción A (la del juego)'],
+      ['other_explore', 'Al recorrer la biblioteca, opción B'],
+      ['music_boss', 'La pelea, opción A (la del juego)'],
+      ['other_boss', 'La pelea, opción B'],
+    ],
+  ],
+  [
+    'Si el juego no puede pesar más (así de mal se oiría)',
+    [
+      ['small_explore', 'Música al recorrer, muy comprimida'],
+      ['small_boss', 'Música de la pelea, muy comprimida'],
+      ['small_appear', 'El monstruo aparece, muy comprimido'],
     ],
   ],
   [
@@ -86,7 +88,7 @@ const GROUPS = [
 // [seconds, sound]. 'fade' turns the music off as in the silent room.
 const MIXES = {
   mix_explore: {
-    length: 16,
+    length: 17.5,
     music: 'music_explore',
     events: [
       [0.5, 'ui_confirm'],
@@ -107,54 +109,60 @@ const MIXES = {
     ],
   },
   mix_boss: {
-    length: 20,
+    length: 24,
     music: 'music_boss',
     events: [
       [0, 'boss_appear'],
-      [2.5, 'boss_warn_1'],
-      [3.45, 'boss_slam'],
-      [3.8, 'boss_tired'],
-      [4.6, 'mouse_swing'],
-      [4.65, 'boss_hurt'],
-      [6, 'boss_warn_2'],
-      [7.2, 'boss_drop_launch'],
-      [7.7, 'boss_drop_land'],
-      [8.2, 'boss_block'],
-      [9.5, 'boss_warn_3'],
-      [10.45, 'boss_wave'],
-      [10.6, 'mouse_jump'],
-      [11.4, 'mouse_land'],
-      [12, 'boss_tired'],
-      [12.9, 'mouse_swing_charged'],
-      [12.95, 'boss_hurt'],
-      [14, 'boss_phase_2'],
-      [15.7, 'mouse_hurt'],
-      [17, 'boss_defeat'],
+      [4.0, 'boss_warn_1'],
+      [4.95, 'boss_slam'],
+      [5.3, 'boss_tired'],
+      [6.1, 'mouse_swing'],
+      [6.15, 'boss_hurt'],
+      [7.5, 'boss_warn_2'],
+      [8.7, 'boss_drop_launch'],
+      [9.2, 'boss_drop_land'],
+      [9.7, 'boss_block'],
+      [11.0, 'boss_warn_3'],
+      [11.95, 'boss_wave'],
+      [12.1, 'mouse_jump'],
+      [12.9, 'mouse_land'],
+      [13.5, 'boss_tired'],
+      [14.4, 'mouse_swing_charged'],
+      [14.45, 'boss_hurt'],
+      [15.5, 'boss_phase_2'],
+      [17.2, 'mouse_hurt'],
+      [18.5, 'cut'],
+      [18.5, 'boss_defeat'],
     ],
   },
 };
 
+// Buttons that are not events of the game: the other options and small files.
+const EXTRAS = {
+  other_explore: { file: 'explorar-b', like: 'music_explore', loops: true },
+  other_boss: { file: 'pelea-b', like: 'music_boss', loops: true },
+  small_explore: {
+    file: 'minimo-musica-explorar',
+    like: 'music_explore',
+    loops: true,
+  },
+  small_boss: { file: 'minimo-musica-pelea', like: 'music_boss', loops: true },
+  small_appear: { file: 'minimo-monstruo-aparece', like: 'boss_appear' },
+};
+/** Sounds that are judged better several times in a row: how many and how far apart. */
+const RUNS = { mouse_step: [8, 0.25], ui_move: [4, 0.22] };
+
 const context = new AudioContext();
 const buffers = {};
+const last = {};
 const volumes = { ...DEFAULT_VOLUMES };
 let playing = [];
 let current = null;
 
 async function load() {
-  for (const id of SOUND_IDS) {
-    const built = render(id, (...p) => ZZFX.buildSamples(...p));
-    if (built) {
-      const { samples, sampleRate } = built;
-      const buffer = context.createBuffer(1, samples.length, sampleRate);
-      buffer.getChannelData(0).set(samples);
-      buffers[id] = buffer;
-    } else {
-      const url = files[`../public/${SOUNDS[id].source.path}`];
-      const data = await (await fetch(url)).arrayBuffer();
-      buffers[id] = await context.decodeAudioData(data);
-    }
-    // Lets the page draw while it works.
-    await new Promise((done) => setTimeout(done));
+  for (const [name, url] of Object.entries(globalThis.audioFiles)) {
+    const data = await (await fetch(url)).arrayBuffer();
+    buffers[name] = await context.decodeAudioData(data);
   }
 }
 
@@ -162,16 +170,34 @@ async function load() {
  * Puts a sound into a context. Returns its source and volume node, and a
  * second node for fades, so that moving a slider does not undo a fade.
  */
-function start(target, id, at) {
+function start(target, key, at) {
+  const extra = EXTRAS[key];
+  const id = extra?.like ?? key;
+  const sound = SOUNDS[id];
+  let file = extra?.file;
+  if (!file) {
+    file = pickFile(id, last[id] ?? null, Math.random);
+    last[id] = file;
+  }
   const source = target.createBufferSource();
-  source.buffer = buffers[id];
-  source.loop = SOUNDS[id].loop;
+  source.buffer = buffers[file];
+  let offset = 0;
+  if (extra ? extra.loops : sound.loop) {
+    source.loop = true;
+    // The options of the page are plain loops; the files of the game carry
+    // their loop points.
+    if (!extra || file.startsWith('minimo-')) {
+      source.loopStart = sound.loop.start;
+      source.loopEnd = sound.loop.end;
+      offset = sound.loop.start;
+    }
+  }
   const node = target.createGain();
-  node.gain.value = gain(id, volumes[SOUNDS[id].channel]);
+  node.gain.value = gain(id, volumes[sound.channel]);
   const fade = target.createGain();
   source.connect(node).connect(fade).connect(target.destination);
-  source.start(at);
-  return { id, source, node, fade };
+  source.start(at, offset);
+  return { id, file, source, node, fade };
 }
 
 function scheduleMix(target, mix, at) {
@@ -179,7 +205,10 @@ function scheduleMix(target, mix, at) {
   music.source.stop(at + mix.length);
   const nodes = [music];
   for (const [time, id] of mix.events) {
-    if (id === 'fade') {
+    if (id === 'cut') {
+      music.fade.gain.setValueAtTime(1, at + time);
+      music.fade.gain.linearRampToValueAtTime(0, at + time + 0.4);
+    } else if (id === 'fade') {
       music.fade.gain.setValueAtTime(1, at + time);
       music.fade.gain.linearRampToValueAtTime(
         0,
@@ -204,25 +233,31 @@ function stopAll() {
 
 function play(id, button) {
   const again = current === button;
+  const looping = playing[0]?.source.loop || MIXES[id];
   stopAll();
   context.resume();
   // A second press stops what is looping.
-  if (again) return;
+  if (again && looping) return;
   const mix = MIXES[id];
   const now = context.currentTime + 0.05;
-  playing = mix ? scheduleMix(context, mix, now) : [start(context, id, now)];
+  const [times, gap] = RUNS[id] ?? [1, 0];
+  playing = mix
+    ? scheduleMix(context, mix, now)
+    : Array.from({ length: times }, (_, i) =>
+        start(context, id, now + i * gap),
+      );
   current = button;
   button.classList.add('on');
-  // The first source of a mix is its music, which stops when the mix ends.
-  // stopAll() removes this handler, so an old mix cannot stop a new one.
-  playing[0].source.onended = stopAll;
+  // The music of a mix is first and ends last; in a run the last one does.
+  // stopAll() removes this handler, so an old sound cannot stop a new one.
+  playing[mix ? 0 : playing.length - 1].source.onended = stopAll;
 }
 
 const answer = document.querySelector('#answer');
 const ratings = new Map();
 
 function writeAnswer() {
-  const lines = ['Calificación de los sonidos (1 a 5)'];
+  const lines = ['Calificación de los sonidos, segunda versión (1 a 5)'];
   for (const [, items] of GROUPS) {
     for (const [id, name] of items) {
       const { score, note } = ratings.get(id);
@@ -302,7 +337,7 @@ load().then(
     }
     document.querySelector('#status').textContent = 'Listo.';
     // For the automatic check of this page.
-    globalThis.soundPage = { buffers, MIXES, scheduleMix };
+    globalThis.soundPage = { buffers, MIXES, scheduleMix, volumes };
   },
   (error) => {
     document.querySelector('#status').textContent =
