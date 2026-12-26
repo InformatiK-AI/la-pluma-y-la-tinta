@@ -10,38 +10,18 @@ import { StepClock } from '../reglas/clock';
 import { DEFAULT_DIFFICULTY, DIFFICULTIES, SCREEN } from '../reglas/contract';
 import {
   ARENA_X,
-  BLOCKS,
-  BLOTS,
-  type BlotName,
   CHECKPOINT_TEXT_MS,
-  CHECKPOINT_X,
-  cracksOf,
   createLevel,
-  FLOORS,
   followX,
-  GATE,
-  GROUND,
-  LEVEL_WIDTH,
   type Level,
   MONSTER_BOX,
-  PUDDLES,
   stepLevel,
 } from '../reglas/level';
 import { type Mouse, STEP_MS } from '../reglas/mouse';
 import { type TextId, textFor } from '../reglas/texts';
 import { Devices } from './devices';
-import {
-  drawBreakable,
-  drawPuddle,
-  drawStone,
-  PUDDLE_INK,
-  PUDDLE_LIGHT,
-  STONE,
-  STONE_DARK,
-  STONE_LIGHT,
-  signalReady,
-  writeText,
-} from './grey';
+import { INK, PUDDLE_INK, PUDDLE_LIGHT, signalReady, writeText } from './grey';
+import { Library } from './Library';
 import { MouseView } from './MouseView';
 
 /** Events of the game, heard by whoever measures the journey. */
@@ -50,10 +30,12 @@ export const JOURNEY = {
   restarted: 'journey-restarted',
 } as const;
 
-/** Lighter than the mouse, which stands in front of it. */
-const BLOT_COLOUR = 0x4f5a66;
-const LIFE = 0x2b2822;
-const SHELF = 0xd9ccae;
+/** Light texts: the top of the library is dark. */
+const BONE = '#f3ead0';
+const CARVED = '#b3a88a';
+const LIFE = 0xf3ead0;
+const LIFE_LOST = 0x3a372f;
+const OUTLINE = 0x12110e;
 const CAMERA_CLOSE_MS = 600;
 const TEXT_FADE_MS = 250;
 const STRETCHES = [
@@ -77,16 +59,15 @@ declare global {
     | undefined;
 }
 
-/** The whole level with grey shapes (F2-02). */
+/** The whole level, in the sunken library. */
 export class LevelScene extends Phaser.Scene {
   private level!: Level;
   private clock!: StepClock;
   private devices!: Devices<'restart'>;
   private view!: MouseView;
-  private puddles!: Phaser.GameObjects.Graphics;
-  private blots!: Record<BlotName, Phaser.GameObjects.Graphics>;
-  private inkwell!: Phaser.GameObjects.Graphics;
-  private gate!: Phaser.GameObjects.Graphics;
+  private library!: Library;
+  private plate!: Phaser.GameObjects.Image;
+  private endingPlate!: Phaser.GameObjects.Image;
   private hud!: Phaser.GameObjects.Graphics;
   private text!: Phaser.GameObjects.Text;
   private ending!: Phaser.GameObjects.Text;
@@ -100,27 +81,30 @@ export class LevelScene extends Phaser.Scene {
 
   preload(): void {
     MouseView.preload(this);
+    Library.preload(this);
   }
 
   create(): void {
     this.clock = new StepClock(STEP_MS);
     this.devices = new Devices(this, CONTROLS);
 
-    this.drawPlace();
-    this.inkwell = this.add.graphics();
-    this.blots = { thin: this.add.graphics(), big: this.add.graphics() };
-    this.gate = this.add.graphics();
-    // The screen ends where the wall does, so a strip of it stays in view.
-    drawStone(this.gate, { ...GATE, right: GATE.right + 12, top: 0 });
+    this.library = new Library(this);
     this.view = new MouseView(this);
-    this.puddles = this.add.graphics();
+    this.library.addFront();
+    this.writeSigns();
 
     this.hud = this.add.graphics().setScrollFactor(0);
+    this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
     this.text = writeText(this, SCREEN.width / 2, 104, '', 40)
+      .setColor(BONE)
+      .setStroke(INK, 5)
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setAlpha(0);
+    this.endingPlate = this.library.addPlate(480, 152, 900, 230);
     this.ending = writeText(this, 480, 150, '', 40)
+      .setColor(BONE)
+      .setStroke(INK, 5)
       .setOrigin(0.5)
       .setAlign('center')
       .setScrollFactor(0);
@@ -159,6 +143,7 @@ export class LevelScene extends Phaser.Scene {
     this.level = createLevel();
     this.closing = 0;
     this.text.setAlpha(0);
+    this.library.restart(this.level);
     this.remember();
     globalThis.greyLevel = {
       level: this.level,
@@ -182,21 +167,7 @@ export class LevelScene extends Phaser.Scene {
     this.view.draw(mouse, x, Linear(previous.y, mouse.y, blend), time);
     this.moveCamera(x, delta);
 
-    this.puddles.clear();
-    for (const [i, puddle] of PUDDLES.entries()) {
-      const ready = level.puddles[i] === null;
-      drawPuddle(this.puddles, puddle, GROUND, ready, time);
-    }
-    for (const name of Object.keys(BLOTS) as BlotName[]) {
-      const { health, sinceHitMs } = level.blots[name];
-      const cracks = cracksOf(name, health);
-      const state = { health, sinceHitMs, cracks };
-      drawBreakable(this.blots[name], BLOTS[name].box, state, BLOT_COLOUR);
-      // A broken blot never returns.
-      this.blots[name].setVisible(health > 0);
-    }
-    this.gate.setVisible(level.arenaClosed);
-    this.drawInkwell(level.checkpointMs !== null, time);
+    this.library.draw(level, time, delta);
     this.drawHud(time);
     this.writeTexts(delta);
   }
@@ -209,46 +180,17 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.scrollX = Phaser.Math.Linear(followX(x), ARENA_X, share);
   }
 
-  /** What never changes. */
-  private drawPlace(): void {
-    // Faint shelves behind, so that the movement can be seen on flat ground.
-    const back = this.add.graphics().setScrollFactor(0.5, 1);
-    back.fillStyle(SHELF);
-    for (let x = 80; x < LEVEL_WIDTH / 2 + SCREEN.width; x += 320) {
-      back.fillRect(x, 180 + ((x / 320) % 3) * 30, 28, GROUND - 180);
-    }
-    const stone = this.add.graphics();
-    for (const rect of [...FLOORS, ...BLOCKS]) drawStone(stone, rect);
+  /** Provisional texts, carved in the ground and over the monster's place. */
+  private writeSigns(): void {
     for (const [x, text] of STRETCHES) {
-      writeText(this, x, 664, text, 24);
+      writeText(this, x, 662, text, 24).setColor(CARVED).setAlpha(0.8);
     }
     const { left, right, top, bottom } = MONSTER_BOX;
-    const [middle, height] = [(left + right) / 2, bottom - top];
-    stone
-      .fillStyle(STONE_DARK)
-      .fillRect(left, top, right - left, height)
-      .lineStyle(4, STONE_LIGHT)
-      .strokeRect(left + 2, top + 2, right - left - 4, height - 4);
-    writeText(this, middle, top + height / 2, 'Aquí estará\nel monstruo', 32)
+    const [x, y] = [(left + right) / 2, Phaser.Math.Linear(top, bottom, 0.66)];
+    writeText(this, x, y, 'Aquí estará\nel monstruo', 30)
       .setOrigin(0.5)
       .setAlign('center')
-      .setColor('#f3efe6');
-  }
-
-  private drawInkwell(lit: boolean, time: number): void {
-    const x = CHECKPOINT_X;
-    this.inkwell
-      .clear()
-      .fillStyle(STONE_DARK)
-      .fillRect(x - 26, GROUND - 40, 52, 40)
-      .fillRect(x - 14, GROUND - 52, 28, 12);
-    if (!lit) return;
-    // A flame that moves, so the change is not only a colour.
-    const height = 44 + 6 * Math.sin(time / 110);
-    const flame = (colour: number, size: number) =>
-      drop(this.inkwell, x, GROUND - 58 - (height * size) / 3, size, colour);
-    flame(PUDDLE_INK, height / 44);
-    flame(PUDDLE_LIGHT, height / 88);
+      .setColor(BONE);
   }
 
   /** Health in drops of ink, and the charge beside it. */
@@ -259,15 +201,19 @@ export class LevelScene extends Phaser.Scene {
     if (healthShown) {
       const full = DIFFICULTIES[DEFAULT_DIFFICULTY].mouseHealth;
       for (let i = 0; i < full; i++) {
-        drop(this.hud, x, 52, 0.8, i < mouse.health ? LIFE : STONE);
-        if (i >= mouse.health) drop(this.hud, x, 52, 0.6, STONE_LIGHT);
+        drop(this.hud, x, 52, 1, OUTLINE);
+        drop(this.hud, x, 53, 0.78, i < mouse.health ? LIFE : LIFE_LOST);
         x += 40;
       }
       x += 16;
     }
     if (!mouse.charged) return;
     const pulse = 1 + 0.08 * Math.sin(time / 130);
-    this.hud.lineStyle(3, PUDDLE_INK).strokeCircle(x, 50, 27 * pulse);
+    this.hud
+      .fillStyle(OUTLINE, 0.75)
+      .fillCircle(x, 50, 27 * pulse)
+      .lineStyle(3, PUDDLE_LIGHT)
+      .strokeCircle(x, 50, 27 * pulse);
     drop(this.hud, x, 53, 0.9 * pulse, PUDDLE_INK);
     drop(this.hud, x, 56, 0.4 * pulse, PUDDLE_LIGHT);
   }
@@ -284,7 +230,11 @@ export class LevelScene extends Phaser.Scene {
     this.text.setAlpha(
       Phaser.Math.Clamp(this.text.alpha + (id ? change : -change), 0, 1),
     );
+    // The ending takes its place.
+    if (arenaClosed) this.text.setAlpha(0);
+    this.plate.setAlpha(this.text.alpha);
     this.ending.setVisible(arenaClosed);
+    this.endingPlate.setVisible(arenaClosed);
     if (!arenaClosed) return;
     this.ending.setText([
       textFor('end_title', CONTROLS, this.devices.device),

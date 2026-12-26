@@ -17,8 +17,9 @@ test('the game starts and draws the level', async ({ page }, info) => {
   expect(start.frame).toMatch(/^quieto_\d\d$/);
   expect(start.health).toBe(4);
 
-  // The colour of the first shelf, read in the frame in which it is drawn.
-  const shelf = await page.evaluate(
+  // The first shelf in grey values, read in the frame in which it is drawn: its
+  // edge is much lighter than its front and than the library behind.
+  const greys = await page.evaluate(
     () =>
       new Promise<number[]>((done) => {
         requestAnimationFrame(() => {
@@ -27,11 +28,22 @@ test('the game starts and draws the level', async ({ page }, info) => {
           const copy = new OffscreenCanvas(canvas.width, canvas.height);
           const context = copy.getContext('2d');
           context?.drawImage(canvas, 0, 0);
-          done([...(context?.getImageData(900, 550, 1, 1).data ?? [])]);
+          const grey = (y: number, height: number) => {
+            const area = context?.getImageData(840, y, 180, height).data ?? [];
+            let sum = 0;
+            for (let i = 0; i < area.length; i += 4) {
+              sum += 0.3 * area[i] + 0.59 * area[i + 1] + 0.11 * area[i + 2];
+            }
+            return sum / (area.length / 4);
+          };
+          done([grey(470, 30), grey(511, 3), grey(530, 50)]);
         });
       }),
   );
-  expect(shelf, 'shelf not drawn').toEqual([0x8d, 0x8a, 0x84, 255]);
+  const [behind, edge, front] = greys;
+  expect(edge, 'shelf not drawn').toBeGreaterThan(190);
+  expect(edge - behind).toBeGreaterThan(70);
+  expect(edge - front).toBeGreaterThan(120);
   await page.screenshot({ path: info.outputPath('start.png') });
 });
 

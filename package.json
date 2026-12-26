@@ -13,6 +13,7 @@
     "tipos": "tsc --noEmit",
     "test": "vitest run",
     "hojas": "node herramientas/hojas.mjs",
+    "biblioteca": "node herramientas/biblioteca.mjs",
     "captura": "node herramientas/captura.mjs",
     "puntas": "node herramientas/puntas.mjs",
     "archivo": "vite build && node herramientas/archivo.mjs",
