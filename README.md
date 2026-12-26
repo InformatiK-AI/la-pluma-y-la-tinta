@@ -22,6 +22,20 @@ npm run dev
 | `npm run archivo` | Crea `archivo/sala.html`: el juego en un solo archivo, que se abre con doble clic y sin conexión |
 | `npm run prueba:sala` | Tras compilar, juega la sala en Chrome con teclado y mando simulado, y mide el salto y las acciones |
 | `npm run captura` | Abre la versión compilada en Chrome y guarda una captura en `capturas/` |
+| `npm run prueba:navegador` | Tras compilar, corre las pruebas de navegador en Chrome y Firefox |
+
+## Pruebas y publicación
+
+Cada pull request corre `npm run verificar` y las pruebas de navegador. Cada cambio en `main`, además, publica el juego en GitHub Pages y prueba el enlace.
+
+Para correr solo Chrome, o para probar un sitio ya publicado:
+
+```bash
+npm run prueba:navegador -- --project=chrome
+GAME_URL=https://<cuenta>.github.io/<repositorio>/ npm run prueba:navegador -- smoke
+```
+
+Las capturas quedan en `capturas/navegador/`. `CHROME_PATH` elige otro Chrome.
 
 ## Documentos
 
