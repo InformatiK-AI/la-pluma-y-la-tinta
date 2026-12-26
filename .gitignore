@@ -1,5 +1,6 @@
 node_modules/
 dist/
 capturas/
+archivo/
 *.log
 .DS_Store
