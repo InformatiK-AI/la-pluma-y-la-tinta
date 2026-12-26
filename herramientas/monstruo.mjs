@@ -39,8 +39,32 @@ function channels(rig, pose) {
 const sample = (list, ms) =>
   Object.fromEntries(list.map(([name, at]) => [name, at(ms)]));
 
-const mixAll = (a, b, t) =>
-  Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], t)]));
+/** Applies `f` to every number of alike states, whatever their shape. */
+const each = (f, a, ...rest) => {
+  if (typeof a === 'number') return f(a, ...rest);
+  if (Array.isArray(a))
+    return a.map((v, i) => each(f, v, ...rest.map((o) => o[i])));
+  return Object.fromEntries(
+    Object.keys(a).map((k) => [k, each(f, a[k], ...rest.map((o) => o[k]))]),
+  );
+};
+const blend = (a, b, t) => each((x, y) => mix(x, y, t), a, b);
+
+/** Strain: a quick tremble of `shake` degrees in the parts that hold a pose. */
+function tremble(c, ms) {
+  const a = c.shake * Math.sin((ms / 88) * 2 * Math.PI);
+  const b = c.shake * Math.sin((ms / 71) * 2 * Math.PI + 1);
+  if (a === 0 && b === 0) return c;
+  return {
+    ...c,
+    'chest.rot': c['chest.rot'] + a * 0.7,
+    'head.rot': c['head.rot'] - b * 1.3,
+    'far.rot': c['far.rot'] + b * 1.6,
+    'far.x': c['far.x'] + a * 1.6,
+    'far.y': c['far.y'] + b * 1.2,
+    'books.fan': c['books.fan'] + b * 2,
+  };
+}
 
 /** Where the bones are. Everything else hangs from this. */
 function skeleton(rig, c) {
@@ -77,7 +101,13 @@ function hang(strand, anchor, angle, state, dt) {
     node.v = scale(add(node.v, scale(force, s)), Math.exp(-strand.drag * s));
     const before = node.p;
     let next = add(node.p, scale(node.v, s));
-    const line = sub(next, state[i - 1].p);
+    let line = sub(next, state[i - 1].p);
+    if (strand.limit) {
+      // It never stands on end: it would look like a horn.
+      const own = angle * strand.hold ** i;
+      const off = ((angleOf(line) - own + 540) % 360) - 180;
+      line = dir(own + clamp(off, -strand.limit, strand.limit));
+    }
     next = add(state[i - 1].p, scale(line, gap / (Math.hypot(...line) || 1)));
     if (next[1] > GROUND - 5) next = [mix(before[0], next[0], 0.6), GROUND - 5];
     node.v = scale(sub(next, before), 1 / s);
@@ -85,11 +115,12 @@ function hang(strand, anchor, angle, state, dt) {
   }
 }
 
-const anchorOf = (where, bones, head) =>
+const anchorOf = (where, head) =>
   ({
     nape: () => head([22, -34]),
     chin: () => head([-50, 38], true),
-    back: () => bones.spine[8],
+    lip: () => head([-78, 34], true),
+    cheek: () => head([-26, 40], true),
   })[where]();
 
 function headMap(rig, c, bones) {
@@ -106,6 +137,19 @@ function headMap(rig, c, bones) {
   };
 }
 
+/** How far a point has fallen behind, with a limit. */
+const behind = (list, point, seconds, limit) => {
+  const late = list.map((step, i) => step(point[i], seconds) - point[i]);
+  const k = Math.min(1, limit / (Math.hypot(...late) || 1));
+  return scale(late, k);
+};
+const pair = (spec, point) => point.map((v) => follower(spec, v));
+const bookNode = (rig, book) =>
+  clamp(Math.round((-book.y / rig.spine.length) * 12), 0, 12);
+const bookAngle = (c, book) =>
+  (c['hip.rot'] + c['chest.rot']) / 2 + book.angle + c['books.fan'] * book.fan;
+const handOf = (c, side) => [c[`${side}.x`], c[`${side}.y`]];
+
 /** Second order parts and strands: what arrives late. */
 class Body {
   constructor(rig, c) {
@@ -115,14 +159,20 @@ class Body {
       follower(spec, c[name]),
     ]);
     const bones = skeleton(rig, c);
-    this.sway = [0, 1].map((i) =>
-      follower(rig.belly.follow, bones.spine[5][i]),
+    this.flesh = rig.flesh.map(({ at, follow }) =>
+      pair(follow, bones.spine[at]),
     );
-    this.lean = rig.books.map((book) => follower(book.follow, c['chest.rot']));
+    this.books = rig.books.map((book) =>
+      pair(book.follow, bones.spine[bookNode(rig, book)]),
+    );
+    this.hands = {
+      near: pair(rig.hand.follow, handOf(c, 'near')),
+      far: pair(rig.hand.follow, handOf(c, 'far')),
+    };
     this.values = c;
     const head = headMap(rig, c, bones);
     this.strands = rig.strands.map((strand) => {
-      const anchor = anchorOf(strand.from, bones, head);
+      const anchor = anchorOf(strand.from, head);
       return Array.from({ length: strand.nodes + 1 }, (_, i) => ({
         p: add(anchor, [0, (i * strand.length) / strand.nodes]),
         v: [0, 0],
@@ -130,33 +180,45 @@ class Body {
     });
   }
 
-  advance(target, dt) {
+  /** `ms` only sets the phase of the ripples that run up the ink. */
+  advance(target, dt, ms = 0) {
     const { rig } = this;
     const steps = Math.ceil(dt / 4);
     const from = this.values;
+    const turn = ((2 * Math.PI) / rig.ripple.period) * ms;
     for (let k = 1; k <= steps; k++) {
-      const c = mixAll(from, target, k / steps);
+      const c = blend(from, target, k / steps);
       const h = dt / steps;
-      for (const [name, step] of this.follow) c[name] = step(c[name], h / 1000);
+      const s = h / 1000;
+      for (const [name, step] of this.follow) c[name] = step(c[name], s);
       const bones = skeleton(rig, c);
-      const middle = bones.spine[5];
-      const late = this.sway.map(
-        (step, i) => step(middle[i], h / 1000) - middle[i],
+      const flesh = this.flesh.map((list, i) =>
+        behind(list, bones.spine[rig.flesh[i].at], s, 26),
       );
-      const books = this.lean.map(
-        (step) => step(c['chest.rot'], h / 1000) - c['chest.rot'],
-      );
+      // A book is held by its foot: when the back moves, its tip stays behind.
+      const books = this.books.map((list, i) => {
+        const book = rig.books[i];
+        const late = behind(list, bones.spine[bookNode(rig, book)], s, 40);
+        const [side, along] = rotate(late, -bookAngle(c, book));
+        return [clamp(side * book.loose, -20, 20), clamp(-along * 0.35, -5, 9)];
+      });
+      const hands = {};
+      for (const side of ['near', 'far']) {
+        hands[side] = behind(this.hands[side], handOf(c, side), s, 46);
+      }
       const head = headMap(rig, c, bones);
       rig.strands.forEach((strand, i) => {
-        const anchor = anchorOf(strand.from, bones, head);
+        const anchor = anchorOf(strand.from, head);
         const base =
           strand.angle + (c['head.rot'] - rig.rest['head.rot']) * strand.turn;
         hang(strand, anchor, base, this.strands[i], h);
       });
       this.now = {
         c,
-        sway: late.map((v) => clamp(v, -26, 26)),
-        books: books.map((v) => clamp(v, -30, 30)),
+        flesh,
+        books,
+        hands,
+        ripple: [c.ripple * Math.cos(turn), c.ripple * Math.sin(turn)],
         strands: this.strands.map((nodes) => nodes.map(({ p }) => p)),
       };
     }
@@ -165,16 +227,8 @@ class Body {
   }
 }
 
-function mixStates(a, b, t) {
-  return {
-    c: mixAll(a.c, b.c, t),
-    sway: a.sway.map((v, i) => mix(v, b.sway[i], t)),
-    books: a.books.map((v, i) => mix(v, b.books[i], t)),
-    strands: a.strands.map((nodes, i) =>
-      nodes.map((p, k) => mixPoint(p, b.strands[i][k], t)),
-    ),
-  };
-}
+export const frameCount = ({ frames, duration, fps }) =>
+  frames ?? Math.round((duration * fps) / 1000);
 
 /**
  * Follows one animation in time. `from` continues where another one stands and
@@ -184,78 +238,64 @@ function perform(rig, poses, name, cache) {
   if (cache[name]) return cache[name];
   const pose = poses[name];
   if (!pose) throw new Error(`Unknown animation: ${name}`);
-  const { duration, fps, loop, from, to } = pose;
+  const { duration, loop, from, to } = pose;
   const list = channels(rig, pose);
-  const dt = 1000 / fps;
-  const count = Math.round(duration / dt);
+  const count = frameCount(pose);
+  const dt = duration / count;
+  // What starts where another animation ends shows a moved first frame, and
+  // what leads to another one stops a frame before it: no frame is held twice.
+  const lead = from ? dt : 0;
   let body;
-  let own = (ms) => sample(list, ms);
+  let own = (ms) => tremble(sample(list, ms), ms);
   let first;
   if (from) {
     const source = perform(rig, poses, from.animation, cache);
     const start = source.states[from.last ? source.states.length - 1 : 0];
+    const before = source.targets[from.last ? 'last' : 'first'];
     const target = own;
     own = (ms) =>
-      mixAll(
-        source.targets[from.last ? 'last' : 'first'],
-        target(ms),
-        from.ms === 0 ? 1 : smooth(clamp(ms / from.ms, 0, 1)),
-      );
-    body = new Body(rig, source.targets[from.last ? 'last' : 'first']);
+      from.ms === 0
+        ? target(ms)
+        : blend(before, target(ms), smooth(clamp(ms / from.ms, 0, 1)));
+    body = new Body(rig, before);
     if (from.ms === 0) {
       // A sudden start: only the late parts remember where they were.
       for (let i = 0; i < 40; i++) body.advance(body.values, 16);
-      body.advance(own(0), dt);
     } else {
-      // The followers start at rest; the difference fades out in `ms`.
+      // The followers start at rest; the difference fades out below.
       first = start;
       for (let i = 0; i < 40; i++) body.advance(own(0), 16);
     }
   } else {
     body = new Body(rig, own(0));
     const turns = loop ? 3 * count : 40;
-    for (let i = 1; i <= turns; i++) body.advance(own(loop ? i * dt : 0), dt);
+    for (let i = 1; i <= turns; i++) {
+      body.advance(own(loop ? i * dt : 0), dt, loop ? i * dt : 0);
+    }
   }
   const states = [];
   const base = first && body.now;
   for (let i = 0; i < count; i++) {
-    const ms = i * dt;
-    let state = i === 0 ? body.now : body.advance(own(ms), dt);
+    const ms = i * dt + lead;
+    let state = ms === 0 ? body.now : body.advance(own(ms), dt, ms);
     if (first) {
       // Same offset as the last pose of the previous animation.
       const keep = 1 - smooth(clamp(ms / Math.max(from.ms, 90), 0, 1));
-      if (keep > 0) state = shift(state, base, first, keep);
+      if (keep > 0) {
+        state = each((v, a, b) => v + (b - a) * keep, state, base, first);
+      }
     }
     if (to) {
       const target = perform(rig, poses, to.animation, cache).states[0];
-      const end = (count - 1) * dt;
+      const end = count * dt + lead;
       const t = smooth(clamp((ms - (end - to.ms)) / to.ms, 0, 1));
-      if (t > 0) state = mixStates(state, target, t);
+      if (t > 0) state = blend(state, target, t);
     }
     states.push({ ...state, ms });
   }
-  const last = own((count - 1) * dt);
+  const last = own((count - 1) * dt + lead);
   cache[name] = { pose, states, targets: { first: own(0), last }, own };
   return cache[name];
-}
-
-function shift(state, base, first, k) {
-  const move = (v, a, b) => v + (b - a) * k;
-  return {
-    c: Object.fromEntries(
-      Object.keys(state.c).map((n) => [
-        n,
-        move(state.c[n], base.c[n], first.c[n]),
-      ]),
-    ),
-    sway: state.sway.map((v, i) => move(v, base.sway[i], first.sway[i])),
-    books: state.books.map((v, i) => move(v, base.books[i], first.books[i])),
-    strands: state.strands.map((nodes, i) =>
-      nodes.map((p, j) =>
-        p.map((v, n) => move(v, base.strands[i][j][n], first.strands[i][j][n])),
-      ),
-    ),
-  };
 }
 
 // ---------------------------------------------------------------- drawing
@@ -280,7 +320,7 @@ const blob = ([x, y], rx, ry = rx) =>
   `<ellipse ${WHITE} cx="${fmt(x)}" cy="${fmt(y)}" rx="${fmt(rx)}" ry="${fmt(ry)}"/>`;
 
 /** The hand of one arm: palm, fingers and nibs. */
-function hand(rig, pieces, c, side) {
+function hand(rig, pieces, c, side, late) {
   const get = (name) => c[`${side}.${name}`];
   const at = [get('x'), get('y')];
   const size = get('size');
@@ -290,6 +330,8 @@ function hand(rig, pieces, c, side) {
     Math.min(y / flat, GROUND - 1),
   ];
   const rot = get('rot');
+  // The air drags the fingers: they point back to where the hand comes from.
+  const drag = clamp(-rotate(late, -rot)[0] * rig.hand.drag, -42, 42);
   let ink = drawn(
     pieces.palma,
     (p) => press(add(at, rotate(scale(p, size), rot))),
@@ -300,10 +342,10 @@ function hand(rig, pieces, c, side) {
   for (let i = 0; i < fingers; i++) {
     const k = i - (fingers - 1) / 2;
     const long = reach[i] * size;
-    const angle = rot - k * get('spread');
+    const angle = rot - k * get('spread') + drag * 0.5;
     const root = add(at, rotate([k * gap * size, 15 * size], rot));
     const middle = add(root, dir(angle, long * 0.5));
-    const tip = add(middle, dir(angle - get('curl') * 75, long * 0.55));
+    const tip = add(middle, dir(angle - get('curl') * 75 + drag, long * 0.55));
     const curve = limbCurve(root, middle, tip).map((p) => {
       const [x, y] = press(p);
       return [x, Math.min(y, GROUND - 7 * size)];
@@ -324,7 +366,7 @@ function hand(rig, pieces, c, side) {
   return { ink, nibs, at };
 }
 
-function arm(rig, pieces, c, bones, side) {
+function arm(rig, pieces, c, bones, side, late) {
   const from = bones.shoulders[side];
   const to = [c[`${side}.x`], c[`${side}.y`]];
   const line = sub(to, from);
@@ -334,7 +376,7 @@ function arm(rig, pieces, c, bones, side) {
     Math.sqrt(Math.max(0, half * half - (far * far) / 4)) * c[`${side}.bend`];
   const elbow = add(
     mixPoint(from, to, 0.5),
-    scale([line[1], -line[0]], bend / far),
+    add(scale([line[1], -line[0]], bend / far), scale(late, 0.5)),
   );
   elbow[1] = Math.min(elbow[1], GROUND - 16);
   const curve = limbCurve(from, elbow, to);
@@ -342,7 +384,7 @@ function arm(rig, pieces, c, bones, side) {
   const thick =
     c[`${side}.thick`] * Math.sqrt((2 * rig.arm.length) / (2 * half));
   return {
-    ...hand(rig, pieces, c, side),
+    ...hand(rig, pieces, c, side, late),
     limb: drawn(pieces.brazo, alongCurve(curve, 1, 92, thick), WHITE),
     from,
     elbow,
@@ -389,7 +431,7 @@ function drips(list, state, points, period) {
 
 async function draw(character, pieces, state, animation, own) {
   const { rig } = character;
-  const { c, sway, books, strands } = state;
+  const { c, flesh, books, hands, ripple, strands } = state;
   const { pose } = animation;
   const bones = skeleton(rig, c);
   const canvas = new InkCanvas(rig.size, rig.look);
@@ -400,26 +442,38 @@ async function draw(character, pieces, state, animation, own) {
   const onPage = (p, r) => [...add(p, rig.origin), r];
   const paint = (body, inside) => canvas.paint(place(body), inside);
 
-  const far = arm(rig, pieces, c, bones, 'far');
-  const near = arm(rig, pieces, c, bones, 'near');
+  const far = arm(rig, pieces, c, bones, 'far', hands.far);
+  const near = arm(rig, pieces, c, bones, 'near', hands.near);
 
   // Torso: a mass on a curved spine. The belly arrives late and swells.
   const long = rig.spine.length;
   const width = c.bulk / Math.sqrt(c['body.stretch']);
   const curve = alongCurve(bones.spine, -1, long, width);
-  const weight = (y) => {
-    const s = (-y / long - rig.belly.at) / rig.belly.spread;
-    return Math.exp(-s * s);
+  // Ripples run up the ink, on both sides of the body.
+  const wave = (along) => {
+    const a = (along / rig.ripple.length) * 2 * Math.PI;
+    return Math.sin(a) * ripple[0] - Math.cos(a) * ripple[1];
+  };
+  /** How late the flesh is at a height of the spine, from 0 to 1. */
+  const lag = (at) => {
+    const last = rig.flesh.length - 1;
+    const f = clamp(at, 0, 1) * last;
+    const i = Math.min(Math.floor(f), last - 1);
+    return mixPoint(flesh[i], flesh[i + 1], smooth(f - i));
   };
   const torso = ([x, y]) => {
-    const w = weight(y);
     const s = (-y / long - rig.belly.at) / rig.belly.swell;
     const round = clamp(1 - s * s, 0, 1) ** 0.6;
+    const rise = clamp(-y / 60, 0, 1);
     const [px, py] = curve([
-      x * (1 + c.belly * round * (x < 0 ? 1.1 : 0.45)),
+      x * (1 + c.belly * round * (x < 0 ? 1.1 : 0.45)) +
+        wave(-y) * rise * clamp(x / 60, -1, 1),
       y,
     ]);
-    return [px + sway[0] * w, Math.min(py + sway[1] * w * 0.8, GROUND)];
+    const [lx, ly] = lag(-y / long);
+    // The belly hangs more loosely than the back.
+    const loose = 0.85 - 0.45 * clamp(x / 80, -1, 1);
+    return [px + lx * loose, Math.min(py + ly * loose, GROUND)];
   };
 
   const { head: headRig } = rig;
@@ -431,12 +485,12 @@ async function draw(character, pieces, state, animation, own) {
   rig.books.forEach((book, i) => {
     // They go down into the ink one after another.
     const down = c['books.sink'] * (1 + 0.35 * i);
-    const foot = add(torso([book.x * (1 - c.sink), book.y]), [0, down]);
-    const angle =
-      (c['hip.rot'] + c['chest.rot']) / 2 +
-      book.angle +
-      books[i] * book.loose +
-      c['books.fan'] * book.fan;
+    const [swing, slide] = books[i];
+    const angle = bookAngle(c, book) + swing;
+    const foot = add(
+      add(torso([book.x * (1 - c.sink), book.y]), [0, down]),
+      dir(180 + angle, slide),
+    );
     back += drawn(pieces[book.piece], (p) =>
       add(foot, rotate(scale(p, book.scale * c['books.size']), angle)),
     );
@@ -468,7 +522,10 @@ async function draw(character, pieces, state, animation, own) {
   if (c.rump > 0) legs += blob(add([hx, hy], [-6, 26]), 72 * c.rump);
   const skirt = drawn(
     pieces.falda,
-    ([x, y]) => [c['skirt.x'] + x * c['skirt.w'], y * c['skirt.h']],
+    ([x, y]) => [
+      c['skirt.x'] + x * c['skirt.w'] - (y / 62) * flesh[0][0],
+      y * c['skirt.h'] * (1 + wave(x) * 0.035),
+    ],
     WHITE,
   );
 
@@ -478,7 +535,7 @@ async function draw(character, pieces, state, animation, own) {
   // The mane grows from a thick root, so that it never leaves a hole.
   const root = blob(head([14, -42]), 24 * headRig.scale, 20 * headRig.scale);
   const maneOf = (where) =>
-    mane.filter((_, i) => (rig.strands[i].from === 'chin') === where).join('');
+    mane.filter((_, i) => (rig.strands[i].from !== 'nape') === where).join('');
 
   const points = {
     jaw: jaw([-84, 34]),
@@ -501,11 +558,33 @@ async function draw(character, pieces, state, animation, own) {
       pose.loop && pose.duration,
     );
 
+  // Bubbles swell on the back of the dying ink and burst.
+  let bubbles = '';
+  for (const { x, y, at, hold, size } of pose.bubbles ?? []) {
+    const t = (state.ms - at) / hold;
+    if (t <= 0) continue;
+    const [bx, by] = torso([x, y]);
+    if (t < 1) {
+      const r = size * smooth(Math.min(t * 1.2, 1));
+      bubbles += blob([bx, by - r * 0.45], r, r * (1 + 0.15 * t));
+      continue;
+    }
+    const s = (state.ms - at - hold) / 1000;
+    for (const [vx, vy, k] of [
+      [-120, -250, 0.3],
+      [20, -330, 0.36],
+      [130, -230, 0.26],
+    ]) {
+      const drop = [bx + vx * s, by - size + vy * s + (GRAVITY * s * s) / 2];
+      if (drop[1] < by) bubbles += blob(drop, size * k);
+    }
+  }
+
   // A fast hand leaves its own ink behind, along the arc it has drawn.
   let trail = '';
-  const steps = Math.ceil(c['far.trail'] / 3);
+  const steps = Math.ceil(c['far.trail'] / 1.5);
   for (let k = 1; k <= steps; k++) {
-    const past = own(state.ms - k * 3);
+    const past = own(state.ms - k * 1.5);
     const r = 34 * past['far.size'] * (1 - (0.8 * k) / steps);
     trail += blob([past['far.x'], Math.min(past['far.y'], -r)], r);
   }
@@ -569,6 +648,7 @@ async function draw(character, pieces, state, animation, own) {
       root +
       maneOf(false) +
       drawn(pieces.cabeza, head, WHITE) +
+      bubbles +
       wetDrops(false),
     { shadow: 0.7 },
   );

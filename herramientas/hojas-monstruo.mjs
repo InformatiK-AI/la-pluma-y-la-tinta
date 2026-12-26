@@ -9,12 +9,15 @@ import {
   workerData,
 } from 'node:worker_threads';
 import sharp from 'sharp';
-import { buildMonster } from './monstruo.mjs';
+import { repack } from './compacto.mjs';
+import { buildMonster, frameCount } from './monstruo.mjs';
 
 // Every browser accepts textures up to 4096 pixels.
 const WIDTH = 4096;
-const HEIGHT = 3800;
+const HEIGHT = 4096;
 const GAP = 2;
+// Squared distance under which two neighbouring colors become one.
+const SAME = 4000;
 
 if (!isMainThread && workerData?.monster) {
   const frames = buildMonster(workerData.monster);
@@ -88,7 +91,7 @@ function palette({ rig, pieces }) {
 function snap(pixels, colors) {
   const known = new Map();
   for (let i = 0; i < pixels.length; i += 4) {
-    const alpha = Math.round((pixels[i + 3] / 255) * 5) * 51;
+    const alpha = Math.round((pixels[i + 3] / 255) * 3) * 85;
     if (alpha === 0) {
       pixels.fill(0, i, i + 4);
       continue;
@@ -106,6 +109,33 @@ function snap(pixels, colors) {
       known.set(key, color);
     }
     for (let c = 0; c < 3; c++) pixels[i + c] = color[c];
+  }
+}
+
+/**
+ * Drops the soft pixels between two tones that the eye can hardly tell apart:
+ * where a color is one pixel thin and close to a neighbour, it becomes it. Flat
+ * areas do not change. Makes the files smaller.
+ */
+function settle(pixels, width, limit) {
+  const source = Buffer.from(pixels);
+  const same = (a, b) =>
+    source[a + 3] === 255 && source.readUInt32BE(a) === source.readUInt32BE(b);
+  const row = width * 4;
+  for (let i = row; i < pixels.length - row; i += 4) {
+    if (source[i + 3] < 255) continue;
+    let best = limit;
+    let color = -1;
+    for (const step of [4, row]) {
+      if (same(i - step, i) || same(i + step, i)) continue;
+      for (const k of [i - step, i + step]) {
+        if (source[k + 3] < 255) continue;
+        const [r, g, b] = [0, 1, 2].map((c) => source[k + c] - source[i + c]);
+        const distance = 3 * r * r + 5 * g * g + 2 * b * b;
+        if (distance < best) [best, color] = [distance, k];
+      }
+    }
+    if (color >= 0) source.copy(pixels, i, color, color + 4);
   }
 }
 
@@ -189,7 +219,8 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
   const info = {};
   for (const animation of animations) {
     const { fps, duration, loop, exit, launch } = poses[animation];
-    if (!Number.isInteger((duration * fps) / 1000)) {
+    const count = frameCount(poses[animation]);
+    if (fps && !Number.isInteger((duration * fps) / 1000)) {
       throw new Error(
         `${animation}: ${duration} ms is not a whole frame count`,
       );
@@ -197,13 +228,18 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
     const list = drawn[animation];
     list.forEach((frame, i) => {
       snap(frame.data, colors);
+      settle(frame.data, frame.w, SAME);
       const key = `${animation}_${String(i).padStart(2, '0')}`;
       for (const edge of frame.cut)
         problems.push(`${key}: cut by the ${edge} edge`);
       frames.push({ ...frame, key, animation });
     });
     const own = list.filter((frame) => !frame.exit).length;
-    info[animation] = { frames: own, frameRate: fps, repeat: loop ? -1 : 0 };
+    info[animation] = {
+      frames: own,
+      frameRate: Math.round((count * 1e6) / duration) / 1000,
+      repeat: loop ? -1 : 0,
+    };
     if (exit) {
       // Frames after the loop: the way back to the first frame of `exit.to`.
       info[animation].exit = {
@@ -213,7 +249,7 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
       };
     }
     if (launch !== undefined) {
-      const { mouth } = list[Math.round((launch * fps) / 1000)].points;
+      const { mouth } = list[Math.round((launch * count) / duration)].points;
       info[animation].launch = {
         ms: launch,
         x: Math.round(mouth[0]),
@@ -247,7 +283,7 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
         effort: 10,
       })
       .toBuffer();
-    images.push({ file, png });
+    images.push({ file, png: repack(png) });
     textures.push({
       image: file,
       format: 'RGBA8888',
