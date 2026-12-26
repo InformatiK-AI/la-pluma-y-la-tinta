@@ -88,7 +88,6 @@ function hang(strand, anchor, angle, state, dt) {
 const anchorOf = (where, bones, head) =>
   ({
     nape: () => head([22, -34]),
-    crown: () => head([4, -58]),
     chin: () => head([-50, 38], true),
     back: () => bones.spine[8],
   })[where]();
@@ -430,7 +429,9 @@ async function draw(character, pieces, state, animation, own) {
   // Books and pages stuck in its back.
   let back = '';
   rig.books.forEach((book, i) => {
-    const foot = torso([book.x * (1 - c.sink), book.y]);
+    // They go down into the ink one after another.
+    const down = c['books.sink'] * (1 + 0.35 * i);
+    const foot = add(torso([book.x * (1 - c.sink), book.y]), [0, down]);
     const angle =
       (c['hip.rot'] + c['chest.rot']) / 2 +
       book.angle +
@@ -443,7 +444,10 @@ async function draw(character, pieces, state, animation, own) {
 
   let legs = '';
   for (const side of [-1, 1]) {
-    const hip = add(bones.spine[0], [side * rig.leg.hip, 6]);
+    const hip = add(bones.spine[0], [
+      side * rig.leg.hip * (1 - c.rump * 0.6),
+      6 + c.rump * 30,
+    ]);
     const foot = [c['feet.x'] + side * rig.leg.foot * c['feet.wide'], -12];
     const knee = add(mixPoint(hip, foot, 0.5), [side * 10 - 8, 0]);
     legs += drawn(
@@ -460,6 +464,8 @@ async function draw(character, pieces, state, animation, own) {
     34,
     Math.max(-hy * 0.5, 8),
   );
+  // With the haunches in the air, the rump closes the back in one curve.
+  if (c.rump > 0) legs += blob(add([hx, hy], [-6, 26]), 72 * c.rump);
   const skirt = drawn(
     pieces.falda,
     ([x, y]) => [c['skirt.x'] + x * c['skirt.w'], y * c['skirt.h']],
@@ -481,18 +487,44 @@ async function draw(character, pieces, state, animation, own) {
     near_arm: add(near.elbow, [0, 10]),
     far_arm: add(far.elbow, [0, 10]),
     near_hand: add(near.at, [0, 12]),
+    far_hand: add(far.at, [0, 12]),
     crown: head([-30, -40]),
   };
-  const wetDrops = drips(
-    pose.drips ?? [],
-    state,
-    points,
-    pose.loop && pose.duration,
-  );
+  // The drops of the far arm belong behind the body, like the arm itself.
+  const wetDrops = (behind) =>
+    drips(
+      (pose.drips ?? []).filter(
+        ({ from }) => from.startsWith('far') === behind,
+      ),
+      state,
+      points,
+      pose.loop && pose.duration,
+    );
+
+  // A fast hand leaves its own ink behind, along the arc it has drawn.
+  let trail = '';
+  const steps = Math.ceil(c['far.trail'] / 3);
+  for (let k = 1; k <= steps; k++) {
+    const past = own(state.ms - k * 3);
+    const r = 34 * past['far.size'] * (1 - (0.8 * k) / steps);
+    trail += blob([past['far.x'], Math.min(past['far.y'], -r)], r);
+  }
 
   // --- from back to front
+  if (c['splash.h'] > 0.02) {
+    // Behind the hand that hits: the ink opens to both sides of it.
+    await ink(
+      drawn(
+        pieces.corona,
+        ([x, y]) => [c['splash.x'] + x * c['splash.w'], y * c['splash.h'] + 4],
+        WHITE,
+      ),
+    );
+  }
   if (c['far.size'] > 0.05) {
-    await ink(far.limb + far.ink, { dim: 0.8 });
+    await ink(far.limb + far.ink + trail + wetDrops(true), {
+      dim: 0.85,
+    });
     await paint(far.nibs);
   }
   if (c['books.size'] > 0) await paint(back);
@@ -537,7 +569,7 @@ async function draw(character, pieces, state, animation, own) {
       root +
       maneOf(false) +
       drawn(pieces.cabeza, head, WHITE) +
-      wetDrops,
+      wetDrops(false),
     { shadow: 0.7 },
   );
   await paint(drawn(pieces.dientes_abajo, jaw));
@@ -580,36 +612,13 @@ async function draw(character, pieces, state, animation, own) {
   }
   if (c['eye.open'] > 0.05) await paint(eyes);
 
-  // Near arm. A fast hand leaves its own ink behind.
+  // Near arm.
   if (c['near.size'] > 0.05) {
-    let trail = '';
-    if (c['near.trail'] > 0) {
-      const steps = Math.ceil(c['near.trail'] / 5);
-      for (let k = 1; k <= steps; k++) {
-        const past = own(state.ms - k * 5);
-        const r = 40 * past['near.size'] * (1 - (0.55 * k) / steps);
-        trail += blob([past['near.x'], Math.min(past['near.y'], -r * 0.4)], r);
-      }
-    }
-    await ink(near.limb + near.ink + trail, {
+    await ink(near.limb + near.ink, {
       joint: onPage(near.from, 44),
       shadow: 0.7,
     });
     await paint(near.nibs);
-  }
-  if (c['splash.h'] > 0.02) {
-    const k = c['splash.h'];
-    await ink(
-      drawn(
-        pieces.corona,
-        ([x, y]) => [
-          c['splash.x'] + x * c['splash.w'] * (1 - (y / 200) * 0.22),
-          y * k + 4,
-        ],
-        WHITE,
-      ),
-      { shadow: 0.4 },
-    );
   }
   return {
     pixels: canvas.bytes(),

@@ -113,7 +113,7 @@ export class InkCanvas {
 
   /**
    * Melts and lights the white shapes in `body`. `joint` is a circle [x, y, r]
-   * where the layer grows out of the one below: no edge is drawn there.
+   * where the layer grows out of the one below: it fades in from there.
    */
   async ink(body, { joint, dim = 1, shadow = 0 } = {}) {
     const { size, data, look, colors } = this;
@@ -182,7 +182,8 @@ export class InkCanvas {
           data[p + c] = data[p + c] * dark + colors.ink[c] * under * (1 - dark);
         }
       }
-      const a = mask[i];
+      // At the joint the layer below shows through, so that both are one body.
+      const a = mask[i] * (1 - (1 - free) * under);
       if (a === 0) continue;
       const color = [...colors.ink];
       const lay = (name, amount) => {
@@ -190,7 +191,7 @@ export class InkCanvas {
           color[c] += (colors[name][c] - color[c]) * amount;
         }
       };
-      const deep = step(inner[i], look.inset, 0.12) * free * dim;
+      const deep = step(inner[i], look.inset, 0.12) * dim;
       if (deep > 0) {
         const [sl, sr, sw] = [slope(lit, i), slope(rim, i), slope(wet, i)];
         lay('low', step(lit[i], bands.low, sl) * deep);

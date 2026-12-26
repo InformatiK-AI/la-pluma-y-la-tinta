@@ -8,12 +8,12 @@
     "head.rot": 4, "head.squash": 1, "jaw": 6, "throat": 0,
     "eye.open": 1, "eye.glow": 1, "eye.angry": 0,
     "near.x": -34, "near.y": -42, "near.rot": 40, "near.curl": 0.55, "near.spread": 16,
-    "near.size": 1, "near.flat": 0, "near.bend": 1, "near.thick": 1, "near.trail": 0,
+    "near.size": 1, "near.flat": 0, "near.bend": 1, "near.thick": 1,
     "far.x": -96, "far.y": -40, "far.rot": 44, "far.curl": 0.55, "far.spread": 16,
     "far.size": 0.9, "far.flat": 0, "far.bend": 1, "far.thick": 0.9, "far.trail": 0,
-    "feet.x": 34, "feet.wide": 1,
+    "feet.x": 34, "feet.wide": 1, "rump": 0,
     "skirt.x": 30, "skirt.w": 1, "skirt.h": 0.75,
-    "books.fan": 0, "books.size": 1,
+    "books.fan": 0, "books.size": 1, "books.sink": 0,
     "splash.x": -188, "splash.w": 1, "splash.h": 0
   },
   "spine": {"length": 160},
@@ -37,8 +37,7 @@
     "belly": [5, 0.5, 0.5]
   },
   "strands": [
-    {"from": "crown", "length": 74, "nodes": 5, "width": 0.95, "angle": -125, "turn": 1, "hold": 0.92, "stiff": 1100, "drag": 30},
-    {"from": "nape", "length": 92, "nodes": 5, "width": 1.1, "angle": -85, "turn": 1, "hold": 0.8, "stiff": 700, "drag": 24},
+    {"from": "nape", "length": 58, "nodes": 4, "width": 1.1, "angle": -58, "turn": 1, "hold": 0.8, "stiff": 600, "drag": 20},
     {"from": "chin", "length": 34, "nodes": 3, "width": 0.7, "angle": 0, "turn": 0, "hold": 0.8, "stiff": 160, "drag": 9}
   ],
   "books": [

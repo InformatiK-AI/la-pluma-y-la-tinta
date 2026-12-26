@@ -13,7 +13,7 @@ import { buildMonster } from './monstruo.mjs';
 
 // Every browser accepts textures up to 4096 pixels.
 const WIDTH = 4096;
-const HEIGHT = 3600;
+const HEIGHT = 3800;
 const GAP = 2;
 
 if (!isMainThread && workerData?.monster) {
