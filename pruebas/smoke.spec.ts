@@ -1,7 +1,7 @@
 import { expect, openGame, test } from './support';
 
-// docs/propuesta.md, section 8: the first load weighs 6 MB or less.
-const MAX_FIRST_LOAD = 6_000_000;
+// docs/propuesta.md, section 8: the first load weighs 8 MB or less.
+const MAX_FIRST_LOAD = 8_000_000;
 
 test('the game starts and draws the level', async ({ page }, info) => {
   const renderer = await openGame(page);

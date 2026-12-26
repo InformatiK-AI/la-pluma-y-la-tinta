@@ -91,7 +91,7 @@ La página de escucha ofrece además otra opción para cada música, que no est�
 
 `public/audio/` pesa **1.556.781 bytes** en 54 archivos (música 1.134.794; efectos 421.987). El presupuesto de trabajo es 1,8 MB y lo comprueba una prueba.
 
-El juego, con el monstruo y sin audio, mide unos 5,86 MB de un máximo de 6.000.000 bytes (`pruebas/smoke.spec.ts`): **este audio no cabe sin subir el límite**, que está en consulta con el usuario. Con 8 MB quedaría cerca de 7,42 MB.
+El juego, con el monstruo y sin audio, mide unos 5,86 MB. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`; el usuario lo subió de 6 MB el 2026-12-26). La biblioteca (F2-03, en otra rama) suma unos 0,41 MB; con ella y este audio quedaría cerca de 7,83 MB.
 
 ```
 node herramientas/sonidos/crear.mjs                 # 1,8 MB como máximo
