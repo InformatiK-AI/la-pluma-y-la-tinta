@@ -79,7 +79,9 @@ void main ()
     // Fire lights the mist around it: more where it is thick.
     vec3 light = texture2D(uLightMap, outTexCoord).rgb;
     light = max(light - 0.42, 0.0);
-    vec3 color = light * light * thick * (0.22 + 0.75 * low);
+    vec3 color = light * light * thick * (0.2 + 0.6 * low);
+    // Next to a big fire it stays short of white, so the flame still reads.
+    color = color / (1.0 + 2.6 * max(color.r, max(color.g, color.b)));
     vec3 sky = mix(vec3(0.86, 0.88, 0.74), vec3(0.72, 0.88, 0.84), uCold);
     for (int i = 0; i < ${MAX_SHAFTS}; i++)
     {
