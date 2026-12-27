@@ -85,6 +85,12 @@ export type SoundId = keyof typeof SOUNDS;
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
+/** Heard only in the final room, so the title does not have to wait for it. */
+export const isFightSound = (id: SoundId): boolean =>
+  /^(music_boss|boss_\w+|arena_close|mouse_hurt|mouse_defeat|victory)$/.test(
+    id,
+  );
+
 /**
  * While one of these sounds plays, the music drops to `level` times its gain, so
  * that the warning is heard on any speaker. It falls in `attackMs` and comes
