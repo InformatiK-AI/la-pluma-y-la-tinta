@@ -1,7 +1,7 @@
 // The whole level with real keys, from the entrance to the final room. The
 // state is only read, and every wait is on the state and not on the time.
 import type { Page } from '@playwright/test';
-import { expect, openGame, test } from './support';
+import { expect, inMenu, openGame, play, test } from './support';
 
 const level = (page: Page) =>
   page.evaluate(() => {
@@ -55,6 +55,7 @@ test('keyboard: from the entrance to the final room and again', async ({
   // slow motion.
   test.setTimeout(360_000);
   await openGame(page, './?medir=1');
+  await play(page);
   const { keyboard } = page;
   const shoot = async (name: string) => {
     // The tips fade in.
@@ -109,16 +110,19 @@ test('keyboard: from the entrance to the final room and again', async ({
   await until(page, 'l.arenaClosed');
   await until(page, 'm.x === 8960 + 872');
   await keyboard.up('KeyD');
-  await expect(page.locator('#fluidez')).toContainText('resultado');
   await shoot('t5-sala-final');
 
-  // Starts again from the beginning, and the keys still answer.
+  // Leaves in the middle of the fight and starts again from the beginning.
+  await keyboard.press('Escape');
+  await inMenu(page, "m?.page === 'pause'");
+  await keyboard.press('ArrowUp');
+  await inMenu(page, "m?.item === 'menu_quit'");
   await keyboard.press('Enter');
-  await until(page, 'm.x === 160');
+  await inMenu(page, "m?.page === 'title'");
+  await play(page);
   expect(await level(page)).toMatchObject({
-    ...{ thin: 2, big: 6, arenaClosed: false, healthShown: false },
+    ...{ x: 160, thin: 2, big: 6, arenaClosed: false, healthShown: false },
   });
-  await expect(page.locator('#fluidez')).not.toContainText('resultado');
   await goTo(page, 400);
 });
 
@@ -141,6 +145,7 @@ test('simulated gamepad: the tips name its buttons', async ({ page }) => {
     ];
   });
   await openGame(page);
+  await play(page);
   await page.evaluate(() => Object.assign(globalThis, { axis: 1 }));
   await until(page, 'm.x > 660');
   expect(await page.evaluate(() => greyLevel?.text())).toBe(

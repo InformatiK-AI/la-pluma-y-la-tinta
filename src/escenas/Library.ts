@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
+import { MAX_PUDDLES } from '../reglas/fight';
 import {
   BLOCKS,
   BLOTS,
@@ -10,9 +11,9 @@ import {
   GATE,
   GROUND,
   type Level,
-  MONSTER_BOX,
   PUDDLES,
 } from '../reglas/level';
+import type { Puddle } from '../reglas/mouse';
 import { assetUrl } from './assets';
 import { addFlame, flicker, liveFlame } from './fire';
 import {
@@ -116,13 +117,14 @@ export class Library {
   private readonly standing: { image: Image; left: number; right: number }[] =
     [];
   private readonly watchers: Image[];
-  private readonly cocoon: Image;
   private readonly backWater: Phaser.GameObjects.Graphics;
   private readonly gate: Image;
   private readonly flame: Image[];
   private readonly flameLight: Image;
   private readonly flameSmoke: Image;
   private puddles: { wet: Image; dry: Image }[] = [];
+  /** Ink that the attacks of the monster leave on the ground. */
+  private spilt: Image[] = [];
   private water?: Phaser.GameObjects.Graphics;
   private drops?: Phaser.GameObjects.Particles.ParticleEmitter;
   private splashes?: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -179,11 +181,6 @@ export class Library {
     for (const placed of LITTER) this.stand(placed, 1, GROUND + 4);
     this.drawGround();
     this.soil();
-    this.cocoon = this.piece(
-      'cocoon',
-      (MONSTER_BOX.left + MONSTER_BOX.right) / 2,
-      MONSTER_BOX.bottom + 2,
-    );
     this.gate = this.piece('gate', GATE.right + 8, 0);
     this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
 
@@ -204,8 +201,6 @@ export class Library {
     const post = LITTER.find(({ name }) => name === 'post');
     if (post)
       this.lights.covers.push({ left: post.x - 34, right: post.x + 34 });
-    const nest = this.cocoon.getBounds();
-    this.lights.covers.push({ left: nest.left + 24, right: nest.right - 24 });
     // The edge of what can be stepped on is clear also where it is dark.
     const edge = scene.add.graphics();
     for (const { left, right, top } of [...FLOORS, ...BLOCKS]) {
@@ -260,6 +255,9 @@ export class Library {
         wet: this.piece('puddle', x, GROUND + 4),
       };
     });
+    this.spilt = Array.from({ length: MAX_PUDDLES }, () =>
+      this.piece('puddle', 0, GROUND + 4).setVisible(false),
+    );
     this.water = scene.add.graphics();
     this.drops = scene.add.particles(0, 0, PIECES, {
       frame: 'drop',
@@ -644,7 +642,7 @@ export class Library {
     }
   }
 
-  /** They blink at different times, and the cocoon breathes. */
+  /** They blink at different times. */
   private drawWatchers(time: number): void {
     for (const [i, eyes] of this.watchers.entries()) {
       const cycle = wrap(time / 1000 + i * 2.7, 5.5 + i * 0.6);
@@ -653,8 +651,6 @@ export class Library {
       const { size } = WATCHERS[i];
       eyes.setScale(size, size * Math.max(0.05, open)).setAlpha(awake);
     }
-    const scale = 1 / this.meta.scales.cocoon;
-    this.cocoon.setScale(scale * (1 + 0.012 * Math.sin(time / 640)), scale);
   }
 
   /** Beams, mist, dust and loose pages. All of it wraps around the screen. */
@@ -733,23 +729,42 @@ export class Library {
       wet.setAlpha(alpha).setScale(1, 1 + 0.05 * Math.sin(time / 480 + i));
       dry.setVisible(!ready);
       if (!ready) continue;
-      const { left, right } = PUDDLES[i];
-      // The light moves, so the ink can be told apart without its colour.
-      for (const [k, share] of [0.2, 0.5, 0.78].entries()) {
-        const wave = Math.sin(time / 420 + k * 2);
-        const long = 26 + 12 * Math.cos(time / 510 + k);
-        const x = Linear(left, right, share) + 11 * wave;
-        water
-          .fillStyle(INK_LIGHT, alpha)
-          .fillEllipse(x, GROUND + 3 + (k % 2) * 6, long, 3, 12);
-      }
-      for (let k = 0; k < 6; k++) {
-        const life = wrap(time / 1500 + some(k + i * 7), 1);
-        const x = Linear(left + 14, right - 14, some(k * 3 + i));
-        water
-          .fillStyle(INK_LIGHT, 0.85 * (1 - life) * alpha)
-          .fillCircle(x + 5 * Math.sin(life * 9 + k), GROUND - 46 * life, 2.4);
-      }
+      this.drawShine(water, PUDDLES[i], i, alpha, time);
+    }
+    const spilt = level.fight?.puddles ?? [];
+    for (const [i, image] of this.spilt.entries()) {
+      const puddle = spilt[i];
+      image.setVisible(puddle !== undefined);
+      if (!puddle) continue;
+      image
+        .setX((puddle.left + puddle.right) / 2)
+        .setScale(1, 1 + 0.05 * Math.sin(time / 480 + i));
+      this.drawShine(water, puddle, i, 1, time);
+    }
+  }
+
+  /** The light moves, so the ink can be told apart without its colour. */
+  private drawShine(
+    water: Phaser.GameObjects.Graphics,
+    { left, right }: Puddle,
+    seed: number,
+    alpha: number,
+    time: number,
+  ): void {
+    for (const [k, share] of [0.2, 0.5, 0.78].entries()) {
+      const wave = Math.sin(time / 420 + k * 2);
+      const long = 26 + 12 * Math.cos(time / 510 + k);
+      const x = Linear(left, right, share) + 11 * wave;
+      water
+        .fillStyle(INK_LIGHT, alpha)
+        .fillEllipse(x, GROUND + 3 + (k % 2) * 6, long, 3, 12);
+    }
+    for (let k = 0; k < 6; k++) {
+      const life = wrap(time / 1500 + some(k + seed * 7), 1);
+      const x = Linear(left + 14, right - 14, some(k * 3 + seed));
+      water
+        .fillStyle(INK_LIGHT, 0.85 * (1 - life) * alpha)
+        .fillCircle(x + 5 * Math.sin(life * 9 + k), GROUND - 46 * life, 2.4);
     }
   }
 
@@ -864,15 +879,15 @@ export class Library {
   }
 
   /** The mouse is dark: some light goes with it, and with the living ink. */
-  private lightUp({ mouse, puddles }: Level, time: number): void {
+  private lightUp({ mouse, puddles, fight }: Level, time: number): void {
     const { extra } = this.lights;
     extra.push({
       ...{ x: mouse.x, y: mouse.y - 56, depth: 1, tone: 'bone' },
       ...{ radius: 190, power: 0.5 },
     });
-    for (const [i, { left, right }] of PUDDLES.entries()) {
-      if (puddles[i] !== null) continue;
-      const pulse = 0.5 + 0.08 * Math.sin(time / 480 + i);
+    const living = PUDDLES.filter((_, i) => puddles[i] === null);
+    for (const { left, right } of [...living, ...(fight?.puddles ?? [])]) {
+      const pulse = 0.5 + 0.08 * Math.sin(time / 480 + left);
       extra.push({
         ...{ x: (left + right) / 2, y: GROUND - 8, depth: 1, tone: 'blue' },
         ...{ radius: 200, power: pulse },

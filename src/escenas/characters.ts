@@ -22,15 +22,50 @@ export function loadCharacter(scene: Phaser.Scene, character: string): void {
   );
 }
 
+interface PagedAtlas {
+  textures: { image: string }[];
+}
+
+/** For a character whose atlas has several pages, as the monster's. */
+export function loadPagedCharacter(
+  scene: Phaser.Scene,
+  character: string,
+): void {
+  // Phaser would load it again: it only knows the pages by other names.
+  if (scene.textures.exists(character)) return;
+  const path = `arte/${character}.json`;
+  const url = assetUrl(path);
+  if (url === path) {
+    scene.load.multiatlas(character, path, 'arte');
+    return;
+  }
+  // In the single-file version the pages that the atlas names are inside too.
+  const [, packed] = url.split(',');
+  const atlas: PagedAtlas = JSON.parse(atob(packed));
+  for (const page of atlas.textures)
+    page.image = assetUrl(`arte/${page.image}`);
+  // Phaser also takes the atlas itself, although its types only name the path.
+  scene.load.multiatlas(character, atlas as unknown as string);
+}
+
+/** What the atlas says of each animation. */
+export const animationsOf = (
+  scene: Phaser.Scene,
+  character: string,
+): Record<string, AnimationInfo> =>
+  (
+    scene.textures.get(character).customData as {
+      meta: { animations: Record<string, AnimationInfo> };
+    }
+  ).meta.animations;
+
 /** Creates the animations of a loaded character. Safe to call again. */
 export function createAnimations(
   scene: Phaser.Scene,
   character: string,
 ): Record<string, AnimationInfo> {
-  const { meta } = scene.textures.get(character).customData as {
-    meta: { animations: Record<string, AnimationInfo> };
-  };
-  for (const [name, info] of Object.entries(meta.animations)) {
+  const animations = animationsOf(scene, character);
+  for (const [name, info] of Object.entries(animations)) {
     const key = animationKey(character, name);
     if (scene.anims.exists(key)) continue;
     scene.anims.create({
@@ -44,5 +79,5 @@ export function createAnimations(
       repeat: info.repeat,
     });
   }
-  return meta.animations;
+  return animations;
 }

@@ -5,7 +5,7 @@ Minijuego 2D para navegador de computador con Phaser 4.3.0, TypeScript y Vite. E
 ## Comandos
 
 - `npm ci`: instala las versiones fijas. Hazlo al empezar cada hilo. En la nube, antepone `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`.
-- `npm run verificar`: formato, tipos, pruebas y compilación. Debe pasar antes de entregar.
+- `npm run verificar`: formato, licencias, tipos, pruebas y compilación. Debe pasar antes de entregar.
 - `npm run build && npm run captura`: abre el juego en Chrome y guarda `capturas/inicio.png`. En la nube usa `CHROME_PATH`.
 
 ## Dónde va cada cosa

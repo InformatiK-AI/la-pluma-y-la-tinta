@@ -1,14 +1,20 @@
 // The whole level of docs/diseno.md, section 2: from the entrance to the final
-// room. The fight itself belongs to F2-05.
+// room. The fight inside that room is in fight.ts.
+import { ARENA_X, GROUND, MONSTER_BOX } from './arena';
 import {
   DEFAULT_DIFFICULTY,
   DIFFICULTIES,
+  type Difficulty,
+  helpScale,
   MOUSE_ANIMATION_MS,
   PUDDLE,
   SCREEN,
 } from './contract';
+import { type GameEvent, mouseEvents, remember } from './events';
+import { createFight, FIGHT_TEXT_MS, type Fight, stepFight } from './fight';
 import {
   createMouse,
+  isWading,
   type Mouse,
   type MouseInput,
   type Puddle,
@@ -18,19 +24,19 @@ import {
   strike,
 } from './mouse';
 
+export { ARENA_X, GROUND, MONSTER_BOX };
+
 const EPSILON = 1e-6;
 const DEPTH = SCREEN.height;
 /** Above any jump. */
 const SKY = -2000;
 
-export const GROUND = 600;
 export const LEVEL_WIDTH = 10240;
 export const START_X = 160;
 /** Fourth stretch: here the health is shown for the first time. */
 export const QUIET_X = 7680;
 export const CHECKPOINT_X = 8320;
 export const GATE_X = 9040;
-export const ARENA_X = 8960;
 export const PUDDLE_BACK_MS = 3000;
 export const CHECKPOINT_TEXT_MS = 4000;
 
@@ -91,13 +97,6 @@ export const BLOTS: Record<
 };
 const BLOT_NAMES = Object.keys(BLOTS) as BlotName[];
 
-/** Where the monster will be. For now it only closes the way. */
-export const MONSTER_BOX: Rect = {
-  left: ARENA_X + 896,
-  right: ARENA_X + 1136,
-  top: 280,
-  bottom: GROUND,
-};
 /** Closes the final room behind the mouse. */
 export const GATE: Rect = {
   left: ARENA_X - 48,
@@ -126,6 +125,13 @@ export interface Blot {
 }
 
 export interface Level {
+  difficulty: Difficulty;
+  /** Grows with each defeat, whatever the mode. */
+  attempt: number;
+  /** Null until the final room is closed. */
+  fight: Fight | null;
+  /** What happened in the last step. */
+  events: GameEvent[];
   /** Replaced by a new one when the mouse comes back after a defeat. */
   mouse: Mouse;
   /** Time each puddle has been away, or null while it is there. */
@@ -140,17 +146,24 @@ export interface Level {
   arenaClosed: boolean;
 }
 
-const newMouse = (x: number): Mouse =>
-  createMouse(x, GROUND, DIFFICULTIES[DEFAULT_DIFFICULTY].mouseHealth);
+const newMouse = (x: number, difficulty: Difficulty): Mouse =>
+  createMouse(x, GROUND, DIFFICULTIES[difficulty].mouseHealth);
 
 const newBlot = (name: BlotName): Blot => ({
   health: BLOTS[name].health,
   sinceHitMs: Number.POSITIVE_INFINITY,
 });
 
-export function createLevel(): Level {
+export function createLevel(
+  difficulty = DEFAULT_DIFFICULTY,
+  attempt = 1,
+): Level {
   return {
-    mouse: newMouse(START_X),
+    difficulty,
+    attempt,
+    fight: null,
+    events: [],
+    mouse: newMouse(START_X, difficulty),
     puddles: PUDDLES.map(() => null),
     blots: { thin: newBlot('thin'), big: newBlot('big') },
     tip: 'tip_move',
@@ -160,6 +173,13 @@ export function createLevel(): Level {
     arenaClosed: false,
   };
 }
+
+/** All that can be touched from inside the closed room. */
+const ARENA_SOLIDS: readonly Rect[] = [
+  ...FLOORS.filter(({ right }) => right === LEVEL_WIDTH),
+  GATE,
+  MONSTER_BOX,
+];
 
 /** Everything that stops the mouse right now. */
 export const solidsOf = ({ blots, arenaClosed }: Level): Rect[] => [
@@ -187,12 +207,24 @@ export function stepLevel(level: Level, input: MouseInput): void {
       ? null
       : awayMs + STEP_MS,
   );
-  const { absorbed } = stepMouse(level.mouse, input, {
-    solids: solidsOf(level),
-    puddles: PUDDLES.filter((_, i) => level.puddles[i] === null),
-  });
-  if (absorbed) level.puddles[PUDDLES.indexOf(absorbed)] = 0;
+  const { mouse, fight } = level;
+  const place = {
+    // The simulated fights run many times faster without the rest.
+    solids: fight ? ARENA_SOLIDS : solidsOf(level),
+    puddles: fight
+      ? fight.puddles
+      : PUDDLES.filter((_, i) => level.puddles[i] === null),
+  };
+  const before = remember(mouse, isWading(mouse, place));
+  const { absorbed } = stepMouse(mouse, input, place);
+  level.events = mouseEvents(before, mouse, isWading(mouse, place));
+  if (absorbed) {
+    level.events.push('absorb_done');
+    if (fight) fight.puddles = fight.puddles.filter((p) => p !== absorbed);
+    else level.puddles[PUDDLES.indexOf(absorbed)] = 0;
+  }
   const hit = strikeBlots(level);
+  if (fight) level.events.push(...stepFight(fight, mouse));
   stepTips(level, {
     tip_move: input.move !== 0,
     tip_jump: input.jump,
@@ -204,7 +236,7 @@ export function stepLevel(level: Level, input: MouseInput): void {
 }
 
 /** Returns the swing that reached a blot in this step. */
-function strikeBlots({ mouse, blots }: Level): Mouse['action'] {
+function strikeBlots({ mouse, blots, events }: Level): Mouse['action'] {
   let hit: Mouse['action'] = null;
   for (const name of BLOT_NAMES) {
     const blot = blots[name];
@@ -214,6 +246,7 @@ function strikeBlots({ mouse, blots }: Level): Mouse['action'] {
     if (damage === 0) continue;
     blot.health = Math.max(0, blot.health - damage);
     blot.sinceHitMs = 0;
+    events.push(blot.health > 0 ? 'blot_hit' : 'blot_break');
     hit = mouse.action;
     if (hit === 'golpe_cargado') mouse.charged = false;
   }
@@ -229,18 +262,50 @@ function stepTips(level: Level, did: Record<TipId, boolean>): void {
 }
 
 function stepPlace(level: Level): void {
-  const { mouse } = level;
-  if (level.checkpointMs !== null) level.checkpointMs += STEP_MS;
-  else if (mouse.x >= CHECKPOINT_X) level.checkpointMs = 0;
-  if (mouse.x >= QUIET_X) level.healthShown = true;
-  if (mouse.x >= GATE_X) level.arenaClosed = true;
-  if (
-    mouse.action === 'derrota' &&
-    mouse.actionMs >= MOUSE_ANIMATION_MS.derrota - EPSILON
-  ) {
-    level.mouse = newMouse(
-      level.checkpointMs === null ? START_X : CHECKPOINT_X,
-    );
-    level.arenaClosed = false;
+  const { mouse, events } = level;
+  if (level.checkpointMs !== null) {
+    level.checkpointMs += STEP_MS;
+  } else if (mouse.x >= CHECKPOINT_X) {
+    level.checkpointMs = 0;
+    events.push('checkpoint');
   }
+  if (mouse.x >= QUIET_X) level.healthShown = true;
+  if (mouse.x >= GATE_X && !level.arenaClosed) {
+    level.arenaClosed = true;
+    level.fight = createFight(level.difficulty, level.attempt);
+    events.push('arena_close', 'boss_appear');
+  }
+}
+
+/** The mouse lost and its fall has been seen whole. */
+export const isDefeated = ({ mouse }: Level): boolean =>
+  mouse.action === 'derrota' &&
+  mouse.actionMs >= MOUSE_ANIMATION_MS.derrota - EPSILON;
+
+/** Back to the inkwell after a defeat, perhaps in another mode. */
+export function retryLevel(level: Level, difficulty = level.difficulty): void {
+  level.difficulty = difficulty;
+  level.attempt += 1;
+  level.mouse = newMouse(CHECKPOINT_X, difficulty);
+  level.arenaClosed = false;
+  level.fight = null;
+}
+
+/** Text at the beginning of the fight, if this attempt has one. */
+export function fightTextOf({ fight }: Level): 'help' | 'tip_boss' | null {
+  if (!fight || fight.totalMs >= FIGHT_TEXT_MS || fight.state === 'defeat') {
+    return null;
+  }
+  if (helpScale(fight.attempt, fight.difficulty) > 1) return 'help';
+  return fight.attempt === 1 ? 'tip_boss' : null;
+}
+
+/** The music of docs/diseno.md, section 5. Null is silence. */
+export function musicOf(level: Level): 'music_explore' | 'music_boss' | null {
+  const { fight, mouse, healthShown } = level;
+  if (fight) {
+    const over = fight.state === 'defeat' || mouse.action === 'derrota';
+    return over ? null : 'music_boss';
+  }
+  return healthShown ? null : 'music_explore';
 }

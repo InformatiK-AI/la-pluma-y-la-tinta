@@ -778,98 +778,6 @@ function inkwell() {
   return { w: 124, h: 126, pivot: [61, 122], scale: 1, body: out };
 }
 
-/** The monster is not here yet: only what it sleeps in. */
-function cocoon() {
-  const pen = new Pen(93);
-  const [cx, top, bottom] = [150, 280, 604];
-  const jitter = (reach) => pen.between(-reach, reach);
-  let out = '';
-  for (let i = 0; i < 8; i++) {
-    const x = cx + (i - 3.5) * 11;
-    const points = [
-      [cx + (i - 3.5) * 40 + jitter(22), -8],
-      [x + jitter(20), 90 + jitter(20)],
-      [x + jitter(14), 190],
-      [cx + (i - 3.5) * 15, top + 60],
-    ];
-    out += sinew(points, pen.between(5, 15));
-  }
-  // It hangs crooked: wide shoulders, then a tail that touches the ground.
-  const belly = `M${cx - 24} ${top - 14}C${cx - 116} ${top + 14} ${cx - 134} ${top + 120} ${cx - 112} ${top + 196}C${cx - 96} ${bottom - 60} ${cx - 72} ${bottom - 30} ${cx - 92} ${bottom}H${cx + 88}C${cx + 64} ${bottom - 40} ${cx + 118} ${top + 230} ${cx + 126} ${top + 150}C${cx + 134} ${top + 60} ${cx + 82} ${top + 4} ${cx + 22} ${top - 14}Z`;
-  out += path(belly, '#101311', 'stroke="#0b0d0c" stroke-width="6"');
-  // Bands that cross and tie it, never side by side.
-  const bands = [
-    [-134, 76, 40, 20, 142, 128, 26],
-    [140, 50, -20, 96, -146, 160, 30],
-    [-146, 116, 10, 190, 134, 210, 24],
-    [146, 164, 0, 214, -134, 230, 28],
-    [-130, 268, -10, 250, 122, 290, 22],
-    [-34, -10, -92, 90, -84, 250, 20],
-    [30, -8, 96, 110, 74, 262, 18],
-  ];
-  // The bands go around the body, so they end where it does.
-  out += `<clipPath id="belly"><path d="${belly}"/></clipPath><g clip-path="url(#belly)">`;
-  for (const [ax, ay, mx, my, bx, by, wide] of bands) {
-    const d = `M${cx + ax} ${top + ay}Q${cx + mx} ${top + my} ${cx + bx} ${top + by}`;
-    out += stroke(d, '#0b0d0c', wide + 5);
-    out += stroke(d, '#1d2220', wide);
-    out += stroke(
-      d,
-      '#39413c',
-      wide * 0.24,
-      `transform="translate(-1 ${-wide * 0.24})"`,
-    );
-    out += stroke(
-      d,
-      BLOT_RIM,
-      1.4,
-      `transform="translate(-1 ${-wide * 0.38})" opacity=".5"`,
-    );
-  }
-  out += '</g>';
-  out += at(
-    cx - 74,
-    top + 96,
-    lyingBook(pen, -28, 8, 56, 16, undefined, 0.5),
-    -34,
-  );
-  out += at(
-    cx + 88,
-    top + 236,
-    lyingBook(pen, -26, 8, 50, 16, undefined, 0.5),
-    48,
-  );
-  // A tear in the ink, and something awake behind it.
-  out += path(
-    `M${cx - 62} ${top + 100}Q${cx - 6} ${top + 66} ${cx + 60} ${top + 92}Q${cx + 10} ${top + 126} ${cx - 62} ${top + 100}Z`,
-    '#050605',
-    'stroke="#0b0d0c" stroke-width="5"',
-  );
-  out += eye(cx - 24, top + 97, 14, 8) + eye(cx + 24, top + 93, 9, -14);
-  for (const [x, length] of [
-    [-92, 60],
-    [-52, 44],
-    [46, 70],
-    [102, 52],
-  ]) {
-    out += drip(pen, cx + x, top + 196, 8, length, '#0b0d0c');
-  }
-  for (const [from, to] of [
-    [-70, -142],
-    [-46, -104],
-    [50, 108],
-    [70, 146],
-  ]) {
-    const way = Math.sign(to);
-    out += path(
-      `M${cx + from} ${bottom - 44}Q${cx + from + way * 14} ${bottom - 12} ${cx + to} ${bottom + 2}H${cx + from - way * 24}Z`,
-      '#1d2220',
-      'stroke="#0b0d0c" stroke-width="3"',
-    );
-  }
-  return { w: 300, h: 610, pivot: [cx, 604], scale: 0.9, body: out };
-}
-
 /** Ink that crawls along the ceiling and hangs between the shelves. */
 function web(seed, w) {
   const pen = new Pen(seed);
@@ -1432,7 +1340,6 @@ export const PIECES = {
   ]),
   gate: gate(),
   inkwell: inkwell(),
-  cocoon: cocoon(),
   'web-a': web(81, 760),
   'web-b': web(84, 520),
   watcher: watcher(),

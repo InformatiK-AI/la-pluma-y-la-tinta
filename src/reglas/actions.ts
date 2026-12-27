@@ -43,6 +43,8 @@ export interface PadLike {
 export interface ActionState<A extends string = Action> {
   /** Actions pressed since the last read. */
   pressed: Set<A>;
+  /** Every control pressed since the last read, with an action or not. */
+  controls: ReadonlySet<string>;
   move: -1 | 0 | 1;
 }
 
@@ -62,10 +64,12 @@ export class ActionReader<A extends string = Action> {
 
   constructor(private readonly controls: Controls<A | Action>) {}
 
-  down(control: string): void {
+  /** A key that repeats was already held, so it moves but is not a press. */
+  down(control: string, repeated = false): void {
     if (this.keys.has(control)) return;
     this.keys.add(control);
     this.press(control);
+    if (repeated) this.fresh.delete(control);
   }
 
   up(control: string): void {
@@ -94,7 +98,11 @@ export class ActionReader<A extends string = Action> {
     }
     const left = this.lastPress('left', fresh);
     const right = this.lastPress('right', fresh);
-    return { pressed, move: left === right ? 0 : left > right ? -1 : 1 };
+    return {
+      pressed,
+      controls: fresh,
+      move: left === right ? 0 : left > right ? -1 : 1,
+    };
   }
 
   private press(control: string): void {

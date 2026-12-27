@@ -7,14 +7,18 @@ import {
   cracksOf,
   createLevel,
   FLOORS,
+  fightTextOf,
   followX,
   GATE_X,
   GROUND,
+  isDefeated,
   LEVEL_WIDTH,
   type Level,
   MONSTER_BOX,
+  musicOf,
   PUDDLES,
   QUIET_X,
+  retryLevel,
   solidsOf,
   stepLevel,
 } from './level';
@@ -292,14 +296,75 @@ test('after a defeat it returns to the inkwell, whole, and can go in again', () 
     hurtMouse(level.mouse, MONSTER_BOX.left);
     level.mouse.invulnerableMs = 0;
   }
-  run(level, 1250);
+  run(level, 1180);
+  expect(isDefeated(level)).toBe(false);
+  run(level, 40);
+  expect(isDefeated(level)).toBe(true);
+  retryLevel(level);
   expect(level.mouse).toMatchObject({
     x: CHECKPOINT_X,
     health: 4,
     charged: false,
   });
-  expect(level.arenaClosed).toBe(false);
+  expect(level).toMatchObject({ arenaClosed: false, fight: null, attempt: 2 });
   finish(level);
+  expect(level.fight?.attempt).toBe(2);
+});
+
+test('another mode can be chosen after a defeat, and attempts add up', () => {
+  const level = createLevel('normal');
+  expect(level.mouse.health).toBe(4);
+  retryLevel(level, 'hard');
+  expect(level).toMatchObject({ difficulty: 'hard', attempt: 2 });
+  expect(level.mouse.health).toBe(3);
+  retryLevel(level, 'easy');
+  finish(level);
+  // Two defeats in other modes already bring the help.
+  expect(fightTextOf(level)).toBe('help');
+});
+
+test('the text of the first fight lasts 3000 ms', () => {
+  const level = at(GATE_X);
+  expect(fightTextOf(level)).toBe('tip_boss');
+  run(level, 2950);
+  expect(fightTextOf(level)).toBe('tip_boss');
+  run(level, 100);
+  expect(fightTextOf(level)).toBeNull();
+  const later = createLevel('normal', 2);
+  later.mouse.x = GATE_X;
+  press(later);
+  expect(fightTextOf(later)).toBeNull();
+});
+
+test('each step tells what happened, once', () => {
+  const level = createLevel();
+  const heard: Record<string, number> = {};
+  for (let i = 0; i < 60 * 120 && !level.arenaClosed; i++) {
+    walk(level, { absorb: true });
+    for (const event of level.events) heard[event] = (heard[event] ?? 0) + 1;
+  }
+  // Two of the four puddles are absorbed from their edge, without going in.
+  expect(heard).toMatchObject({
+    ...{ blot_break: 2, checkpoint: 1, arena_close: 1, boss_appear: 1 },
+    ...{ absorb_start: heard.absorb_done, puddle_enter: 2 },
+  });
+  // Walking off an edge also ends in a landing.
+  expect(heard.mouse_land).toBeGreaterThan(heard.mouse_jump);
+  expect(heard.mouse_step).toBeGreaterThan(40);
+  expect(heard.mouse_swing_charged).toBeGreaterThan(1);
+});
+
+test('the music stops in the quiet room and returns with the monster', () => {
+  const level = at(QUIET_X - 10);
+  expect(musicOf(level)).toBe('music_explore');
+  level.mouse.x = QUIET_X;
+  press(level);
+  expect(musicOf(level)).toBeNull();
+  level.mouse.x = GATE_X;
+  press(level);
+  expect(musicOf(level)).toBe('music_boss');
+  retryLevel(level);
+  expect(musicOf(level)).toBeNull();
 });
 
 test('the screen follows the mouse without leaving the level', () => {

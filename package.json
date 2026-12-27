@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "biome check .",
+    "licencias": "node herramientas/licencias.mjs",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
     "hojas": "node herramientas/hojas.mjs",
@@ -19,7 +20,7 @@
     "archivo": "vite build && node herramientas/archivo.mjs",
     "prueba:sala": "node herramientas/prueba-sala.mjs",
     "prueba:navegador": "playwright test",
-    "verificar": "npm run lint && npm run tipos && npm run test && npm run build"
+    "verificar": "npm run lint && npm run licencias && npm run tipos && npm run test && npm run build"
   },
   "dependencies": {
     "@fontsource/eb-garamond": "5.3.1",
