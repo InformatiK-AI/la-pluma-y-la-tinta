@@ -79,7 +79,7 @@ export class Particles {
           speedX: { min: -14, max: 14 },
           scaleX: { start: 0.7, end: 2.7 },
           scaleY: { start: 0.35, end: 1.5 },
-          alpha: this.breath(0.72),
+          alpha: this.breath(0.56),
           lifespan: { min: 3200, max: 5600 },
         }),
       );

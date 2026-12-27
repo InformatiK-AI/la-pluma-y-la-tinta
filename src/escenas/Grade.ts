@@ -1,7 +1,9 @@
-// Colour of each stretch: shadows, lights, contrast and dark corners. It is a
+// The last touch of the picture. Blur of the sides when the camera runs, and
+// colour of each stretch: shadows, lights, contrast and dark corners. It is a
 // filter of the camera of the world; the texts have a camera of their own, so
 // their colour never changes.
 import Phaser from 'phaser';
+import { SCREEN } from '../reglas/contract';
 import { effectOn } from './effects';
 
 const NODE = 'FilterGrade';
@@ -42,6 +44,8 @@ const LOOKS: readonly Look[] = [
   },
 ];
 const CHANGE = 700;
+/** Much longer than a frame, as in a film of something that runs. */
+const SHUTTER_MS = 80;
 
 const FRAGMENT = `
 #pragma phaserTemplate(shaderName)
@@ -51,10 +55,30 @@ uniform vec3 uShadow;
 uniform vec3 uLight;
 /* Contrast, colour and corners. */
 uniform vec3 uLook;
+/* 1 with the colour, and how far the sides are blurred. */
+uniform float uGrade;
+uniform float uMove;
 varying vec2 outTexCoord;
 void main ()
 {
     vec4 pixel = texture2D(uMainSampler, outTexCoord);
+    // The sides run past the eye: sharp around the mouse, and blurred there.
+    float far = uMove * smoothstep(0.16, 0.5, abs(outTexCoord.x - 0.5));
+    if (abs(far) > 0.0006)
+    {
+        vec4 sum = pixel;
+        for (int i = 1; i < 10; i++)
+        {
+            float x = outTexCoord.x + far * (float(i) / 9.0 - 0.5);
+            sum += texture2D(uMainSampler, vec2(clamp(x, 0.002, 0.998), outTexCoord.y));
+        }
+        pixel = sum / 10.0;
+    }
+    if (uGrade < 0.5)
+    {
+        gl_FragColor = pixel;
+        return;
+    }
     vec3 color = pixel.rgb;
     float grey = dot(color, vec3(0.3, 0.59, 0.11));
     color = mix(vec3(grey), color, uLook.y);
@@ -69,6 +93,8 @@ void main ()
 
 class GradeController extends Phaser.Filters.Controller {
   look: Look = LOOKS[0];
+  coloured = true;
+  move = 0;
 
   constructor(camera: Phaser.Cameras.Scene2D.Camera) {
     super(camera, NODE);
@@ -83,8 +109,10 @@ function createNode() {
       super(NODE, manager, undefined, FRAGMENT);
     }
 
-    override setupUniforms({ look }: GradeController): void {
+    override setupUniforms({ look, coloured, move }: GradeController): void {
       const { programManager } = this;
+      programManager.setUniform('uGrade', +coloured);
+      programManager.setUniform('uMove', move);
       programManager.setUniform('uShadow', [...look.shadow]);
       programManager.setUniform('uLight', [...look.light]);
       programManager.setUniform('uLook', [
@@ -118,6 +146,9 @@ export function lookAt(x: number): Look {
 
 export class Grade {
   private readonly controller: GradeController | null = null;
+  private before = 0;
+  /** Of the camera, in pixels for each millisecond. */
+  private speed = 0;
 
   /** `texts` are drawn by a second camera, which nothing changes nor shakes. */
   constructor(
@@ -138,10 +169,19 @@ export class Grade {
     world.ignore([...texts]);
   }
 
-  draw(x: number): void {
+  /** `scrollX` is the place of the camera, without its shakes. */
+  draw(x: number, scrollX: number, delta: number): void {
     const { controller } = this;
     if (!controller) return;
-    controller.setActive(effectOn('grade'));
+    const moved = scrollX - this.before;
+    this.before = scrollX;
+    // Further than this it has been taken to another place.
+    const speed = Math.abs(moved) < 90 && delta > 0 ? moved / delta : 0;
+    this.speed += (speed - this.speed) * Math.min(1, delta / 90);
+    const moving = effectOn('motion') && Math.abs(this.speed) > 0.05;
+    controller.move = moving ? (this.speed * SHUTTER_MS) / SCREEN.width : 0;
+    controller.coloured = effectOn('grade');
+    controller.setActive(controller.coloured || moving);
     controller.look = lookAt(x);
   }
 }
