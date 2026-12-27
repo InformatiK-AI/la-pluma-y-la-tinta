@@ -263,6 +263,14 @@ const WOOD = '#4e4030';
 const WOOD_LIGHT = '#7b684b';
 const WOOD_DARK = '#2b231a';
 
+/** Heights of the boards, from the ground, and how far they reach. */
+export const boardsOf = ({ w, h, rows }) => ({
+  reach: w / 2 - 34,
+  heights: Array.from({ length: rows }, (_, row) =>
+    Math.round(62 + ((h - 92) / rows) * (row + 1) - 8 - h),
+  ),
+});
+
 /**
  * A tall bookcase standing on (0, h). `broken` is the row whose board has given
  * way; `top` is 'arch', 'peak' or 'ruin'. It uses 24 px more at each side.

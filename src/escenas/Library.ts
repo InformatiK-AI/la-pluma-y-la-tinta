@@ -14,19 +14,26 @@ import {
   PUDDLES,
 } from '../reglas/level';
 import { assetUrl } from './assets';
+import { COBWEB_SPAN, COBWEB_SPAN_WIDTH, COBWEBS, FOG, some } from './haze';
+import { Lights, type Source } from './Lights';
 import {
   AIR,
   BEAMS,
   DEPTHS,
   FAR,
   FRONT,
+  FURNITURE,
   LAMPS,
+  LEAKS,
   LITTER,
   NEAR,
   type Placed,
+  SHELF_CANDLES,
+  THREADS,
   WATCHERS,
   WATER_LINE,
   WEBS,
+  WINDOWS,
 } from './libraryMap';
 
 const PIECES = 'biblioteca';
@@ -38,33 +45,39 @@ const WATER = 0x66745c;
 const WATER_DEEP = 0x252b22;
 const WATER_LIGHT = 0xb9c2a4;
 const INK_LIGHT = 0xa9cdec;
-/** Behind the mouse that falls: lighter than it, so that it can be seen. */
-const GAP_WALL = 0x4c5143;
-const GAP_WATER = 0x7c8870;
+/** The gaps, from the surface of the water to the bottom. */
+const GAP_WALL = 0x454b3e;
+const DEEP = [0x8d997e, 0x7b876f, 0x66725d, 0x525d4c, 0x3e483b];
 /** Surface of the water in the gaps: a standing mouse keeps its head out. */
 const WATER_TOP = 634;
+const EDGE = 0xeee3c5;
 const HIT_FEEDBACK_MS = 160;
 const PUDDLE_FADE_MS = 260;
 const GATE_FALL_MS = 260;
 const FLAME_GROW_MS = 500;
-const MIST_SPAN = 2300;
-const MIST = [0, 1, 2, 3, 4];
-const MOTES = 38;
+const MOTES = 64;
 const PAGES = 3;
 const GLINTS = 30;
 
 const { DegToRad, Linear } = Phaser.Math;
 const GAPS = FLOORS.filter(({ top }) => top > GROUND);
 const BLOT_NAMES = Object.keys(BLOTS) as BlotName[];
-/** Fixed value from 0 to 1, so that the place is always the same. */
-const some = (n: number): number => {
-  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return v - Math.floor(v);
-};
 const wrap = (value: number, span: number): number =>
   ((value % span) + span) % span;
 
 type Image = Phaser.GameObjects.Image;
+interface Meta {
+  scales: Record<string, number>;
+  /** Tips of the candles, from the point where the drawing stands. */
+  flames: Record<string, [number, number][]>;
+  boards: Record<string, { reach: number; heights: number[] }>;
+}
+/** Bank of mist: how fast it moves by itself and with the camera. */
+interface Bank {
+  image: Phaser.GameObjects.TileSprite;
+  drift: number;
+  depth: number;
+}
 interface BlotView {
   body: Image;
   cracks: Image[];
@@ -74,10 +87,11 @@ interface BlotView {
 /** The sunken library: draws the state of the level and never changes it. */
 export class Library {
   private readonly scene: Phaser.Scene;
-  private readonly scales: Record<string, number>;
+  private readonly meta: Meta;
+  private readonly lights: Lights;
+  private readonly fog: Bank[] = [];
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
-  private readonly mist: Image[];
   private readonly motes: Image[];
   private readonly pages: Image[];
   /** With the space that each one takes in its layer. */
@@ -99,6 +113,7 @@ export class Library {
   private readonly health: Record<BlotName, number> = { thin: 0, big: 0 };
 
   static preload(scene: Phaser.Scene): void {
+    Lights.preload(scene);
     scene.load.atlas(
       PIECES,
       assetUrl(`arte/${PIECES}.webp`),
@@ -112,62 +127,100 @@ export class Library {
   /** Everything that goes behind the mouse. */
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    const data = scene.textures.get(PIECES).customData as {
-      meta: { scales: Record<string, number> };
-    };
-    this.scales = data.meta.scales;
+    const data = scene.textures.get(PIECES).customData as { meta: Meta };
+    this.meta = data.meta;
 
     const wall = scene.add.image(0, 0, WALL).setOrigin(0);
-    wall.setScale(SCREEN.height / wall.height).setScrollFactor(DEPTHS.wall, 1);
+    // The ground hides the rest of it.
+    wall
+      .setScale(SCREEN.height / wall.height)
+      .setScrollFactor(DEPTHS.wall, 1)
+      .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
-    this.beams = BEAMS.map(({ x, size }) =>
-      this.piece('beam', x, -30, size)
-        .setScrollFactor(DEPTHS.far, 1)
-        .setBlendMode(Phaser.BlendModes.ADD),
-    );
-    for (const placed of NEAR) {
+    this.addFog('fog-a', 190, 400, { alpha: 0.75, drift: 6, depth: 0.42 });
+    for (const [i, placed] of NEAR.entries()) {
       const air = AIR.find(({ until }) => placed.x < until);
       const tint = air?.near ?? 0xffffff;
       this.reflect(placed).setTint(tint);
       this.stand(placed, DEPTHS.near, WATER_LINE).setTint(tint);
+      this.age(placed, i);
     }
-    // Over the shelves, whose feet are under it.
-    this.backWater = scene.add.graphics().setScrollFactor(DEPTHS.near, 1);
-    this.watchers = WATCHERS.map(({ x, y }) =>
-      this.piece('watcher', x, y).setScrollFactor(DEPTHS.near, 1),
-    );
-    for (const placed of [...LAMPS, ...WEBS]) {
+    for (const placed of FURNITURE) {
+      this.stand(placed, DEPTHS.near, WATER_LINE + 2);
+    }
+    for (const placed of [...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
     }
-    this.mist = MIST.map((i) =>
-      this.piece('mist', 0, 548 + 14 * (i % 3), 1 + 0.25 * (i % 2))
-        .setScrollFactor(0)
-        .setAlpha(0.55),
-    );
-    this.pages = Array.from({ length: PAGES }, () =>
-      this.piece('page', 0, 0).setScrollFactor(0),
-    );
+    this.hangWebs();
+    const candles = this.shelfCandles();
+    // Over the shelves, whose feet are under it.
+    this.backWater = scene.add.graphics().setScrollFactor(DEPTHS.near, 1);
+    this.addFog('fog-b', 380, 250, { alpha: 0.95, drift: -11, depth: 0.8 });
 
     for (const placed of LITTER) this.stand(placed, 1, GROUND + 4);
     this.drawGround();
+    this.soil();
     this.cocoon = this.piece(
       'cocoon',
       (MONSTER_BOX.left + MONSTER_BOX.right) / 2,
       MONSTER_BOX.bottom + 2,
     );
-    this.flameLight = this.piece('glow', CHECKPOINT_X, GROUND - 120)
+    this.gate = this.piece('gate', GATE.right + 8, 0);
+    this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
+    this.blots = { thin: this.blot('thin'), big: this.blot('big') };
+
+    this.lights = new Lights(scene, [
+      ...WINDOWS.map((window) => ({
+        ...window,
+        ...{ depth: DEPTHS.wall, tone: 'cold' as const },
+      })),
+      ...LAMPS.map((placed) => this.burn(placed, DEPTHS.near, 0)),
+      ...FURNITURE.filter(({ name }) => name === 'desk').map((placed) =>
+        this.burn(placed, DEPTHS.near, WATER_LINE + 2),
+      ),
+      ...candles,
+      ...LITTER.filter(({ name }) => name in this.meta.flames).map((placed) =>
+        this.burn(placed, 1, GROUND + 4),
+      ),
+    ]);
+    // The edge of what can be stepped on is clear also where it is dark.
+    const edge = scene.add.graphics();
+    for (const { left, right, top } of [...FLOORS, ...BLOCKS]) {
+      // The bottom of a gap stays dim: a bright line would close it as a box.
+      if (top > GROUND) edge.fillStyle(EDGE, 0.1);
+      else edge.fillStyle(EDGE, 0.62);
+      edge.fillRect(left, top, right - left, 4);
+    }
+    // What shines by itself goes over the darkness.
+    this.beams = BEAMS.map(({ x, size }) =>
+      this.piece('beam', x, -30, size)
+        .setScrollFactor(DEPTHS.far, 1)
+        .setBlendMode(Phaser.BlendModes.ADD),
+    );
+    this.watchers = WATCHERS.map(({ name, x, y }) =>
+      this.piece(name, x, y).setScrollFactor(DEPTHS.near, 1),
+    );
+    this.blots.thin.cracks = this.crack('thin');
+    this.blots.big.cracks = this.crack('big');
+    for (const name of BLOT_NAMES) {
+      scene.children.bringToTop(this.blots[name].flash);
+    }
+    this.pages = Array.from({ length: PAGES }, () =>
+      this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
+    );
+    this.flameLight = scene.add
+      .image(CHECKPOINT_X, GROUND - 124, 'light-bone')
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
-    this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
-    this.flame = [1, 0.62].map((size) =>
-      this.piece('flame', CHECKPOINT_X, GROUND - 90, size).setVisible(false),
+    this.flame = [1.25, 0.8].map((size) =>
+      this.piece('flame', CHECKPOINT_X, GROUND - 88, size).setVisible(false),
     );
-    this.blots = { thin: this.blot('thin'), big: this.blot('big') };
-    this.gate = this.piece('gate', (GATE.left + GATE.right) / 2 + 6, 0);
     this.motes = Array.from({ length: MOTES }, (_, i) =>
-      this.piece('splash', 0, 0, 0.12 + 0.2 * some(i))
+      scene.add
+        .image(0, 0, 'mote')
+        .setScale(0.22 + 0.42 * some(i) ** 2)
         .setScrollFactor(0)
-        .setAlpha(0.2 + 0.5 * some(i + 50)),
+        .setBlendMode(Phaser.BlendModes.ADD),
     );
   }
 
@@ -202,13 +255,21 @@ export class Library {
       lifespan: { min: 260, max: 620 },
       emitting: false,
     });
+    // The broken stones go in front of the water, so its sides are not straight.
+    for (const { left, right } of GAPS) {
+      // Two sides that do not mirror each other, as dark as the ground.
+      this.piece('lip-a', left, GROUND).setTint(0x8a8272);
+      this.piece('lip-b', right, GROUND).setFlipX(true).setTint(0x8a8272);
+    }
+    this.addFog('fog-a', 512, 130, { alpha: 0.2, drift: 19, depth: 1.12 });
+    // Out of focus, in the corner where the level begins.
+    scene.add
+      .image(-6, -14, COBWEBS[0])
+      .setOrigin(0)
+      .setScale(1.7)
+      .setAlpha(0.42)
+      .setScrollFactor(DEPTHS.front, 1);
     for (const placed of FRONT) this.stand(placed, DEPTHS.front, 0);
-    this.piece(
-      'shade',
-      SCREEN.width / 2,
-      SCREEN.height / 2,
-      1.02,
-    ).setScrollFactor(0);
   }
 
   /** Dark brush stroke under a text of the screen. */
@@ -237,12 +298,14 @@ export class Library {
     this.drawWater(level, time);
     this.drawFlame(level.checkpointMs, time);
     this.drawGate(level.arenaClosed, delta);
+    this.drawLeaks(time);
+    this.lightUp(level, time);
   }
 
   private piece(name: string, x: number, y: number, size = 1): Image {
     return this.scene.add
       .image(x, y, PIECES, name)
-      .setScale(size / this.scales[name]);
+      .setScale(size / this.meta.scales[name]);
   }
 
   private stand(placed: Placed, depth: number, ground: number): Image {
@@ -251,15 +314,159 @@ export class Library {
       .setScrollFactor(depth, 1)
       .setRotation(DegToRad(turn))
       .setFlipX(flip);
+    return this.own(image);
+  }
+
+  /** From now on it is only drawn when it is on the screen. */
+  private own(image: Image): Image {
     const { left, right } = image.getBounds();
     this.standing.push({ image, left, right });
     return image;
   }
 
+  /** Without WebGL each bank costs too much: only the main one is left. */
+  private addFog(
+    key: string,
+    top: number,
+    height: number,
+    { alpha, drift, depth }: { alpha: number; drift: number; depth: number },
+  ): void {
+    if (this.scene.renderer.type !== Phaser.WEBGL && depth !== 0.8) return;
+    const image = this.scene.add
+      .tileSprite(0, top, SCREEN.width, height, key)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setAlpha(alpha)
+      .setTileScale(2.6, height / FOG.height);
+    this.fog.push({ image, drift, depth });
+  }
+
+  /** A point of a drawing that is turned, in its layer. */
+  private pointOf(placed: Placed, x: number, y: number, ground = WATER_LINE) {
+    const turn = DegToRad(placed.turn ?? 0);
+    const point = new Phaser.Math.Vector2(x, y).rotate(turn);
+    return point.add(new Phaser.Math.Vector2(placed.x, placed.y ?? ground));
+  }
+
+  /** Light of the candles of a drawing. */
+  private burn(placed: Placed, depth: number, ground: number): Source {
+    const { name, x, y = ground, flip = false } = placed;
+    const tips = this.meta.flames[name].map(
+      ([dx, dy]) => [flip ? -dx : dx, dy] as const,
+    );
+    const middle = tips.reduce((sum, [dx]) => sum + dx, 0) / tips.length;
+    const height = tips.reduce((sum, [, dy]) => sum + dy, 0) / tips.length;
+    const many = tips.length;
+    return {
+      ...{ x: x + middle, y: y + height, depth, tone: 'warm' as const },
+      radius: many > 4 ? 410 : many > 1 ? 330 : 270,
+      power: many > 4 ? 0.72 : 0.64,
+      halo: many > 4 ? 0.3 : 0.26,
+      size: many > 4 ? 0.52 : 0.46,
+      flames: tips.map(([dx, dy]) => [dx - middle, dy - height] as const),
+    };
+  }
+
+  private shelfCandles(): Source[] {
+    return SHELF_CANDLES.map(([index, board, share]) => {
+      const shelf = NEAR[index];
+      const { reach, heights } = this.meta.boards[shelf.name];
+      const { x, y } = this.pointOf(shelf, reach * share, heights[board]);
+      const placed = { name: 'stub', x, y: y + 2 };
+      this.stand(placed, DEPTHS.near, 0);
+      return { ...this.burn(placed, DEPTHS.near, 0), radius: 200, halo: 0.22 };
+    });
+  }
+
+  /** Dust, damp, mould and webs of a bookcase. */
+  private age(placed: Placed, seed: number): void {
+    const boards = this.meta.boards[placed.name];
+    if (!boards) return;
+    const { reach, heights } = boards;
+    const { scene } = this;
+    const top = heights[0] - (heights[1] - heights[0]);
+    const put = (key: string, x: number, y: number) => {
+      const point = this.pointOf(placed, x, y);
+      return scene.add
+        .image(point.x, point.y, key)
+        .setRotation(DegToRad(placed.turn ?? 0))
+        .setScrollFactor(DEPTHS.near, 1);
+    };
+    for (let i = 0; i < 3; i++) {
+      const n = seed * 7 + i;
+      const x = reach * (1.7 * some(n) - 0.85);
+      const y = top * (0.15 + 0.8 * some(n + 40));
+      const size = 0.9 + 1.1 * some(n + 80);
+      this.own(
+        put(i === 1 ? 'mould' : 'stain', x, y)
+          .setScale(size, size * (1 + some(n + 120)))
+          .setAlpha(0.8),
+      );
+    }
+    const cornice = put('dust', 0, top - 9).setOrigin(0.5, 0.8);
+    this.own(cornice.setDisplaySize(reach * 2 + 60, 30));
+    for (const side of [-1, 1]) {
+      const n = seed * 3 + side;
+      if (some(n + 7) < 0.2) continue;
+      // Inside of the case on one side, and out of it on the other.
+      const out = some(n + 19) < 0.45;
+      const x = side * (out ? reach + 36 : reach + 17);
+      const web = put(COBWEBS[(seed + side + 3) % 3], x, top + (out ? 6 : 16));
+      const flip = out ? side < 0 : side > 0;
+      const size = 0.62 + 0.5 * some(n + 31);
+      this.own(web.setOrigin(0).setScale(flip ? -size : size, size));
+    }
+  }
+
+  /** Long threads that sag between two high places. */
+  private hangWebs(): void {
+    for (const { from, to } of THREADS) {
+      const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+      const long = Math.hypot(dx, dy) / COBWEB_SPAN_WIDTH;
+      this.own(
+        this.scene.add
+          .image(from[0], from[1], COBWEB_SPAN)
+          .setOrigin(0, 0.03)
+          .setScale(long, 0.55 + 0.35 * long)
+          .setRotation(Math.atan2(dy, dx))
+          .setScrollFactor(DEPTHS.near, 1),
+      );
+    }
+  }
+
+  /** Damp and mould on the front of the ground and of the blocks. */
+  private soil(): void {
+    const { scene } = this;
+    for (let i = 0; i < 46; i++) {
+      const x = i * 224 + 150 * some(i);
+      const wide = 1 + 1.2 * some(i + 70);
+      if (GAPS.some(({ left, right }) => x > left - 90 && x < right + 90)) {
+        continue;
+      }
+      this.own(
+        scene.add
+          .image(x, GROUND + 58 + 40 * some(i + 9), i % 3 ? 'stain' : 'mould')
+          .setScale(wide, 0.62)
+          .setAlpha(i % 3 ? 0.85 : 0.5),
+      );
+    }
+    for (const [i, { left, right, top, bottom }] of BLOCKS.entries()) {
+      const web = scene.add
+        .image(i % 2 ? right - 3 : left + 3, top + 16, COBWEBS[i % 3])
+        .setOrigin(0)
+        .setAlpha(0.75);
+      const size = Math.min(0.42, (bottom - top - 20) / 210);
+      this.own(web.setScale(i % 2 ? -size : size, size));
+    }
+  }
+
   /** The same drawing upside down in the water, up to where the ground is. */
   private reflect(placed: Placed): Image {
     const image = this.stand(placed, DEPTHS.near, WATER_LINE);
+    const { width, height } = image;
+    const depth = 120 * this.meta.scales[placed.name];
     return image
+      .setCrop(0, height - depth, width, depth)
       .setRotation(-image.rotation)
       .setScale(image.scaleX, -image.scaleY)
       .setAlpha(0.75);
@@ -270,11 +477,15 @@ export class Library {
     const back = scene.add.graphics();
     for (const { left, right } of GAPS) {
       const width = right - left;
+      const step = (SCREEN.height - WATER_TOP) / DEEP.length;
       back
         .fillStyle(GAP_WALL)
-        .fillRect(left, GROUND, width, WATER_TOP - GROUND)
-        .fillStyle(GAP_WATER)
-        .fillRect(left, WATER_TOP, width, SCREEN.height - WATER_TOP);
+        .fillRect(left, GROUND, width, WATER_TOP - GROUND);
+      for (const [i, colour] of DEEP.entries()) {
+        back
+          .fillStyle(colour)
+          .fillRect(left, WATER_TOP + i * step, width, step);
+      }
     }
     for (const { left, right } of GAPS) {
       // The same stones in the dark, without their lit edge.
@@ -285,14 +496,11 @@ export class Library {
         .setAlpha(0.3);
     }
     for (const { left, right, top } of FLOORS) {
-      scene.add
+      const floor = scene.add
         .tileSprite(left, top, right - left, SCREEN.height - top, FLOOR)
         .setOrigin(0)
         .setTilePosition(left, 0);
-    }
-    for (const { left, right } of GAPS) {
-      this.piece('lip', left, GROUND);
-      this.piece('lip', right, GROUND).setFlipX(true);
+      if (top > GROUND) floor.setTint(0x55584c);
     }
     for (const [i, { left, right, top, bottom }] of BLOCKS.entries()) {
       const tomes = bottom - top > 100 ? 'tomes-high' : 'tomes-low';
@@ -306,9 +514,17 @@ export class Library {
     const at = (frame: string) => this.piece(frame, left, top);
     return {
       body: at(`blot-${name}`),
-      cracks: BLOTS[name].cracksAt.map((_, i) => at(`blot-${name}-${i + 1}`)),
+      cracks: [],
       flash: at(`blot-${name}`).setBlendMode(Phaser.BlendModes.ADD),
     };
+  }
+
+  /** The light of the cracks: over the darkness, unlike the blot. */
+  private crack(name: BlotName): Image[] {
+    const { left, top } = BLOTS[name].box;
+    return BLOTS[name].cracksAt.map((_, i) =>
+      this.piece(`blot-${name}-${i + 1}`, left, top),
+    );
   }
 
   private drawBlot(name: BlotName, level: Level, time: number): void {
@@ -368,9 +584,10 @@ export class Library {
       const cycle = wrap(time / 1000 + i * 2.7, 5.5 + i * 0.6);
       const open = Phaser.Math.Clamp(Math.abs(cycle - 1.1) / 0.09 - 1, 0, 1);
       const awake = Phaser.Math.Clamp((cycle - 0.2) * 3, 0, 1);
-      eyes.setScale(1, Math.max(0.05, open)).setAlpha(awake);
+      const { size } = WATCHERS[i];
+      eyes.setScale(size, size * Math.max(0.05, open)).setAlpha(awake);
     }
-    const scale = 1 / this.scales.cocoon;
+    const scale = 1 / this.meta.scales.cocoon;
     this.cocoon.setScale(scale * (1 + 0.012 * Math.sin(time / 640)), scale);
   }
 
@@ -378,20 +595,28 @@ export class Library {
   private drawAir(time: number): void {
     const { scrollX } = this.scene.cameras.main;
     for (const [i, beam] of this.beams.entries()) {
-      beam.setAlpha(0.62 + 0.2 * Math.sin(time / 2300 + i * 1.9));
+      beam.setAlpha(0.6 + 0.2 * Math.sin(time / 2300 + i * 1.9));
     }
-    for (const [i, bank] of this.mist.entries()) {
-      const drift = (i % 2 ? 9 : -7) * (time / 1000);
-      const x = i * (MIST_SPAN / MIST.length) + drift - scrollX * 0.8;
-      bank.setX(wrap(x, MIST_SPAN) - 510);
+    for (const { image, drift, depth } of this.fog) {
+      const x = scrollX * depth + (time / 1000) * drift;
+      image.setTilePosition(x / image.tileScaleX, 0);
     }
     const [width, height] = [SCREEN.width + 40, 620];
     for (const [i, mote] of this.motes.entries()) {
-      const depth = 0.5 + 0.7 * some(i);
+      const depth = 0.5 + 0.6 * some(i);
       const sway = 22 * Math.sin(time / 1900 + i * 2.3);
-      const x = some(i + 9) * width + sway - scrollX * depth;
-      const y = some(i + 23) * height - (time / 1000) * (3 + 7 * some(i + 4));
-      mote.setPosition(wrap(x, width) - 20, wrap(y, height));
+      const rise = (time / 1000) * (3 + 8 * some(i + 4));
+      const x = wrap(some(i + 9) * width + sway - scrollX * depth, width) - 20;
+      const y = wrap(some(i + 23) * height - rise, height);
+      // Dust is only seen where there is light.
+      const beam = this.beams.some(
+        ({ x: from, scaleX }, k) =>
+          Math.abs(from - scrollX * DEPTHS.far - y * 0.3 - x) <
+            (24 + y * 0.12) * BEAMS[k].size && scaleX > 0,
+      );
+      const lit = Math.max(beam ? 0.75 : 0, this.lights.at(x, y));
+      const shine = 0.65 + 0.35 * Math.sin(time / 420 + i * 1.9);
+      mote.setPosition(x, y).setAlpha(0.02 + 0.95 * lit * shine);
     }
     for (const [i, page] of this.pages.entries()) {
       const fall = time / 1000 / (21 + 6 * i) + i / PAGES;
@@ -488,10 +713,14 @@ export class Library {
       }
       const corner = (x: number) => new Phaser.Math.Vector2(x, SCREEN.height);
       water
-        .fillStyle(WATER, 0.36)
-        .fillPoints([...top, corner(right), corner(left)], true)
-        .fillStyle(WATER_DEEP, 0.3)
-        .fillRect(left, 692, right - left, SCREEN.height - 692);
+        .fillStyle(WATER, 0.24)
+        .fillPoints([...top, corner(right), corner(left)], true);
+      // Thicker towards the bottom, like dirty water.
+      for (const [i, y] of [650, 668, 684, 696].entries()) {
+        water
+          .fillStyle(WATER_DEEP, 0.1 + 0.05 * i)
+          .fillRect(left, y, right - left, SCREEN.height - y);
+      }
       // Broken and thin, unlike the edge of the ground.
       for (let i = 0; i < 16; i++) {
         const shine = 0.5 + 0.5 * Math.sin(i * 1.3 + time / 600);
@@ -521,7 +750,7 @@ export class Library {
     // It moves, so the change is not only a colour.
     const lick = Math.sin(time / 110) + 0.5 * Math.sin(time / 47);
     for (const [i, flame] of this.flame.entries()) {
-      const share = i === 0 ? 1 : 0.62;
+      const share = i === 0 ? 1.25 : 0.8;
       flame
         .setVisible(lit)
         .setScale(
@@ -530,10 +759,57 @@ export class Library {
         )
         .setRotation(0.05 * Math.sin(time / 170 + i));
     }
+    const reach = size * (300 + 14 * lick);
     this.flameLight
       .setVisible(lit)
-      .setScale((size * (3.6 + 0.12 * lick)) / this.scales.glow)
-      .setAlpha(0.55 * grown);
+      .setDisplaySize(reach, reach)
+      .setAlpha(0.32 * grown);
+    if (!lit) return;
+    this.lights.extra.push({
+      ...{ x: CHECKPOINT_X, y: GROUND - 120, depth: 1, tone: 'bone' },
+      ...{ radius: 470 * grown, power: 0.62 },
+    });
+  }
+
+  /** Drops from the roof, and the rings that they leave. */
+  private drawLeaks(time: number): void {
+    const { water } = this;
+    if (!water) return;
+    const { scrollX } = this.scene.cameras.main;
+    for (const [i, x] of LEAKS.entries()) {
+      if (x < scrollX - 40 || x > scrollX + SCREEN.width + 40) continue;
+      const gap = GAPS.some(({ left, right }) => x > left && x < right);
+      const end = gap ? WATER_TOP : GROUND + 3;
+      const age = wrap(time + i * 830, 2300 + 310 * i) / 1000;
+      const y = 40 + 900 * age * age;
+      if (y < end) {
+        water.fillStyle(WATER_LIGHT, 0.75).fillEllipse(x, y, 3, 11, 10);
+        continue;
+      }
+      const wide = (age - Math.sqrt((end - 40) / 900)) * 150;
+      if (wide > 60) continue;
+      water
+        .lineStyle(2, WATER_LIGHT, 0.8 * (1 - wide / 60))
+        .strokeEllipse(x, end, wide, wide * 0.18, 20);
+    }
+  }
+
+  /** The mouse is dark: some light goes with it, and with the living ink. */
+  private lightUp({ mouse, puddles }: Level, time: number): void {
+    const { extra } = this.lights;
+    extra.push({
+      ...{ x: mouse.x, y: mouse.y - 56, depth: 1, tone: 'bone' },
+      ...{ radius: 190, power: 0.5 },
+    });
+    for (const [i, { left, right }] of PUDDLES.entries()) {
+      if (puddles[i] !== null) continue;
+      const pulse = 0.5 + 0.08 * Math.sin(time / 480 + i);
+      extra.push({
+        ...{ x: (left + right) / 2, y: GROUND - 8, depth: 1, tone: 'blue' },
+        ...{ radius: 200, power: pulse },
+      });
+    }
+    this.lights.draw(time);
   }
 
   private drawGate(closed: boolean, delta: number): void {

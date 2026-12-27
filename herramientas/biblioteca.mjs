@@ -43,7 +43,7 @@ function weather({ data, width, height }, grade, seed) {
     const s = y / height;
     const mist =
       grade + (1 - grade) * 0.62 * Math.max(0, (s - 0.45) / 0.55) ** 1.6;
-    const dark = 0.62 * Math.max(0, 1 - s / 0.62) ** 1.3 * (1 - grade * 0.5);
+    const dark = 0.18 * Math.max(0, 1 - s / 0.62) ** 1.3 * (1 - grade * 0.5);
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if (data[i + 3] === 0) continue;
@@ -83,6 +83,8 @@ async function pack() {
   }
   const frames = {};
   const scales = {};
+  const flames = {};
+  const boards = {};
   for (const { name, piece, x, y, width, height } of drawn) {
     const size = { w: width, h: height };
     frames[name] = {
@@ -97,6 +99,11 @@ async function pack() {
       },
     };
     scales[name] = piece.scale;
+    if (piece.boards && name.startsWith('near')) boards[name] = piece.boards;
+    if (piece.flames) {
+      const [px, py] = piece.pivot;
+      flames[name] = piece.flames.map(([fx, fy]) => [fx - px, fy - py]);
+    }
   }
   const image = await sharp({
     create: {
@@ -114,7 +121,7 @@ async function pack() {
     .toBuffer();
   const meta = {
     ...{ image: 'biblioteca.webp', format: 'RGBA8888', scale: '1' },
-    ...{ size: { w: WIDTH, h: bottom }, scales },
+    ...{ size: { w: WIDTH, h: bottom }, scales, flames, boards },
   };
   return { image, json: JSON.stringify({ frames, meta }) };
 }

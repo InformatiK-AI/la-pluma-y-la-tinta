@@ -45,7 +45,7 @@ export const NEAR: readonly Placed[] = [
   { name: 'near-a', x: 610, turn: 5 },
   { name: 'ladder', x: 800, turn: 13 },
   { name: 'near-f', x: 1040, turn: -5 },
-  { name: 'globe', x: 1215, turn: -7 },
+  { name: 'globe', x: 1172, turn: -7 },
   { name: 'near-d', x: 1500, turn: 3 },
   { name: 'near-e', x: 1910, turn: -8, flip: true },
   // First puddle.
@@ -76,10 +76,55 @@ export const AIR = [
   { until: 9000, near: 0xcfdfdf },
 ] as const;
 
+/** Light in the layer of the shelves. The candles burn, so each one lights. */
 export const LAMPS: readonly Placed[] = [
-  { name: 'chandelier', x: 905, y: -30 },
-  { name: 'chandelier', x: 2670, y: 8, flip: true },
-  { name: 'chandelier', x: 3590, y: -60 },
+  { name: 'chandelier', x: 705, y: -40 },
+  { name: 'lantern', x: 1690, y: -40 },
+  { name: 'chandelier', x: 2680, y: 0 },
+  { name: 'lantern', x: 3140, y: -80, flip: true },
+  { name: 'chandelier', x: 3600, y: -50, flip: true },
+  { name: 'lantern', x: 4262, y: -30 },
+  { name: 'chandelier', x: 4760, y: -70 },
+  { name: 'lantern', x: 6440, y: -60 },
+];
+
+/** Webs between two points in the layer of the shelves. */
+export const THREADS: readonly {
+  from: readonly [number, number];
+  to: readonly [number, number];
+}[] = [
+  { from: [330, 112], to: [500, 40] },
+  { from: [705, 96], to: [955, 20] },
+  { from: [1170, 60], to: [1345, 206] },
+  { from: [1690, 110], to: [1800, 40] },
+  { from: [2120, 40], to: [2375, 10] },
+  { from: [2680, 130], to: [2560, 20] },
+  { from: [3075, 60], to: [3340, 30] },
+  { from: [3600, 90], to: [3820, 168] },
+  { from: [4200, 60], to: [4350, 30] },
+  { from: [4985, 60], to: [5140, 190] },
+];
+
+/** Candles on the boards: shelf of NEAR, board from the top and -1 to 1. */
+export const SHELF_CANDLES: readonly (readonly [number, number, number])[] = [
+  [0, 1, -0.55],
+  [1, 3, -0.2],
+  [3, 2, 0.3],
+  [5, 1, -0.6],
+  [8, 2, 0.1],
+  [9, 3, 0.62],
+  [11, 0, -0.5],
+  [14, 1, 0.55],
+  [18, 3, 0.3],
+];
+
+export const FURNITURE: readonly Placed[] = [
+  { name: 'portrait', x: 395, y: 190, turn: -7 },
+  { name: 'desk', x: 1285, turn: 0 },
+  { name: 'portrait', x: 1722, y: 210, turn: 9, flip: true },
+  { name: 'desk', x: 2650, turn: 0, flip: true },
+  { name: 'portrait', x: 3130, y: 200, turn: -12 },
+  { name: 'portrait', x: 4255, y: 180, turn: 6 },
 ];
 
 /** Ink on the ceiling: more and more of it on the way to the final room. */
@@ -93,30 +138,54 @@ export const WEBS: readonly Placed[] = [
   { name: 'web-b', x: 6560, y: -10 },
 ];
 
-/** Something watches from the shelves, always above the way. */
+/** Something watches from the dark, and never the same thing. */
 export const WATCHERS = [
-  { x: 2985, y: 335 },
-  { x: 3395, y: 215 },
-  { x: 4060, y: 290 },
-  { x: 4118, y: 395 },
-  { x: 4452, y: 265 },
-  { x: 4862, y: 352 },
-  { x: 4668, y: 240 },
+  { name: 'watcher-round', x: 1405, y: 316, size: 0.8 },
+  { name: 'watcher', x: 2985, y: 335, size: 0.7 },
+  { name: 'watcher-many', x: 3305, y: 330, size: 0.9 },
+  { name: 'watcher-one', x: 4040, y: 250, size: 1.35 },
+  { name: 'watcher', x: 4118, y: 395, size: 1.15 },
+  { name: 'watcher-tall', x: 4452, y: 255, size: 1 },
+  { name: 'watcher-round', x: 4390, y: 420, size: 0.65 },
+  { name: 'watcher-many', x: 4862, y: 330, size: 1.2 },
 ] as const;
 
 /** Beside the way of the mouse, sunk behind the edge of the ground. */
 export const LITTER: readonly Placed[] = [
   { name: 'heap-a', x: 480 },
+  { name: 'sheets', x: 620 },
+  { name: 'candelabra', x: 330 },
+  { name: 'candles', x: 1180 },
   { name: 'heap-b', x: 1290, flip: true },
-  { name: 'heap-a', x: 1740, flip: true },
-  { name: 'heap-b', x: 2590 },
+  { name: 'heap-a', x: 1700, flip: true },
+  { name: 'candles', x: 1812, flip: true },
+  { name: 'candelabra', x: 2560 },
+  { name: 'heap-b', x: 2640 },
+  { name: 'sheets', x: 2960 },
   { name: 'heap-a', x: 3120 },
+  { name: 'candles', x: 3985, flip: true },
+  { name: 'sheets', x: 4360 },
   { name: 'heap-b', x: 4430, flip: true },
-  { name: 'heap-a', x: 5760 },
-  { name: 'heap-b', x: 6960 },
+  { name: 'sheets', x: 5690, flip: true },
+  { name: 'heap-a', x: 5790 },
+  { name: 'candles', x: 6240 },
+  { name: 'candles', x: 6985 },
+  { name: 'heap-b', x: 6900 },
+  { name: 'candelabra', x: 7290 },
   { name: 'heap-a', x: 7600, flip: true },
-  { name: 'post', x: 8935 },
+  { name: 'candles', x: 7800 },
+  { name: 'sheets', x: 8020 },
+  { name: 'sheets', x: 8700 },
+  { name: 'post', x: 8885 },
+  { name: 'candles', x: 9120 },
+  { name: 'sheets', x: 9330, flip: true },
+  { name: 'candles', x: 10190, flip: true },
 ];
+
+/** Water that falls from the roof, in the ground of the mouse. */
+export const LEAKS = [
+  560, 1496, 2330, 2770, 4520, 5880, 6560, 7420, 8180, 9420,
+] as const;
 
 export const FRONT: readonly Placed[] = [
   { name: 'front-books-a', x: front(1130), y: 742 },
@@ -137,8 +206,17 @@ export const FRONT: readonly Placed[] = [
 /** Light that falls from the high windows, in the layer of the far shelves. */
 export const BEAMS = [
   { x: 420, size: 1 },
-  { x: 1090, size: 1.25 },
+  { x: 1090, size: 1.2 },
   { x: 1980, size: 0.95 },
   { x: 2750, size: 1.2 },
   { x: 3560, size: 1.5 },
+] as const;
+
+/** Windows of the wall, which light the mist in front of them. */
+export const WINDOWS = [
+  { x: 250, y: 290, radius: 330, power: 0.5 },
+  { x: 560, y: 290, radius: 300, power: 0.36 },
+  { x: 905, y: 290, radius: 330, power: 0.5 },
+  { x: 1210, y: 290, radius: 300, power: 0.36 },
+  { x: 1800, y: 300, radius: 560, power: 0.95 },
 ] as const;
