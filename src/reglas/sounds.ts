@@ -48,10 +48,10 @@ function sfx(volume: number, name: string, variants = 1): Sound {
 export const SOUNDS = {
   music_explore: music(0.65, 'musica-explorar', 44.461179),
   music_boss: music(0.75, 'musica-pelea', 44.944444),
-  ui_move: sfx(0.63, 'menu-mover', 2),
+  ui_move: sfx(0.75, 'menu-mover', 2),
   ui_confirm: sfx(0.5, 'menu-elegir'),
   ui_back: sfx(0.31, 'menu-volver'),
-  mouse_step: sfx(0.49, 'raton-paso', 5),
+  mouse_step: sfx(0.75, 'raton-paso', 5),
   mouse_jump: sfx(0.62, 'raton-salto', 3),
   mouse_land: sfx(0.68, 'raton-caida', 3),
   mouse_swing: sfx(1, 'raton-golpe', 3),
@@ -66,8 +66,8 @@ export const SOUNDS = {
   checkpoint: sfx(0.52, 'tintero'),
   arena_close: sfx(1, 'sala-cierra'),
   boss_appear: sfx(1, 'monstruo-aparece'),
-  boss_warn_1: sfx(0.98, 'aviso-manotazo'),
-  boss_warn_2: sfx(0.99, 'aviso-gota'),
+  boss_warn_1: sfx(1, 'aviso-manotazo'),
+  boss_warn_2: sfx(1, 'aviso-gota'),
   boss_warn_3: sfx(1, 'aviso-ola'),
   boss_slam: sfx(1, 'manotazo', 2),
   boss_drop_launch: sfx(1, 'gota-sale'),
@@ -84,6 +84,29 @@ export const SOUNDS = {
 export type SoundId = keyof typeof SOUNDS;
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
+
+/**
+ * While one of these sounds plays, the music drops to `level` times its gain, so
+ * that the warning is heard on any speaker. It falls in `attackMs` and comes
+ * back in `releaseMs` after the sound ends.
+ */
+export const MUSIC_DUCK = {
+  sounds: [
+    'boss_appear',
+    'boss_warn_1',
+    'boss_warn_2',
+    'boss_warn_3',
+    'boss_phase_2',
+  ],
+  level: 0.45,
+  attackMs: 60,
+  releaseMs: 350,
+} as const satisfies {
+  sounds: readonly SoundId[];
+  level: number;
+  attackMs: number;
+  releaseMs: number;
+};
 
 /** Where a file of the manifest is, inside public/. */
 export function soundPath(name: string): string {

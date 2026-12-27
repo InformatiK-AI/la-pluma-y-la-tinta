@@ -4,6 +4,7 @@
 //        node herramientas/sonidos.mjs other.html   writes it somewhere else
 // First run herramientas/sonidos/crear.mjs, which leaves in its cache the other
 // options for the music that the page offers.
+import { execFileSync } from 'node:child_process';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { build } from 'vite';
@@ -18,6 +19,24 @@ const add = async (key, path) => {
 };
 for (const file of await readdir('public/audio')) {
   await add(file.replace('.ogg', ''), join('public/audio', file));
+}
+// The files of the rated version that are different today, to compare. They come
+// from the history of the repository; without it the page has no "Antes".
+const RATED = 'a882a2d';
+for (const file of await readdir('public/audio')) {
+  let data;
+  try {
+    data = execFileSync('git', ['show', `${RATED}:public/audio/${file}`], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 1 << 24,
+    });
+  } catch {
+    continue;
+  }
+  if (!data.equals(await readFile(join('public/audio', file)))) {
+    const key = `antes-${file.replace('.ogg', '')}`;
+    audio[key] = `data:audio/ogg;base64,${data.toString('base64')}`;
+  }
 }
 for (const name of ['pelea-b', 'explorar-b']) {
   await add(name, join(CACHE, 'pagina', `${name}.ogg`));

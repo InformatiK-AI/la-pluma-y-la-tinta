@@ -7,6 +7,7 @@ import {
   FILE_PEAK,
   gain,
   HEADROOM,
+  MUSIC_DUCK,
   pickFile,
   SOUND_IDS,
   SOUNDS,
@@ -77,7 +78,7 @@ test('every file has a row in the license list, all of them CC0', () => {
 
 test('the audio stays inside its weight budget', () => {
   const total = [...audioFiles.values()].reduce((n, f) => n + f.length, 0);
-  expect(total).toBeLessThanOrEqual(1_800_000);
+  expect(total).toBeLessThanOrEqual(1_600_000);
 });
 
 test('each warning fits the shortest warning of its attack', () => {
@@ -90,6 +91,14 @@ test('each warning fits the shortest warning of its attack', () => {
     return real;
   });
   expect(new Set(lengths).size).toBe(3);
+});
+
+test('the music drops under every warning of the monster', () => {
+  for (const id of ['boss_warn_1', 'boss_warn_2', 'boss_warn_3'] as const) {
+    expect(MUSIC_DUCK.sounds).toContain(id);
+  }
+  expect(MUSIC_DUCK.level).toBeGreaterThan(0);
+  expect(MUSIC_DUCK.level).toBeLessThanOrEqual(0.5);
 });
 
 test('only the two music tracks loop, inside their files', () => {

@@ -2,6 +2,7 @@
 import {
   DEFAULT_VOLUMES,
   gain,
+  MUSIC_DUCK,
   MUSIC_FADE_MS,
   pickFile,
   SOUNDS,
@@ -137,6 +138,26 @@ const EXTRAS = {
 /** Sounds that are judged better several times in a row: how many and how far apart. */
 const RUNS = { mouse_step: [8, 0.25], ui_move: [4, 0.22] };
 
+/**
+ * What changed since the version that was rated, with the volume it had then.
+ * The page offers both, to compare.
+ */
+const CHANGED = {
+  ui_move: 0.63,
+  mouse_step: 0.49,
+  mouse_land: 0.68,
+  mouse_swing: 1,
+  blot_hit: 1,
+  boss_appear: 1,
+  boss_warn_1: 0.98,
+  boss_warn_2: 0.99,
+  boss_warn_3: 1,
+  boss_slam: 1,
+  boss_drop_launch: 1,
+  boss_phase_2: 1,
+  boss_defeat: 1,
+};
+
 const context = new AudioContext();
 const buffers = {};
 const last = {};
@@ -155,7 +176,7 @@ async function load() {
  * Puts a sound into a context. Returns its source and volume node, and a
  * second node for fades, so that moving a slider does not undo a fade.
  */
-function start(target, key, at) {
+function start(target, key, at, before = false) {
   const extra = EXTRAS[key];
   const id = extra?.like ?? key;
   const sound = SOUNDS[id];
@@ -164,8 +185,10 @@ function start(target, key, at) {
     file = pickFile(id, last[id] ?? null, Math.random);
     last[id] = file;
   }
+  // The rated version of a file, when the page carries one.
+  const old = before && buffers[`antes-${file}`];
   const source = target.createBufferSource();
-  source.buffer = buffers[file];
+  source.buffer = old || buffers[file];
   let offset = 0;
   if (extra ? extra.loops : sound.loop) {
     source.loop = true;
@@ -178,11 +201,14 @@ function start(target, key, at) {
     }
   }
   const node = target.createGain();
-  node.gain.value = gain(id, volumes[sound.channel]);
+  // How much the volume of the rated version differs from that of today.
+  const trim = before ? CHANGED[id] / sound.volume : 1;
+  node.gain.value = gain(id, volumes[sound.channel]) * trim;
   const fade = target.createGain();
-  source.connect(node).connect(fade).connect(target.destination);
+  const duck = target.createGain();
+  source.connect(node).connect(fade).connect(duck).connect(target.destination);
   source.start(at, offset);
-  return { id, file, source, node, fade };
+  return { id, file, source, node, fade, duck, trim };
 }
 
 function scheduleMix(target, mix, at) {
@@ -200,7 +226,15 @@ function scheduleMix(target, mix, at) {
         at + time + MUSIC_FADE_MS / 1000,
       );
     } else {
-      nodes.push(start(target, id, at + time));
+      const effect = start(target, id, at + time);
+      nodes.push(effect);
+      if (MUSIC_DUCK.sounds.includes(id)) {
+        const { level, attackMs, releaseMs } = MUSIC_DUCK;
+        // A time constant of a third of the time reaches 95 % in that time.
+        music.duck.gain.setTargetAtTime(level, at + time, attackMs / 3000);
+        const end = at + time + effect.source.buffer.duration;
+        music.duck.gain.setTargetAtTime(1, end, releaseMs / 3000);
+      }
     }
   }
   return nodes;
@@ -216,7 +250,7 @@ function stopAll() {
   current = null;
 }
 
-function play(id, button) {
+function play(id, button, before = false) {
   const again = current === button;
   const looping = playing[0]?.source.loop || MIXES[id];
   stopAll();
@@ -229,7 +263,7 @@ function play(id, button) {
   playing = mix
     ? scheduleMix(context, mix, now)
     : Array.from({ length: times }, (_, i) =>
-        start(context, id, now + i * gap),
+        start(context, id, now + i * gap, before),
       );
   current = button;
   button.classList.add('on');
@@ -242,7 +276,7 @@ const answer = document.querySelector('#answer');
 const ratings = new Map();
 
 function writeAnswer() {
-  const lines = ['Calificación de los sonidos, segunda versión (1 a 5)'];
+  const lines = ['Calificación de los sonidos, tercera versión (1 a 5)'];
   for (const [, items] of GROUPS) {
     for (const [id, name] of items) {
       const { score, note } = ratings.get(id);
@@ -265,17 +299,26 @@ for (const [title, items] of GROUPS) {
     const rating = { score: '', note: '' };
     ratings.set(id, rating);
     const row = document.createElement('div');
-    row.className = 'sound';
-    row.innerHTML = `<button type="button" data-id="${id}" disabled>Escuchar</button>
-      <div><b>${name}</b><div class="rate">${[1, 2, 3, 4, 5]
+    const changed = id in CHANGED || id in MIXES;
+    row.className = changed ? 'sound changed' : 'sound';
+    row.innerHTML = `<div class="play"><button type="button" data-id="${id}" disabled>Escuchar</button>${
+      id in CHANGED
+        ? `<button type="button" class="before" data-id="${id}" disabled>Antes</button>`
+        : ''
+    }</div>
+      <div><b>${name}</b>${changed ? ' <span class="tag">Cambiado</span>' : ''}<div class="rate">${[
+        1, 2, 3, 4, 5,
+      ]
         .map(
           (n) =>
             `<label><input type="radio" name="${id}" value="${n}"> ${n}</label>`,
         )
         .join('')}</div>
       <input type="text" placeholder="Qué cambiarías (opcional)" aria-label="Comentario sobre ${name}"></div>`;
-    const button = row.querySelector('button');
-    button.addEventListener('click', () => play(id, button));
+    for (const button of row.querySelectorAll('button')) {
+      const before = button.classList.contains('before');
+      button.addEventListener('click', () => play(id, button, before));
+    }
     row.addEventListener('input', (event) => {
       const { type, value } = event.target;
       rating[type === 'radio' ? 'score' : 'note'] = value.trim();
@@ -293,14 +336,17 @@ for (const channel of ['music', 'sfx']) {
   slider.addEventListener('input', () => {
     volumes[channel] = Number(slider.value);
     value.textContent = slider.value;
-    for (const { id, node } of playing) {
+    for (const { id, node, trim } of playing) {
       if (SOUNDS[id].channel === channel) {
-        node.gain.value = gain(id, volumes[channel]);
+        node.gain.value = gain(id, volumes[channel]) * trim;
       }
     }
   });
 }
 
+document.querySelector('#only').addEventListener('change', (event) => {
+  document.body.classList.toggle('only-changed', event.target.checked);
+});
 document.querySelector('#stop').addEventListener('click', stopAll);
 document.querySelector('#general').addEventListener('input', writeAnswer);
 document.querySelector('#copy').addEventListener('click', async () => {

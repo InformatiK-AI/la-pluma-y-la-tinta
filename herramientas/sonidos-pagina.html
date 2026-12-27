@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La pluma y la tinta: sonidos</title>
+<title>La pluma y la tinta: sonidos, tercera versión</title>
 <style>
 body { font-family: Georgia, serif; background: #ece2cc; color: #2b2118; margin: 0 auto; max-width: 760px; padding: 24px 16px 60px; line-height: 1.45; }
 h1 { margin-bottom: 4px; }
@@ -12,7 +12,10 @@ button { font: inherit; padding: 6px 14px; border: 2px solid #2b2118; border-rad
 button:hover { background: #fff; }
 button.on { background: #2b2118; color: #fbf6ea; }
 .sound { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid #b9a98a; }
-.sound > button { align-self: start; }
+.play { display: flex; flex-direction: column; gap: 6px; align-self: start; }
+.tag { background: #7a2e1d; color: #fbf6ea; border-radius: 6px; padding: 1px 8px; font-size: 0.8em; white-space: nowrap; }
+.sound.changed { border-left: 6px solid #7a2e1d; padding-left: 10px; }
+.only-changed .sound:not(.changed) { display: none; }
 .rate label { margin-right: 10px; white-space: nowrap; }
 input[type="text"], textarea { font: inherit; width: 100%; box-sizing: border-box; background: #fbf6ea; border: 1px solid #8a7a60; border-radius: 6px; padding: 5px 8px; }
 pre { white-space: pre-wrap; font-size: 0.85em; }
@@ -20,8 +23,10 @@ pre { white-space: pre-wrap; font-size: 0.85em; }
 </style>
 </head>
 <body>
-<h1>Sonidos de La pluma y la tinta</h1>
-<p><b>Segunda versión, hecha de nuevo.</b> Ahora todo parte de grabaciones reales: instrumentos de orquesta, papel, madera, agua y voces de criaturas. Quien la preparó no puede escucharla: solo la midió. Tu oído decide.</p>
+<h1>Sonidos de La pluma y la tinta: tercera versión</h1>
+<p>Es la versión que calificaste con 4, pulida. Lo que cambió lleva la marca <span class="tag">Cambiado</span>; con <b>Antes</b> escuchas cómo sonaba. La música es la misma. Quien la preparó no puede escuchar: solo midió. Tu oído decide.</p>
+<p>Qué buscaba: que los tres avisos del monstruo se oigan por encima de la música (ahora, además, la música baja mientras suenan), que el monstruo se oiga también en parlantes chicos, pasos más parejos, y más presencia en la pluma, los menús y la tinta.</p>
+<p><label><input type="checkbox" id="only"> Mostrar solo lo que cambió</label></p>
 <p>Usa audífonos si puedes, y prueba también con los parlantes de tu equipo. Empieza por las dos mezclas y la música.</p>
 <p>Califica de 1 (malo) a 5 (muy bueno). No hace falta calificar todo. En los sonidos que se repiten, cada vez suena una variación distinta. Al final, copia el texto y pégalo en la conversación.</p>
 <div class="box">

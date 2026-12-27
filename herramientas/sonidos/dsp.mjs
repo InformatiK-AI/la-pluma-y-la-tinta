@@ -142,6 +142,53 @@ function biquad(buf, type, freq, q = Math.SQRT1_2, db = 0) {
   });
 }
 
+/**
+ * Loudest 400 ms of a sound in LUFS, weighted as ITU-R BS.1770 weighs it. It
+ * works on sounds too short for the integrated loudness of FFmpeg.
+ */
+export function momentary(buf) {
+  const size = frames(0.4);
+  const step = frames(0.01);
+  const sum = new Float64Array(buf[0].length);
+  for (const ch of buf) {
+    // The two stages of the K weighting at 48 kHz.
+    const shelf = direct(
+      [ch],
+      [1.53512486, -2.69169619, 1.19839281],
+      [-1.69065929, 0.73248077],
+    );
+    const [k] = direct(shelf, [1, -2, 1], [-1.99004745, 0.99007225]);
+    for (let i = 0; i < k.length; i++) sum[i] += k[i] ** 2;
+  }
+  let best = 0;
+  let acc = 0;
+  for (let i = 0; i < sum.length + size; i++) {
+    acc += (sum[i] ?? 0) - (sum[i - size] ?? 0);
+    if (i % step === 0) best = Math.max(best, acc);
+  }
+  return -0.691 + 10 * Math.log10(best / size + 1e-12);
+}
+
+function direct(buf, [b0, b1, b2], [a1, a2]) {
+  return buf.map((ch) => {
+    const out = new Float32Array(ch.length);
+    let x1 = 0;
+    let x2 = 0;
+    let y1 = 0;
+    let y2 = 0;
+    for (let i = 0; i < ch.length; i++) {
+      const x = ch[i];
+      const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x;
+      y2 = y1;
+      y1 = y;
+      out[i] = y;
+    }
+    return out;
+  });
+}
+
 export const lowpass = (buf, f, q) => biquad(buf, 'low', f, q);
 export const highpass = (buf, f, q) => biquad(buf, 'high', f, q);
 export const bell = (buf, f, db, q = 1) => biquad(buf, 'peak', f, q, db);
@@ -158,6 +205,20 @@ export function harmonics(buf, amount = 0.5, below = 180) {
   return mix([
     [buf, 0, 1],
     [normalize(upper), 0, amount * p],
+  ]);
+}
+
+/**
+ * Adds a saturated copy of everything under 500 Hz between 450 and 3000 Hz.
+ * Small speakers, which lose the body of a deep sound, still play that copy.
+ */
+export function presence(buf, amount) {
+  const low = normalize(lowpass(lowpass(buf, 500), 500));
+  const dirty = low.map((ch) => ch.map((s) => Math.tanh(6 * s)));
+  const upper = lowpass(highpass(highpass(dirty, 450), 450), 3000);
+  return mix([
+    [buf, 0, 1],
+    [normalize(upper), 0, amount * peak(buf)],
   ]);
 }
 
