@@ -46,6 +46,9 @@ const LOOKS: readonly Look[] = [
 const CHANGE = 700;
 /** Much longer than a frame, as in a film of something that runs. */
 const SHUTTER_MS = 80;
+/** About as fast as the mouse runs, in pixels for each millisecond. */
+const FASTEST = 0.4;
+const { Clamp } = Phaser.Math;
 
 const FRAGMENT = `
 #pragma phaserTemplate(shaderName)
@@ -177,7 +180,9 @@ export class Grade {
     this.before = scrollX;
     // Further than this it has been taken to another place.
     const speed = Math.abs(moved) < 90 && delta > 0 ? moved / delta : 0;
-    this.speed += (speed - this.speed) * Math.min(1, delta / 90);
+    // When the final room closes, the camera is much faster than the mouse.
+    this.speed +=
+      (Clamp(speed, -FASTEST, FASTEST) - this.speed) * Math.min(1, delta / 90);
     const moving = effectOn('motion') && Math.abs(this.speed) > 0.05;
     controller.move = moving ? (this.speed * SHUTTER_MS) / SCREEN.width : 0;
     controller.coloured = effectOn('grade');

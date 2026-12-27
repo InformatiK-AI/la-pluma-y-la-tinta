@@ -1,9 +1,11 @@
-// Blur of what moves fast: the last poses of a character, each one fainter, are
-// left behind it for a few hundredths of a second.
+// Blur of the mouse when it moves fast: its last poses, each one fainter, are
+// left behind it for a few hundredths of a second. The monster has none: its
+// poses are so far apart that they would be seen as a second monster.
 import type Phaser from 'phaser';
 import { effectOn } from './effects';
 
 const GHOSTS = 5;
+const STRONGEST = 0.42;
 /** Time between two poses, and how far apart they are when it is fast. */
 const EVERY_MS = 17;
 const FAR = { from: 3.5, to: 11 } as const;
@@ -25,7 +27,6 @@ export class Trail {
   constructor(
     scene: Phaser.Scene,
     private readonly sprite: Phaser.GameObjects.Sprite,
-    private readonly most: number,
   ) {
     this.ghosts = Array.from({ length: GHOSTS }, () => {
       const ghost = scene.add
@@ -70,7 +71,7 @@ export class Trail {
         .setFrame(pose.frame)
         .setPosition(pose.x, pose.y)
         .setFlipX(pose.flip)
-        .setAlpha(this.most * this.strength * (1 - i / GHOSTS));
+        .setAlpha(STRONGEST * this.strength * (1 - i / GHOSTS));
     }
   }
 }

@@ -75,7 +75,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
   private library!: Library;
   private fight!: FightView;
   private lastFrame!: LastFrame;
-  private trails!: { mouse: Trail; monster: Trail };
+  private trail!: Trail;
   private bloom!: Bloom;
   private grade!: Grade;
   private eyes!: ReturnType<typeof findEyes>;
@@ -107,10 +107,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.view = new MouseView(this);
     this.library.shade(this.fight.sprite, 330);
     this.library.shade(this.view.sprite, 96);
-    this.trails = {
-      mouse: new Trail(this, this.view.sprite, 0.42),
-      monster: new Trail(this, this.fight.sprite, 0.3),
-    };
+    this.trail = new Trail(this, this.view.sprite);
     this.library.addFront();
     // Under the health bar of the monster and its attacks.
     this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
@@ -246,9 +243,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     const { sprite } = this.fight;
     this.bloom.draw({ sprite, eyes: this.eyes.get(sprite.frame.name) });
     this.lastFrame.draw();
-    const { fight } = level;
-    this.trails.mouse.draw(delta, isStriking(mouse));
-    this.trails.monster.draw(delta, fight?.state === 'attack');
+    this.trail.draw(delta, isStriking(mouse));
     this.grade.draw(mouse.x, this.cameras.main.scrollX, delta);
     this.drawHud(time);
     this.writeTexts(delta);
