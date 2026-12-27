@@ -265,7 +265,7 @@ export const CRACKS = [
   { x: 1496, wide: 34 },
   { x: 2770, wide: 46 },
   { x: 4000, wide: 30 },
-  { x: 5760, wide: 44 },
+  { x: 5840, wide: 40 },
   { x: 7420, wide: 40 },
   { x: 8130, wide: 32 },
 ] as const;
@@ -279,4 +279,12 @@ export const WINDOWS = [
   { x: 905, y: 290, radius: 330, power: 0.5 },
   { x: 1210, y: 290, radius: 300, power: 0.36 },
   { x: 1800, y: 300, radius: 560, power: 0.95 },
+] as const;
+
+/** Glass of those windows, as half of its width and of its height. */
+export const PANES = [
+  ...[250, 560, 905, 1210].map((x) => ({
+    ...{ x, y: 280, wide: 48, high: 132, round: false },
+  })),
+  { x: 1800, y: 300, wide: 186, high: 186, round: true },
 ] as const;

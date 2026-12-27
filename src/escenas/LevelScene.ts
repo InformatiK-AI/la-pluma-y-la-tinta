@@ -24,6 +24,7 @@ import { type TextId, textFor } from '../reglas/texts';
 import { Bloom, findEyes } from './Bloom';
 import { Devices } from './devices';
 import { FightView } from './FightView';
+import { Grade } from './Grade';
 import { tell } from './gameEvents';
 import { INK, PUDDLE_INK, PUDDLE_LIGHT, writeText } from './grey';
 import { Library } from './Library';
@@ -74,6 +75,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
   private fight!: FightView;
   private lastFrame!: LastFrame;
   private bloom!: Bloom;
+  private grade!: Grade;
   private eyes!: ReturnType<typeof findEyes>;
   private plate!: Phaser.GameObjects.Image;
   private hud!: Phaser.GameObjects.Graphics;
@@ -116,6 +118,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setAlpha(0);
+    this.grade = new Grade(this, [this.fight.bar, this.hud, this.text]);
 
     this.begin(DEFAULT_DIFFICULTY);
     this.listen();
@@ -232,6 +235,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     const { sprite } = this.fight;
     this.bloom.draw({ sprite, eye: this.eyes.get(sprite.frame.name) });
     this.lastFrame.draw();
+    this.grade.draw(mouse.x);
     this.drawHud(time);
     this.writeTexts(delta);
   }

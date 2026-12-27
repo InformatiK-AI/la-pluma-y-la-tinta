@@ -54,6 +54,7 @@ import {
 import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
 import { Materials } from './materials';
+import { Rain } from './Rain';
 
 const PIECES = 'biblioteca';
 const WALL = 'biblioteca-fondo';
@@ -123,6 +124,14 @@ const BLOT_NAMES = Object.keys(BLOTS) as BlotName[];
 const wrap = (value: number, span: number): number =>
   ((value % span) + span) % span;
 
+/** What stops something that falls: water, the ground or a block. */
+function floorAt(x: number): number {
+  const over = ({ left, right }: { left: number; right: number }) =>
+    x > left && x < right;
+  if (GAPS.some(over)) return WATER_TOP;
+  return BLOCKS.find(over)?.top ?? GROUND;
+}
+
 type Image = Phaser.GameObjects.Image;
 interface Meta {
   scales: Record<string, number>;
@@ -151,6 +160,7 @@ export class Library {
   private readonly materials: Materials;
   private readonly fog: Bank[] = [];
   private readonly mist: Mist;
+  private readonly rain: Rain;
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
   private readonly motes: Image[];
@@ -210,6 +220,8 @@ export class Library {
       .setScale(SCREEN.height / wall.height)
       .setScrollFactor(DEPTHS.wall, 1)
       .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
+    this.rain = new Rain(scene);
+    this.rain.addToWindows();
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
     this.addFog('fog-a', 190, 400, {
       alpha: 0.75,
@@ -276,6 +288,7 @@ export class Library {
     }
     // What shines by itself goes over the darkness.
     this.mist.addLight(LIGHT_MAP);
+    this.rain.addToCracks();
     this.beams = BEAMS.map(({ x, size }) =>
       this.piece('beam', x, -30, size)
         .setScrollFactor(DEPTHS.far, 1)
@@ -405,6 +418,7 @@ export class Library {
     this.drawFlame(level.checkpointMs, time);
     this.drawGate(level.arenaClosed, delta);
     this.drawLeaks(time);
+    this.rain.draw(time, floorAt, this.water);
     this.lightUp(level, time);
   }
 

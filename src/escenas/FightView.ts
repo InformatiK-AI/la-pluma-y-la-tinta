@@ -56,7 +56,8 @@ export class FightView {
   /** Pale air behind the mouse, dark as it is, over the dark monster. */
   private readonly air: Phaser.GameObjects.Image;
   private front!: Graphics;
-  private bar!: Graphics;
+  /** On the screen, and not in the world. */
+  bar!: Graphics;
   private effects: Effect[] = [];
 
   static preload(scene: Phaser.Scene): void {

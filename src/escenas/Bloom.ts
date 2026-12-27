@@ -6,7 +6,7 @@ import { effectOn } from './effects';
 import { MAP } from './haze';
 
 const GLOW_MAP = 'glow-map';
-const STRENGTH = 0.5;
+const STRENGTH = 0.38;
 const { ADD } = Phaser.BlendModes;
 
 type Image = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
