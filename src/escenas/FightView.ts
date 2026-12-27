@@ -251,54 +251,93 @@ function drawWave(graphics: Graphics, left: number, timeMs: number): void {
       graphics.fillEllipse(x, GROUND - size / 4, 46, size + 3 * beat);
     }
   }
-  // The crest leans forwards, over the claw that touches the ground first.
-  const crest = [
-    ...[0, 0, 5, -14, 14, -26, 8, -34, 2, -height + 6],
-    ...[18, -height, 36, -height + 4, 50, -34, 58, -16, width, 0],
-  ];
-  const points = [];
-  for (let i = 0; i < crest.length; i += 2) {
-    const sway = (crest[i + 1] / height) * -2 * beat;
-    points.push(
-      new Phaser.Math.Vector2(left + crest[i] + sway, GROUND + crest[i + 1]),
-    );
-  }
+  // From the claw that touches the ground, up to the lip that curls forwards,
+  // and down along the back.
+  const top = -height + 2 * beat;
+  const face = curve(left, GROUND, [
+    ...[30, -6, 26, -height * 0.45],
+    ...[22, top * 0.72, 0, top * 0.6],
+    ...[4, top, 26, top],
+  ]);
+  const back = curve(left + 26, GROUND + top, [
+    ...[28, 2, 34, height * 0.55],
+    ...[36, height * 0.9, 38, -top],
+  ]);
   graphics
     .fillStyle(INK)
-    .fillPoints(points, true)
+    .fillPoints([...face, ...back], true)
     .lineStyle(4, EDGE)
-    .strokePoints(points.slice(0, 7), false)
+    .strokePoints(face, false)
     .fillStyle(EDGE)
-    .fillCircle(left + 6, GROUND - height - 4 + 3 * beat, 4)
-    .fillCircle(left + 24, GROUND - height - 9 - 3 * beat, 3);
+    .fillCircle(left - 2, GROUND + top * 0.5 + 6 * beat, 4)
+    .fillCircle(left + 10, GROUND + top - 7 - 3 * beat, 3);
+}
+
+/** Joined curves from (x, y). Each one has a control point and its end. */
+function curve(
+  x: number,
+  y: number,
+  parts: readonly number[],
+): Phaser.Math.Vector2[] {
+  const at = (a: number, b: number) => new Phaser.Math.Vector2(x + a, y + b);
+  const points: Phaser.Math.Vector2[] = [];
+  let from = at(0, 0);
+  for (let i = 0; i < parts.length; i += 4) {
+    const to = at(parts[i + 2], parts[i + 3]);
+    const middle = at(parts[i], parts[i + 1]);
+    const bend = new Phaser.Curves.QuadraticBezier(from, middle, to);
+    points.push(...bend.getPoints(8));
+    from = to;
+  }
+  return points;
+}
+
+/** Tongues of ink over the whole width that hurts. */
+function drawSplash(
+  graphics: Graphics,
+  x: number,
+  y: number,
+  ms: number,
+): void {
+  // Whole while it hurts, and then it falls.
+  const { activeMs, width } = SPLASH;
+  const rise = Math.min(1, 0.55 + ms / 90);
+  const fall = Math.max(0, (ms - activeMs) / (SPLASH_MS - activeMs));
+  const height = (GROUND - SPLASH.top) * rise * (1 - fall ** 1.5);
+  const tongues = [0.5, 0.85, 1, 0.75, 0.45];
+  const part = width / tongues.length;
+  const parts = tongues.flatMap((share, i) => {
+    const [begin, end] = [i * part, (i + 1) * part];
+    const tip = (begin + end) / 2 + (i - 2) * 16;
+    const valley = i === tongues.length - 1 ? 0 : -height * 0.22;
+    return [
+      ...[(begin + end) / 2 - 6, -height * share * 0.45, tip, -height * share],
+      ...[(begin + end) / 2 + 6, -height * share * 0.45, end, valley],
+    ];
+  });
+  const shape = curve(x - width / 2, y, parts);
+  graphics
+    .fillStyle(INK)
+    .fillEllipse(x, y, width, 22 * (1 - fall))
+    .fillPoints(shape, true)
+    .lineStyle(3, EDGE, 1 - fall)
+    .strokePoints(shape, false);
+  const spread = Math.min(1, ms / SPLASH_MS);
+  for (const [i, share] of tongues.entries()) {
+    const way = (i - 2) / 2;
+    const dropX = x + way * (60 + 50 * spread);
+    const dropY = y - 150 * share * Math.sin(Math.PI * (0.25 + 0.75 * spread));
+    graphics
+      .fillStyle(EDGE)
+      .fillCircle(dropX, dropY, 8 * (1 - spread) + 2)
+      .fillStyle(INK)
+      .fillCircle(dropX, dropY, 6 * (1 - spread) + 1);
+  }
 }
 
 function drawEffect(graphics: Graphics, { kind, x, y, ms }: Effect): void {
   if (kind === 'splash') {
-    // Whole while it hurts, and then it falls.
-    const { activeMs, width } = SPLASH;
-    const rise = Math.min(1, 0.55 + ms / 90);
-    const fall = Math.max(0, (ms - activeMs) / (SPLASH_MS - activeMs));
-    const height = (GROUND - SPLASH.top) * rise * (1 - fall ** 1.5);
-    const heights = [0.45, 0.8, 1, 0.75, 0.5];
-    const part = width / heights.length;
-    for (const [colour, inset] of [
-      [EDGE, 0],
-      [INK, 4],
-    ]) {
-      graphics.fillStyle(colour);
-      heights.forEach((share, i) => {
-        const left = x - width / 2 + i * part;
-        const lean = (i - 2) * 14;
-        const top = y - height * share + inset * 2.5;
-        graphics.fillTriangle(
-          ...([left - 12 + inset, y] as const),
-          ...([left + part + 12 - inset, y] as const),
-          ...([left + part / 2 + lean, Math.min(y, top)] as const),
-        );
-      });
-      graphics.fillEllipse(x, y, width - inset * 2, (22 - inset) * (1 - fall));
-    }
+    drawSplash(graphics, x, y, ms);
     return;
   }
   const t = ms / SPARK_MS;
@@ -306,7 +345,7 @@ function drawEffect(graphics: Graphics, { kind, x, y, ms }: Effect): void {
   for (let i = 0; i < rays; i++) {
     // The blood of the monster flies back; a rebound opens like a fan.
     const angle = Math.PI + (i / (rays - 1) - 0.5) * 2.4;
-    const far = kind === 'hurt' ? 90 : 60;
+    const far = kind === 'hurt' ? 110 : 85;
     const distance = 14 + far * (1 - (1 - t) ** 2) * (i % 2 ? 0.7 : 1);
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     if (kind === 'hurt') {
@@ -322,14 +361,14 @@ function drawEffect(graphics: Graphics, { kind, x, y, ms }: Effect): void {
     } else {
       const start = distance * 0.6;
       graphics
-        .lineStyle(6, INK, 1 - t)
+        .lineStyle(9, INK, 1 - t)
         .lineBetween(
           x + cos * start,
           y + sin * start,
           x + cos * distance,
           y + sin * distance,
         )
-        .lineStyle(3, EDGE, 1 - t)
+        .lineStyle(4, EDGE, 1 - t)
         .lineBetween(
           x + cos * start,
           y + sin * start,

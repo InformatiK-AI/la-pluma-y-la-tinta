@@ -75,7 +75,7 @@ const TITLES: Partial<Record<Page, TextId>> = {
 const ROWS: Record<Page, { y: number; gap: number; size: number }> = {
   title: { y: 330, gap: 70, size: 44 },
   difficulty: { y: 236, gap: 104, size: 44 },
-  options: { y: 176, gap: 42, size: 26 },
+  options: { y: 182, gap: 46, size: 28 },
   pause: { y: 316, gap: 70, size: 40 },
   defeat: { y: 360, gap: 70, size: 40 },
   win: { y: 400, gap: 70, size: 40 },
@@ -359,7 +359,7 @@ export class MenuScene extends Phaser.Scene {
       if (page === 'options') entry.area.y = y - 20;
       if (item.startsWith('diff_')) {
         const phrase = TEXTS[`${item}_text` as TextId];
-        this.write(MIDDLE, y + 38, phrase, 26).setColor(colours.soft);
+        this.write(MIDDLE, y + 46, phrase, 26).setColor(colours.soft);
         entry.area.height = 90;
       }
     }
@@ -400,7 +400,7 @@ export class MenuScene extends Phaser.Scene {
         value?.setText(waiting ? '…' : controlList(list, target.device));
         value?.setColor(waiting ? colours.ink : colours.soft);
         // Two long names do not fit beside their action.
-        value?.setScale(Math.min(1, 310 / Math.max(1, value.width)));
+        value?.setScale(Math.min(1, 300 / Math.max(1, value.width)));
       }
       if (channel) value?.setText(String(settings.volumes[channel]));
     }
