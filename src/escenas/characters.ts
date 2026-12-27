@@ -31,6 +31,8 @@ export function loadPagedCharacter(
   scene: Phaser.Scene,
   character: string,
 ): void {
+  // Phaser would load it again: it only knows the pages by other names.
+  if (scene.textures.exists(character)) return;
   const path = `arte/${character}.json`;
   const url = assetUrl(path);
   if (url === path) {
