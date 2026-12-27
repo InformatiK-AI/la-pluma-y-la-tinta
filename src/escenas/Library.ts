@@ -311,7 +311,7 @@ export class Library {
     for (const { left, right, top } of [...FLOORS, ...BLOCKS]) {
       // The bottom of a gap stays dim: a bright line would close it as a box.
       if (top > GROUND) edge.fillStyle(EDGE, 0.1);
-      else edge.fillStyle(EDGE, 0.62);
+      else edge.fillStyle(EDGE, 0.8);
       edge.fillRect(left, top, right - left, 4);
     }
     // What shines by itself goes over the darkness.
