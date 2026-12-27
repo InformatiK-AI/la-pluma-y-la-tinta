@@ -7,7 +7,7 @@ import { MAP } from './haze';
 
 const GLOW_MAP = 'glow-map';
 const STRENGTH = 0.5;
-const { ADD } = Phaser.BlendModes;
+const { ADD, SCREEN } = Phaser.BlendModes;
 
 type Image = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
@@ -39,7 +39,8 @@ export class Bloom {
       .image(scene.scale.width / 2, scene.scale.height / 2, GLOW_MAP)
       .setScale(MAP.scale)
       .setScrollFactor(0)
-      .setBlendMode(ADD)
+      // Adding would take a flame, and what is around it, to plain white.
+      .setBlendMode(SCREEN)
       .setVisible(false)
       .enableFilters();
     const filters = image.filters?.internal;

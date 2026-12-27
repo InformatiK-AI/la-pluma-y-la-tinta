@@ -287,7 +287,7 @@ export class Library {
       edge.fillRect(left, top, right - left, 4);
     }
     // What shines by itself goes over the darkness.
-    this.mist.addLight(LIGHT_MAP);
+    this.mist.addLight(LIGHT_MAP, this.lights.flames);
     this.rain.addToCracks();
     this.beams = BEAMS.map(({ x, size }) =>
       this.piece('beam', x, -30, size)

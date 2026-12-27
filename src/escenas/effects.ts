@@ -59,12 +59,13 @@ export function watchEffects(created: Phaser.Game, query: URLSearchParams) {
   if (fixed !== null) return;
   const quality = new Quality();
   let last: number | null = null;
-  // The time of the browser: Phaser smooths the one that it gives.
-  created.events.on(Phaser.Core.Events.POST_RENDER, () => {
-    const now = performance.now();
+  // Its own frame loop: Phaser smooths the times that it gives.
+  const onFrame = (now: number) => {
+    requestAnimationFrame(onFrame);
     if (last !== null && quality.frame(now - last)) level = quality.level;
     last = now;
-  });
+  };
+  requestAnimationFrame(onFrame);
 }
 
 function compare(): void {

@@ -81,7 +81,7 @@ void main ()
     light = max(light - 0.42, 0.0);
     vec3 color = light * light * thick * (0.2 + 0.6 * low);
     // Next to a big fire it stays short of white, so the flame still reads.
-    color = color / (1.0 + 2.6 * max(color.r, max(color.g, color.b)));
+    color = color / (1.0 + 4.0 * max(color.r, max(color.g, color.b)));
     vec3 sky = mix(vec3(0.86, 0.88, 0.74), vec3(0.72, 0.88, 0.84), uCold);
     for (int i = 0; i < ${MAX_SHAFTS}; i++)
     {
@@ -127,10 +127,14 @@ export class Mist {
   }
 
   /** Over the darkness, as it is light. */
-  addLight(lightMap: string): void {
-    this.add(LIGHT, LIGHT_FRAGMENT, [lightMap])?.setBlendMode(
-      Phaser.BlendModes.ADD,
-    );
+  addLight(lightMap: string, flames: readonly Image[]): void {
+    const light = this.add(LIGHT, LIGHT_FRAGMENT, [lightMap]);
+    if (!light) return;
+    light.setBlendMode(Phaser.BlendModes.SCREEN);
+    // A flame is brighter than the air around it, never washed out by it.
+    for (const flame of flames) {
+      this.scene.children.moveAbove(flame, light);
+    }
   }
 
   private add(

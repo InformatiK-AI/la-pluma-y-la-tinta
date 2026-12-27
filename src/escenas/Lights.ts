@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
+import { effectOn } from './effects';
 import { addFlame, createFire, flicker, liveFlame } from './fire';
 import { createHaze, LIGHT_SIZE, MAP, some, type Tone } from './haze';
 import { WATER_LINE } from './libraryMap';
@@ -44,6 +45,12 @@ interface Burning {
   smoke?: Image;
   glint?: Image;
 }
+
+/** Colour that a flame loses here comes back with its glow. */
+const DEEPER: Partial<Record<Tone, number>> = {
+  warm: 0xffc988,
+  teal: 0xb8f0e4,
+};
 
 /** Light on the water of the back, for each colour that may reach it. */
 const GLINT = { top: WATER_LINE + 3, height: 34 } as const;
@@ -149,6 +156,10 @@ export class Lights {
     return this.burning.flatMap(({ flames, sparks }) => [...flames, ...sparks]);
   }
 
+  get flames(): Image[] {
+    return this.burning.flatMap(({ flames }) => flames);
+  }
+
   draw(time: number): void {
     const { scrollX } = this.scene.cameras.main;
     const { map } = this;
@@ -159,6 +170,7 @@ export class Lights {
     if (cold > 0) {
       map.stamp('dark-cold', undefined, 0, 0, { ...corner, alpha: cold });
     }
+    const glows = effectOn('bloom');
     for (const burning of this.burning) {
       const { source, seed, halo, flames } = burning;
       const { x, y, depth, radius, power, size = 1 } = source;
@@ -174,7 +186,9 @@ export class Lights {
       const shown = depth < 1 ? this.shown(middle + scrollX) : 1;
       for (const [i, flame] of flames.entries()) {
         liveFlame(flame, seed + i * 3.1, time, size, strength);
-        flame.setAlpha(shown);
+        flame
+          .setAlpha(shown)
+          .setTint((glows && DEEPER[source.tone]) || 0xffffff);
       }
       const reach = radius * (0.55 + 0.45 * strength);
       halo

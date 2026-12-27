@@ -41,7 +41,7 @@ void main ()
         + 0.25 * seen(vec2(at.x + push * 0.7, up + min(smear, deep)));
     // Light breaks into lines; what is dark only darkens the water.
     float power = dot(color, vec3(0.3, 0.59, 0.11));
-    color *= uTint.rgb * mix(0.62, 1.7, smoothstep(0.08, 0.8, power));
+    color *= uTint.rgb * mix(0.62, 1.25, smoothstep(0.08, 0.8, power));
     float shape = 1.0;
     if (uRound > 0.5)
     {

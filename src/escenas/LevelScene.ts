@@ -118,6 +118,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setAlpha(0);
+    // Keep it the last one: its second camera, the one of the texts, ignores
+    // only what exists by now. What is made later would be drawn twice.
     this.grade = new Grade(this, [this.fight.bar, this.hud, this.text]);
 
     this.begin(DEFAULT_DIFFICULTY);
