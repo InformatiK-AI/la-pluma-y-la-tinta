@@ -4,7 +4,7 @@ import { addFlame, createFire, flicker, liveFlame } from './fire';
 import { createHaze, LIGHT_SIZE, MAP, some, type Tone } from './haze';
 import { WATER_LINE } from './libraryMap';
 
-const LIGHT_MAP = 'light-map';
+export const LIGHT_MAP = 'light-map';
 const { ADD, MULTIPLY } = Phaser.BlendModes;
 /** From this place of the camera the air is as cold as in the final room. */
 const COLD = { from: 5200, to: 7600 } as const;
@@ -75,12 +75,16 @@ export class Lights {
     createFire(scene);
   }
 
-  constructor(scene: Phaser.Scene, sources: readonly Source[]) {
-    this.scene = scene;
+  static createMap(scene: Phaser.Scene): Phaser.Textures.DynamicTexture | null {
     const { textures } = scene;
-    this.map = textures.exists(LIGHT_MAP)
+    return textures.exists(LIGHT_MAP)
       ? (textures.get(LIGHT_MAP) as Phaser.Textures.DynamicTexture)
       : textures.addDynamicTexture(LIGHT_MAP, MAP.width, MAP.height);
+  }
+
+  constructor(scene: Phaser.Scene, sources: readonly Source[]) {
+    this.scene = scene;
+    this.map = Lights.createMap(scene);
     // A little larger than the screen, which shakes sometimes.
     scene.add
       .image(SCREEN.width / 2, SCREEN.height / 2, LIGHT_MAP)

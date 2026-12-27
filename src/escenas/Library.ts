@@ -25,7 +25,7 @@ import {
   FOG,
   some,
 } from './haze';
-import { Lights, type Source } from './Lights';
+import { LIGHT_MAP, Lights, type Source } from './Lights';
 import {
   AIR,
   BEAMS,
@@ -48,6 +48,7 @@ import {
   WEBS,
   WINDOWS,
 } from './libraryMap';
+import { Materials } from './materials';
 
 const PIECES = 'biblioteca';
 const WALL = 'biblioteca-fondo';
@@ -124,6 +125,7 @@ export class Library {
   private readonly scene: Phaser.Scene;
   private readonly meta: Meta;
   private readonly lights: Lights;
+  private readonly materials: Materials;
   private readonly fog: Bank[] = [];
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
@@ -147,6 +149,8 @@ export class Library {
   /** Time since the door began to fall, or null while it is open. */
   private gateMs: number | null = null;
   private wasWet = false;
+  /** What is made from now on goes over the darkness. */
+  private overDark = false;
   private readonly health: Record<BlotName, number> = { thin: 0, big: 0 };
 
   static preload(scene: Phaser.Scene): void {
@@ -167,6 +171,9 @@ export class Library {
     const data = scene.textures.get(PIECES).customData as { meta: Meta };
     this.meta = data.meta;
 
+    // The map has to exist before what answers to it.
+    Lights.createMap(scene);
+    this.materials = new Materials(scene, [PIECES, FLOOR], LIGHT_MAP);
     const wall = scene.add.image(0, 0, WALL).setOrigin(0);
     // The ground hides the rest of it.
     wall
@@ -217,6 +224,7 @@ export class Library {
         (placed) => this.burn(placed, 1, LITTER_LINE),
       ),
     ]);
+    this.overDark = true;
     const post = LITTER.find(({ name }) => name === 'post');
     if (post)
       this.lights.covers.push({ left: post.x - 34, right: post.x + 34 });
@@ -332,6 +340,7 @@ export class Library {
   }
 
   draw(level: Level, time: number, delta: number): void {
+    this.materials.draw();
     this.hideFar();
     this.drawAir(time);
     this.drawWatchers(time);
@@ -345,10 +354,13 @@ export class Library {
     this.lightUp(level, time);
   }
 
+  /** Every drawing of the library is made here, whatever file it comes from. */
   private piece(name: string, x: number, y: number, size = 1): Image {
-    return this.scene.add
+    const image = this.scene.add
       .image(x, y, PIECES, name)
       .setScale(size / this.meta.scales[name]);
+    this.materials.add(image, this.overDark);
+    return image;
   }
 
   private stand(placed: Placed, depth: number, ground: number): Image {
@@ -590,6 +602,7 @@ export class Library {
         )
         .setOrigin(0)
         .setTilePosition(left, FACE - back);
+      this.materials.add(floor);
       if (low) floor.setTint(0x55584c);
     }
     for (const [i, { left, right, top }] of BLOCKS.entries()) {

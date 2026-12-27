@@ -1,6 +1,7 @@
 import '@fontsource/eb-garamond/latin-400.css';
 import Phaser from 'phaser';
 import { ArtScene } from './escenas/ArtScene';
+import { watchEffects } from './escenas/effects';
 import { showFluency } from './escenas/fluencyPanel';
 import { LevelScene } from './escenas/LevelScene';
 import { MenuScene } from './escenas/MenuScene';
@@ -32,4 +33,5 @@ const game = new Phaser.Game({
   physics: { default: 'arcade' },
   scene: view ? [view] : [LevelScene, MenuScene, SoundScene],
 });
+watchEffects(game, query);
 if (query.get('medir') === '1') showFluency(game);
