@@ -47,7 +47,7 @@ function sfx(volume: number, name: string, variants = 1): Sound {
 
 export const SOUNDS = {
   music_explore: music(0.65, 'musica-explorar', 52.863979),
-  music_boss: music(0.65, 'musica-pelea', 48.500000),
+  music_boss: music(0.65, 'musica-pelea', 48.5),
   ui_move: sfx(0.75, 'menu-mover', 2),
   ui_confirm: sfx(0.5, 'menu-elegir'),
   ui_back: sfx(0.31, 'menu-volver'),
