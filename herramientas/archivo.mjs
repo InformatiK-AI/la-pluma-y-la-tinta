@@ -2,8 +2,8 @@
 // server or a connection.
 // Usage: npm run archivo                     writes archivo/juego.html
 //        npm run archivo -- ../other.html    writes it somewhere else
-// With --comparar, the keys from 1 to 6 turn each effect of the picture on
-// and off (src/escenas/effects.ts).
+// With --comparar, the keys from 1 to 9, 0, Q, E and R turn each effect of the
+// picture on and off (src/escenas/effects.ts).
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, sep } from 'node:path';
 
