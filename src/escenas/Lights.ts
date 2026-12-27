@@ -259,6 +259,19 @@ export class Lights {
       .setAlpha(shown * (large ? 0.3 : 0.18) * Math.sin(Math.PI * age));
   }
 
+  /** One of the flames of the screen, by chance, and where its smoke begins. */
+  someFlame() {
+    const seen = this.burning.filter(({ flames }) => flames[0]?.visible);
+    const one = seen[Math.floor(Math.random() * seen.length)];
+    if (!one) return null;
+    const { tone, depth } = one.source;
+    const flame = one.flames[Math.floor(Math.random() * one.flames.length)];
+    return {
+      place: { x: flame.x, y: flame.y - flame.displayHeight * 0.8, depth },
+      tone: tone === 'teal' || tone === 'red' ? tone : ('warm' as const),
+    };
+  }
+
   /** Fires and lights that reach a place of the screen, the strongest first. */
   reaching(x: number, y: number): Reaching[] {
     const { scrollX } = this.scene.cameras.main;

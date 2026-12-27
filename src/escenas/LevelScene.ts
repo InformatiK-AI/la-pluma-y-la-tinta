@@ -150,6 +150,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
       for (const event of level.events) {
         tell(this.game, event);
         this.fight.hear(event, level);
+        this.library.hear(event, level);
       }
     }
     this.draw(time, delta);

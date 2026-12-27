@@ -121,9 +121,11 @@ vec4 applySheet (vec4 color)
     float warm = smoothstep(-0.1, 0.25, (light.r - light.b) / (power + 0.01));
     vec3 through = light * (0.35 + 0.65 * light)
         * mix(vec3(1.0), mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.56), thin), warm);
-    through *= smoothstep(0.12, 0.8, thin) * 1.6 * smoothstep(0.2, 0.75, power);
+    through *= smoothstep(0.12, 0.8, thin) * mix(0.95, 1.6, warm) * smoothstep(0.2, 0.75, power);
     vec3 lit = plain * 0.8 + through;
-    return vec4(mix(plain, min(lit, vec3(1.0)), uThrough) * color.a, color.a);
+    // Near a fire it stays amber instead of burning to yellow.
+    lit /= max(1.0, max(lit.r, max(lit.g, lit.b)));
+    return vec4(mix(plain, lit, uThrough) * color.a, color.a);
 }`;
 
 type Lit = Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite;

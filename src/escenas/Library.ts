@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
+import type { GameEvent } from '../reglas/events';
 import { MAX_PUDDLES } from '../reglas/fight';
 import {
   BLOCKS,
@@ -55,6 +56,7 @@ import {
 import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
 import { letLightThrough, Materials } from './materials';
+import { Particles } from './Particles';
 import { Rain } from './Rain';
 import { Shadows } from './Shadows';
 import { createSheets, SHEET_DETAIL } from './sheets';
@@ -166,6 +168,7 @@ export class Library {
   private readonly mist: Mist;
   private readonly rain: Rain;
   private readonly shadows: Shadows;
+  private readonly particles: Particles;
   /** The sky behind the glass of the windows. */
   private readonly panes: Image[];
   private readonly blots: Record<BlotName, BlotView>;
@@ -320,6 +323,7 @@ export class Library {
         .setBlendMode(Phaser.BlendModes.ADD),
     );
     this.hangings = this.hang();
+    this.particles = new Particles(scene);
     this.watchers = WATCHERS.map(({ name, x, y }) =>
       this.piece(name, x, y).setScrollFactor(DEPTHS.near, 1),
     );
@@ -397,6 +401,7 @@ export class Library {
       this.piece('lip-a', left, GROUND).setTint(0x8a8272);
       this.piece('lip-b', right, GROUND).setFlipX(true).setTint(0x8a8272);
     }
+    this.particles.addFront();
     this.addFog('fog-a', 512, 130, { alpha: 0.2, drift: 19, depth: 1.12 });
     // Out of focus, in the corner where the level begins.
     scene.add
@@ -422,6 +427,11 @@ export class Library {
     return this.piece('plate', x, y)
       .setDisplaySize(width, height)
       .setScrollFactor(0);
+  }
+
+  /** Reacts to what happened in a step of the rules. */
+  hear(event: GameEvent, level: Level): void {
+    this.particles.hear(event, level, floorAt);
   }
 
   /** It also leaves a shadow on what is behind, and on the ground. */
@@ -463,6 +473,7 @@ export class Library {
     this.drawLeaks(time);
     this.rain.draw(time, floorAt, this.water);
     this.lightUp(level, time);
+    this.particles.draw(this.lights, floorAt, GAPS, delta);
   }
 
   /** Every drawing of the library is made here, whatever file it comes from. */

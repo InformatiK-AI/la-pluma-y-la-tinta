@@ -20,6 +20,7 @@ const EFFECTS = {
   sky: { step: 9, until: 2, gl: false },
   shadows: { step: 10, until: 1, gl: true },
   translucency: { step: 11, until: 1, gl: true },
+  particles: { step: 12, until: 1, gl: true },
 } as const;
 export type Effect = keyof typeof EFFECTS;
 
@@ -36,9 +37,10 @@ const NAMES = [
   'Luz del cielo',
   'Sombras suaves',
   'Papel y tela con luz',
+  'Humo, vapor y gotas',
 ] as const;
 /** Key of each one: those of the game are never used. */
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q'];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'E'];
 
 declare global {
   /** Set by herramientas/archivo.mjs in the page that compares. */
