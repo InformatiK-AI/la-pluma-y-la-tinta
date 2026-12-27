@@ -8,6 +8,7 @@ import {
   AMBIENCE,
   AMBIENCE_DETAILS,
   ambienceGain,
+  fightGain,
   gain,
   isFightSound,
   MUSIC_DUCK,
@@ -242,7 +243,8 @@ export class SoundScene extends Phaser.Scene {
   private playEffect(id: SoundId): void {
     const file = pickFile(id, this.lastFile[id] ?? null, Math.random);
     this.lastFile[id] = file;
-    const effect = this.play(id, file, (setting) => gain(id, setting));
+    const level = this.level?.fight ? fightGain : gain;
+    const effect = this.play(id, file, (setting) => level(id, setting));
     if (id === 'absorb_start') this.absorbing = effect;
   }
 
@@ -301,7 +303,10 @@ export class SoundScene extends Phaser.Scene {
     if (this.detailMs > 0) return;
     const { id, file, pan } = this.detail;
     const { volume: own } = AMBIENCE_DETAILS[id];
-    this.play(id, file, (setting) => ambienceGain(own, setting), pan);
+    // Drips and moans would only add noise to a fight.
+    if (this.mix.song !== 'music_boss') {
+      this.play(id, file, (setting) => ambienceGain(own, setting), pan);
+    }
     this.detail = nextDetail(file, Math.random);
     this.detailMs = this.detail.delayMs;
   }

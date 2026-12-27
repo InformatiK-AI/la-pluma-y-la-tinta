@@ -171,8 +171,8 @@ test('the fight: its music, warnings, retry, title and victory', async ({
     expect.arrayContaining(['arena_close', 'boss_appear']),
   );
   // Lower under the roar and the warnings, and whole again after them.
-  const full = 0.65 * 0.65 * 0.7;
-  await until(page, `Math.abs(s.musicVolume - ${full * 0.45}) < 0.001`);
+  const full = 0.9 * 0.65 * 0.7;
+  await until(page, `Math.abs(s.musicVolume - ${full * 0.75}) < 0.001`);
   await until(page, "log.includes('boss_warn_1')");
   await until(page, "log.includes('boss_slam')");
   await until(page, `Math.abs(s.musicVolume - ${full}) < 0.001`);

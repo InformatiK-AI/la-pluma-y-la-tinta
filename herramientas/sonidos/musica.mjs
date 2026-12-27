@@ -1,7 +1,8 @@
-// The two loops of the game, cut from CC0 tracks, and the other options that
-// the listening page offers.
-import { bell, highpass, limit, loudness, normalize } from './dsp.mjs';
+// The two loops of the game, the one to explore cut from a CC0 track and the
+// one of the fight composed here, and the options of the listening page.
+import { limit, loudness, normalize } from './dsp.mjs';
 import { load } from './fuentes.mjs';
+import { fightMusic } from './pelea.mjs';
 
 /** Loudness and highest peak of the music files. */
 export const MUSIC_LUFS = -18;
@@ -110,12 +111,8 @@ export const track = (key) => master(cut(key).loop);
 /** Exploring: "Underwater Theme II", by Cleyton Kauffman. */
 export const explore = () => track('underwater');
 
-/** The fight: "Epic Boss Battle", by Juhani Junkala. */
-export const boss = () => {
-  // Less boom and more bite, for speakers that cannot play the lowest notes.
-  const dry = highpass(cut('junkala').loop, 38);
-  return master(bell(bell(bell(dry, 80, -5, 0.8), 900, 3, 0.7), 3500, 3, 0.7));
-};
+/** The fight: composed for the game, in pelea.mjs. */
+export const boss = () => master(fightMusic());
 
 /** The other options of the listening page, by the name of their file there. */
 export const OPTIONS = {
@@ -123,4 +120,5 @@ export const OPTIONS = {
   'explorar-c': 'crystal',
   'pelea-b': 'choir',
   'pelea-c': 'sinister',
+  'pelea-d': 'junkala',
 };

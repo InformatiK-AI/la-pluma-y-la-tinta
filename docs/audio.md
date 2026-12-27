@@ -12,7 +12,7 @@ Todas las grabaciones son CC0 (`docs/licencias.csv`, una fila por archivo y paqu
 - **Monstruo:** voces de criaturas superpuestas con copias más graves, armónicos para que se oigan en parlantes chicos, gong y bombo.
 - **Ambiente común:** una misma reverberación, "biblioteca hundida", calculada en el guion (cola de 2,2 s que pierde agudos).
 - **Música al recorrer:** *Underwater Theme II*, de Cleyton Kauffman, tramo de 52,35 s que se repite (desde 2,8 s de la pista).
-- **Música de la pelea:** *Epic Boss Battle*, de Juhani Junkala (SubspaceAudio): 28 compases a 140 por minuto (48 s, desde el compás 28), con menos retumbo grave y más medios.
+- **Música de la pelea:** composición propia en `herramientas/sonidos/pelea.mjs`, tocada con las muestras de VSCO 2 CE: 24 compases a 132 por minuto (43,6 s) en re menor. Cellos en corcheas (acentos 3+3+2), contrabajo en cada tiempo, un latido de timbal, trémolo de violines y, desde el segundo tercio, una trompa lejana. Sin platillos ni golpes sueltos, con menos nivel cerca de las voces de los avisos.
 - **Ambiente:** agua lenta y burbujas (rubberduck), viento de *Loopable Dungeon Ambience* (JaggedStone) y aire grave calculado, en un bucle de 32 s. Detalles: gotas de *Dripping water loop* (Independent.nu), crujidos de *Tree Creaking* (AntumDeluge), papel (StarNinjas, Luckius), burbujas (rubberduck) y lamentos (qubodup), con eco.
 - **Victoria:** fanfarria propia con las mismas muestras.
 
@@ -24,6 +24,7 @@ La página de escucha ofrece además estas opciones, que **no están en el juego
 |---|---|---|
 | Recorrer B | [Ruined City Theme](https://opengameart.org/content/ruined-city-theme) (su zip trae texto CC0) | Cleyton Kauffman |
 | Recorrer C | [Crystal Cave](https://opengameart.org/content/crystal-cave-song18) | cynicmusic |
+| La que sonaba antes en la pelea | [Epic Boss Battle](https://opengameart.org/content/boss-battle-music) | Juhani Junkala (SubspaceAudio) |
 | Pelea B | [Epic Endgame Cinematic](https://opengameart.org/content/epic-endgame-cinematic) | cynicmusic |
 | Pelea C | [Sinister Boss Appears](https://opengameart.org/content/sinister-boss-appears) | cynicmusic |
 
@@ -36,7 +37,7 @@ Si el usuario elige una de ellas: en `herramientas/sonidos/musica.mjs`, cambiar 
 | Evento | Archivo | Volumen | Bucle | Duración | Pico | Sonoridad |
 |---|---|---|---|---|---|---|
 | `music_explore` | `musica-explorar.ogg` | 0,65 | Sí | 53,36 s | −5,8 | −18,0 |
-| `music_boss` | `musica-pelea.ogg` | 0,65 | Sí | 49,00 s | −4,5 | −17,9 |
+| `music_boss` | `musica-pelea.ogg` | 0,90 | Sí | 44,64 s | −5,7 | −18,0 |
 | `ui_move` | `menu-mover-1` a `-2.ogg` | 0,75 | No | 0,24 s | −0,7 | −16,6 |
 | `ui_confirm` | `menu-elegir.ogg` | 0,50 | No | 0,81 s | −1,2 | −13,0 |
 | `ui_back` | `menu-volver.ogg` | 0,31 | No | 0,71 s | −1,2 | −9,9 |
@@ -86,26 +87,27 @@ Entre un detalle y el siguiente pasan de 2,2 a 6,5 s; cada uno suena en un punto
 
 - "Música" y "Efectos" van de 0 a 10 y empiezan en 7 y 8 (`DEFAULT_VOLUMES`).
 - Ganancia final = volumen de la tabla × `HEADROOM` (0,65) × ajuste / 10 (`gain(id, ajuste)`).
-- **La música y el fondo bajan en los avisos** (`MUSIC_DUCK`): mientras suenan los tres avisos, la aparición o el enfurecimiento del monstruo, quedan en 0,45 de su ganancia (unos 7 dB menos). Bajan en 60 ms y vuelve en 350 ms al terminar el sonido.
+- **La música y el fondo bajan en los avisos** (`MUSIC_DUCK`): mientras suenan los tres avisos, la aparición o el enfurecimiento del monstruo, quedan en 0,75 de su ganancia (unos 2,5 dB menos). Bajan en 120 ms y vuelven en 900 ms al terminar el sonido.
+- **En la pelea varios efectos suenan más bajo** (`FIGHT_LEVELS` en `sounds.ts`, de 0,45 a 0,80 de su ganancia): pasos, salto, golpes, charcos, absorber y los sonidos del monstruo que no avisan. Fuera de la pelea no cambian. Los avisos, la aparición, el enfurecimiento, la derrota y la victoria quedan enteros. Durante la pelea no suenan los detalles del ambiente.
 - Cuánto superan los avisos al momento más fuerte de la música de la pelea, con 7 y 8, en dB (LUFS momentáneos) y **antes** de bajar la música:
 
 | Aviso | Sin corte | Con corte en 300 Hz |
 |---|---|---|
-| Manotazo | 5,8 | 3,7 |
-| Gota | 5,9 | 4,9 |
-| Ola | 6,6 | 5,6 |
+| Manotazo | 6,2 | 9,8 |
+| Gota | 6,2 | 10,9 |
+| Ola | 7,1 | 11,6 |
 
 - Mezclas de la página, generadas en Chrome, 25 veces cada una (las variaciones son al azar). Pico mayor:
 
 | Mezcla | Ajustes 7 y 8 | Ajustes 10 y 10 |
 |---|---|---|
 | Recorrido (30 s) | −2,1 dBFS, sin recorte | 0,0 dBFS, sin recorte |
-| Pelea (24 s) | −2,3 dBFS, sin recorte | −0,2 dBFS, sin recorte |
+| Pelea (24 s), versión anterior de la mezcla | −2,3 dBFS, sin recorte | −0,2 dBFS, sin recorte |
 
 - Varios sonidos fuertes a la vez con los volúmenes en 10, fuera de esas mezclas, podrían pasar el máximo en algún instante. Con 10 y 10 ya casi no queda margen.
 - **Parlantes chicos:** con un corte en 300 Hz, la aparición del monstruo pierde 3,9 dB (antes 8,6), su derrota 3,4 (antes 5,7), el enfurecimiento 2,6 (antes 4,1) y el aviso de manotazo 2,4 (antes 6,7).
 - **Variaciones:** los cinco pasos quedan a 0,7 dB entre sí (antes 5,5).
-- **Bucles:** cada archivo lleva medio segundo del bucle antes y después, y lo que sigue al tramo se funde con su inicio. Salto en la unión, medido con FFmpeg: 0,025 al recorrer, 0,022 en la pelea y 0,018 en el fondo, menor que los saltos normales de cada señal (0,046, 0,135 y 0,022). Que la unión no se note musicalmente hay que oírlo.
+- **Bucles:** cada archivo lleva medio segundo del bucle antes y después, y lo que sigue al tramo se funde con su inicio. Salto en la unión, medido con FFmpeg: 0,025 al recorrer, 0,014 en la pelea y 0,018 en el fondo, menor que los saltos grandes de cada señal (0,046, 0,036 y 0,022). Que la unión no se note musicalmente hay que oírlo.
 
 ## Qué cambió en la tercera versión
 
@@ -128,7 +130,7 @@ Entre un detalle y el siguiente pasan de 2,2 a 6,5 s; cada uno suena en un punto
 
 ## Cómo conectarlo (F2-05)
 
-Hecho en `src/escenas/SoundScene.ts`; queda como descripción de cómo suena. Diferencias: `music_boss` se corta en 400 ms (como en las mezclas de la página de escucha), el fondo cambia de nivel en 1500 ms y los sonidos que solo se oyen en la sala final (`isFightSound`) se piden al empezar a jugar, no al abrir la página.
+Hecho en `src/escenas/SoundScene.ts`; queda como descripción de cómo suena. Diferencias: `music_boss` usa los niveles de arriba y se corta en 400 ms (como en las mezclas de la página de escucha), el fondo cambia de nivel en 1500 ms y los sonidos que solo se oyen en la sala final (`isFightSound`) se piden al empezar a jugar, no al abrir la página.
 
 1. **Carga.** Para cada nombre de `files`: `this.load.audio(nombre, soundPath(nombre))`.
 2. **Variaciones.** Antes de tocar, `pickFile(id, anterior, Math.random)`: no repite el archivo recién usado. Guardar el último de cada evento.
@@ -145,12 +147,12 @@ Hecho en `src/escenas/SoundScene.ts`; queda como descripción de cómo suena. Di
 
 ## Peso y recodificación
 
-`public/audio/` pesa **1.604.349 bytes** en 69 archivos (música 884.000; ambiente 294.000; efectos 426.364). La música bajó de 96 a 68 kbit/s para hacer sitio al ambiente. El presupuesto de trabajo es 1,65 MB y lo comprueba una prueba.
+`public/audio/` pesa **1.572.685 bytes** en 69 archivos (música 842.459; ambiente 294.000; efectos 426.364). La música bajó de 96 a 68 kbit/s para hacer sitio al ambiente. El presupuesto de trabajo es 1,65 MB y lo comprueba una prueba.
 
 Los sonidos de la sala final se cargan después del título. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`). Medido con el sonido: 6,77 MB; con la biblioteca (PR 9), 7,18 MB.
 
 ```
-node herramientas/sonidos/crear.mjs                 # calidad normal (1,60 MB)
+node herramientas/sonidos/crear.mjs                 # calidad normal (1,57 MB)
 node herramientas/sonidos/crear.mjs --peso 900000   # más comprimido
 ```
 

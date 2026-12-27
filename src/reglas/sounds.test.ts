@@ -8,7 +8,9 @@ import {
   ambienceGain,
   DEFAULT_VOLUMES,
   DETAIL_IDS,
+  FIGHT_LEVELS,
   FILE_PEAK,
+  fightGain,
   gain,
   HEADROOM,
   MUSIC_DUCK,
@@ -107,7 +109,18 @@ test('the music drops under every warning of the monster', () => {
     expect(MUSIC_DUCK.sounds).toContain(id);
   }
   expect(MUSIC_DUCK.level).toBeGreaterThan(0);
-  expect(MUSIC_DUCK.level).toBeLessThanOrEqual(0.5);
+  expect(MUSIC_DUCK.level).toBeLessThan(1);
+});
+
+test('a fight lowers its effects but never the warnings', () => {
+  for (const [id, part] of Object.entries(FIGHT_LEVELS)) {
+    expect(MUSIC_DUCK.sounds, id).not.toContain(id);
+    expect(part, id).toBeLessThan(1);
+    expect(fightGain(id as SoundId, 8)).toBeCloseTo(
+      gain(id as SoundId, 8) * part,
+    );
+  }
+  expect(fightGain('boss_warn_1', 8)).toBe(gain('boss_warn_1', 8));
 });
 
 test('only the two music tracks loop, inside their files', () => {
