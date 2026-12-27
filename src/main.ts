@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { ArtScene } from './escenas/ArtScene';
 import { showFluency } from './escenas/fluencyPanel';
 import { LevelScene } from './escenas/LevelScene';
+import { MenuScene } from './escenas/MenuScene';
 import { RoomScene } from './escenas/RoomScene';
 import { SCREEN } from './reglas/contract';
 
@@ -17,6 +18,8 @@ const views = new Map<string | null, new () => Phaser.Scene>([
   ['sala', RoomScene],
 ]);
 
+const view = views.get(query.get('ver'));
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'juego',
@@ -26,6 +29,6 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { gamepad: true },
   physics: { default: 'arcade' },
-  scene: [views.get(query.get('ver')) ?? LevelScene],
+  scene: view ? [view] : [LevelScene, MenuScene],
 });
 if (query.get('medir') === '1') showFluency(game);
