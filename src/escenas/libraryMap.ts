@@ -16,6 +16,7 @@ export interface Placed {
 export const DEPTHS = {
   wall: 0.12,
   far: 0.32,
+  haze: 0.42,
   hall: 0.45,
   near: 0.6,
   front: 1.35,
@@ -253,6 +254,23 @@ export const BEAMS = [
   { x: 2750, size: 1.2 },
   { x: 3560, size: 1.5 },
 ] as const;
+
+/**
+ * Cracks of the roof, in the ground of the mouse: `x` is where what enters by
+ * them falls. None is over a puddle of ink nor in the final room, where only
+ * the drop of the monster may fall.
+ */
+export const CRACKS = [
+  { x: 300, wide: 38 },
+  { x: 1496, wide: 34 },
+  { x: 2770, wide: 46 },
+  { x: 4000, wide: 30 },
+  { x: 5760, wide: 44 },
+  { x: 7420, wide: 40 },
+  { x: 8130, wide: 32 },
+] as const;
+/** What enters by a crack goes this much to the left as it falls. */
+export const CRACK_LEAN = 0.1;
 
 /** Windows of the wall, which light the mist in front of them. */
 export const WINDOWS = [

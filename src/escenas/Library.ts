@@ -26,11 +26,13 @@ import {
   FOG,
   some,
 } from './haze';
-import { LIGHT_MAP, Lights, type Source } from './Lights';
+import { coldAt, LIGHT_MAP, Lights, type Source } from './Lights';
 import {
   AIR,
   BEAMS,
   BEAMS_OF_WOOD,
+  CRACK_LEAN,
+  CRACKS,
   DEPTHS,
   FAR,
   FRONT,
@@ -50,6 +52,7 @@ import {
   WINDOWS,
 } from './libraryMap';
 import { Mirror, type Surface } from './Mirrors';
+import { Mist } from './Mist';
 import { Materials } from './materials';
 
 const PIECES = 'biblioteca';
@@ -147,6 +150,7 @@ export class Library {
   private readonly lights: Lights;
   private readonly materials: Materials;
   private readonly fog: Bank[] = [];
+  private readonly mist: Mist;
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
   private readonly motes: Image[];
@@ -207,10 +211,16 @@ export class Library {
       .setScrollFactor(DEPTHS.wall, 1)
       .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
-    this.addFog('fog-a', 190, 400, { alpha: 0.75, drift: 6, depth: 0.42 });
+    this.addFog('fog-a', 190, 400, {
+      alpha: 0.75,
+      drift: 6,
+      depth: DEPTHS.haze,
+    });
     for (const placed of HALL) {
       this.stand(placed, DEPTHS.hall, WATER_LINE + 2);
     }
+    this.mist = new Mist(scene);
+    this.mist.addBack();
     for (const [i, placed] of NEAR.entries()) {
       const air = AIR.find(({ until }) => placed.x < until);
       const tint = air?.near ?? 0xffffff;
@@ -265,6 +275,7 @@ export class Library {
       edge.fillRect(left, top, right - left, 4);
     }
     // What shines by itself goes over the darkness.
+    this.mist.addLight(LIGHT_MAP);
     this.beams = BEAMS.map(({ x, size }) =>
       this.piece('beam', x, -30, size)
         .setScrollFactor(DEPTHS.far, 1)
@@ -736,12 +747,18 @@ export class Library {
   /** Beams, mist, dust and loose pages. All of it wraps around the screen. */
   private drawAir(time: number): void {
     const { scrollX } = this.scene.cameras.main;
+    const misty = effectOn('fog');
+    this.drawMist(scrollX);
     for (const [i, beam] of this.beams.entries()) {
-      beam.setAlpha(0.6 + 0.2 * Math.sin(time / 2300 + i * 1.9));
+      beam
+        .setVisible(!misty)
+        .setAlpha(0.6 + 0.2 * Math.sin(time / 2300 + i * 1.9));
     }
     for (const { image, drift, depth } of this.fog) {
       const x = scrollX * depth + (time / 1000) * drift;
       image.setTilePosition(x / image.tileScaleX, 0);
+      // The mist of the back takes the place of this bank.
+      image.setVisible(!misty || depth !== DEPTHS.haze);
     }
     const [width, height] = [SCREEN.width + 40, 620];
     for (const [i, mote] of this.motes.entries()) {
@@ -770,6 +787,22 @@ export class Library {
         .setScale(0.8, 0.8 * (0.55 + 0.45 * Math.abs(swing)))
         .setAlpha(Math.min(1, (1 - (fall % 1)) * 9));
     }
+  }
+
+  private drawMist(scrollX: number): void {
+    this.mist.draw(
+      [
+        ...CRACKS.map(({ x, wide }) => ({
+          x: x - scrollX + CRACK_LEAN * GROUND,
+          ...{ wide, lean: CRACK_LEAN, power: 0.5 },
+        })),
+        ...BEAMS.map(({ x, size }) => ({
+          x: x - scrollX * DEPTHS.far + 10,
+          ...{ wide: 62 * size, lean: 0.3, power: 0.36 },
+        })),
+      ],
+      coldAt(scrollX),
+    );
   }
 
   /** Flooded floor in the back, with light that slides on it. */

@@ -9,6 +9,10 @@ const { ADD, MULTIPLY } = Phaser.BlendModes;
 /** From this place of the camera the air is as cold as in the final room. */
 const COLD = { from: 5200, to: 7600 } as const;
 
+/** From 0 to 1, for a place of the camera. */
+export const coldAt = (scrollX: number): number =>
+  Phaser.Math.Clamp((scrollX - COLD.from) / (COLD.to - COLD.from), 0, 1);
+
 export interface Source {
   x: number;
   y: number;
@@ -149,11 +153,7 @@ export class Lights {
     const { scrollX } = this.scene.cameras.main;
     const { map } = this;
     if (!map) return;
-    const cold = Phaser.Math.Clamp(
-      (scrollX - COLD.from) / (COLD.to - COLD.from),
-      0,
-      1,
-    );
+    const cold = coldAt(scrollX);
     const corner = { originX: 0, originY: 0 };
     map.stamp('dark-warm', undefined, 0, 0, corner);
     if (cold > 0) {
