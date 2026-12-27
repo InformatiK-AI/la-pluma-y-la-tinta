@@ -14,7 +14,15 @@ import {
   PUDDLES,
 } from '../reglas/level';
 import { assetUrl } from './assets';
-import { COBWEB_SPAN, COBWEB_SPAN_WIDTH, COBWEBS, FOG, some } from './haze';
+import {
+  COBWEB_SIZE,
+  COBWEB_SPAN,
+  COBWEB_SPAN_WIDTH,
+  COBWEBS,
+  createContour,
+  FOG,
+  some,
+} from './haze';
 import { Lights, type Source } from './Lights';
 import {
   AIR,
@@ -80,6 +88,7 @@ interface Bank {
 }
 interface BlotView {
   body: Image;
+  contour: Image;
   cracks: Image[];
   flash: Image;
 }
@@ -167,7 +176,6 @@ export class Library {
     );
     this.gate = this.piece('gate', GATE.right + 8, 0);
     this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
-    this.blots = { thin: this.blot('thin'), big: this.blot('big') };
 
     this.lights = new Lights(scene, [
       ...WINDOWS.map((window) => ({
@@ -200,11 +208,8 @@ export class Library {
     this.watchers = WATCHERS.map(({ name, x, y }) =>
       this.piece(name, x, y).setScrollFactor(DEPTHS.near, 1),
     );
-    this.blots.thin.cracks = this.crack('thin');
-    this.blots.big.cracks = this.crack('big');
-    for (const name of BLOT_NAMES) {
-      scene.children.bringToTop(this.blots[name].flash);
-    }
+    // Over the darkness, so that they stand out from the shelves behind them.
+    this.blots = { thin: this.blot('thin'), big: this.blot('big') };
     this.pages = Array.from({ length: PAGES }, () =>
       this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
     );
@@ -264,7 +269,7 @@ export class Library {
     this.addFog('fog-a', 512, 130, { alpha: 0.2, drift: 19, depth: 1.12 });
     // Out of focus, in the corner where the level begins.
     scene.add
-      .image(-6, -14, COBWEBS[0])
+      .image(-6, -14, COBWEBS[3])
       .setOrigin(0)
       .setScale(1.7)
       .setAlpha(0.42)
@@ -392,17 +397,23 @@ export class Library {
         .setRotation(DegToRad(placed.turn ?? 0))
         .setScrollFactor(DEPTHS.near, 1);
     };
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const n = seed * 7 + i;
-      const x = reach * (1.7 * some(n) - 0.85);
+      const x = reach * (1.2 * some(n) - 0.6);
       const y = top * (0.15 + 0.8 * some(n + 40));
-      const size = 0.9 + 1.1 * some(n + 80);
+      const size = 0.7 + 0.65 * some(n + 80);
       this.own(
-        put(i === 1 ? 'mould' : 'stain', x, y)
+        put(i % 2 ? 'mould' : 'stain', x, y)
           .setScale(size, size * (1 + some(n + 120)))
-          .setAlpha(0.8),
+          .setAlpha(0.9),
       );
     }
+    // What dripped from the roof runs down from the cornice.
+    this.own(
+      put('runs', reach * (some(seed + 61) - 0.5), top + 8)
+        .setOrigin(0.5, 0)
+        .setScale(0.6 + 0.35 * some(seed + 71), 1.5 + 1.2 * some(seed + 81)),
+    );
     const cornice = put('dust', 0, top - 9).setOrigin(0.5, 0.8);
     this.own(cornice.setDisplaySize(reach * 2 + 60, 30));
     for (const side of [-1, 1]) {
@@ -411,10 +422,12 @@ export class Library {
       // Inside of the case on one side, and out of it on the other.
       const out = some(n + 19) < 0.45;
       const x = side * (out ? reach + 36 : reach + 17);
-      const web = put(COBWEBS[(seed + side + 3) % 3], x, top + (out ? 6 : 16));
+      const kind = COBWEBS[(seed * 2 + side + 1) % COBWEBS.length];
+      const web = put(kind, x, top + (out ? 6 : 16));
       const flip = out ? side < 0 : side > 0;
-      const size = 0.62 + 0.5 * some(n + 31);
-      this.own(web.setOrigin(0).setScale(flip ? -size : size, size));
+      const size = 0.6 + 0.55 * some(n + 31);
+      const tall = size * (0.75 + 0.5 * some(n + 43));
+      this.own(web.setOrigin(0).setScale(flip ? -size : size, tall));
     }
   }
 
@@ -437,25 +450,47 @@ export class Library {
   /** Damp and mould on the front of the ground and of the blocks. */
   private soil(): void {
     const { scene } = this;
-    for (let i = 0; i < 46; i++) {
-      const x = i * 224 + 150 * some(i);
-      const wide = 1 + 1.2 * some(i + 70);
-      if (GAPS.some(({ left, right }) => x > left - 90 && x < right + 90)) {
-        continue;
-      }
+    const near = (x: number, margin: number) =>
+      GAPS.some(({ left, right }) => x > left - margin && x < right + margin);
+    for (let i = 0; i < 58; i++) {
+      const x = i * 178 + 110 * some(i);
+      const wide = 0.7 + 0.7 * some(i + 70);
+      if (near(x, 128 * wide)) continue;
+      // Crusts that run down from the edge, and damp under them.
       this.own(
         scene.add
-          .image(x, GROUND + 58 + 40 * some(i + 9), i % 3 ? 'stain' : 'mould')
-          .setScale(wide, 0.62)
-          .setAlpha(i % 3 ? 0.85 : 0.5),
+          .image(x, GROUND + 7, 'runs')
+          .setOrigin(0.5, 0)
+          .setScale(i % 2 ? wide : -wide, 0.6 + 0.55 * some(i + 9)),
+      );
+      if (i % 2) continue;
+      this.own(
+        scene.add
+          .image(x + 60, GROUND + 60 + 24 * some(i + 19), 'mould')
+          .setScale(wide * 1.2, 0.6),
+      );
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = i * 305 + 190 * some(i + 27);
+      const wide = 0.45 + 0.6 * some(i + 37);
+      if (near(x, 128 * wide)) continue;
+      this.own(
+        scene.add
+          .image(x, GROUND + 2, 'silt')
+          .setOrigin(0.5, 1)
+          .setScale(i % 2 ? wide : -wide, 0.6 + 0.4 * some(i + 47)),
       );
     }
     for (const [i, { left, right, top, bottom }] of BLOCKS.entries()) {
       const web = scene.add
-        .image(i % 2 ? right - 3 : left + 3, top + 16, COBWEBS[i % 3])
+        .image(
+          i % 2 ? right - 3 : left + 3,
+          top + 16,
+          COBWEBS[(i * 3 + 1) % COBWEBS.length],
+        )
         .setOrigin(0)
         .setAlpha(0.75);
-      const size = Math.min(0.42, (bottom - top - 20) / 210);
+      const size = Math.min(0.42, (bottom - top - 20) / COBWEB_SIZE.height);
       this.own(web.setScale(i % 2 ? -size : size, size));
     }
   }
@@ -512,23 +547,19 @@ export class Library {
   private blot(name: BlotName): BlotView {
     const { left, top } = BLOTS[name].box;
     const at = (frame: string) => this.piece(frame, left, top);
+    const body = at(`blot-${name}`).setTint(0xd2d6cc);
+    const contour = this.scene.add
+      .image(left, top, createContour(this.scene, PIECES, `blot-${name}`))
+      .setOrigin(body.originX, body.originY);
     return {
-      body: at(`blot-${name}`),
-      cracks: [],
+      ...{ body, contour },
+      cracks: BLOTS[name].cracksAt.map((_, i) => at(`blot-${name}-${i + 1}`)),
       flash: at(`blot-${name}`).setBlendMode(Phaser.BlendModes.ADD),
     };
   }
 
-  /** The light of the cracks: over the darkness, unlike the blot. */
-  private crack(name: BlotName): Image[] {
-    const { left, top } = BLOTS[name].box;
-    return BLOTS[name].cracksAt.map((_, i) =>
-      this.piece(`blot-${name}-${i + 1}`, left, top),
-    );
-  }
-
   private drawBlot(name: BlotName, level: Level, time: number): void {
-    const { body, cracks, flash } = this.blots[name];
+    const { body, contour, cracks, flash } = this.blots[name];
     const { health, sinceHitMs } = level.blots[name];
     const { left, right, top, bottom } = BLOTS[name].box;
     const lost = this.health[name] - health;
@@ -553,7 +584,9 @@ export class Library {
     // A broken blot never returns.
     const whole = health > 0;
     const breath = 1 + 0.006 * Math.sin(time / 900);
-    body.setVisible(whole).setX(x).setScale(1, breath);
+    for (const image of [body, contour]) {
+      image.setVisible(whole).setX(x).setScale(1, breath);
+    }
     flash
       .setVisible(whole && shock > 0)
       .setX(x)

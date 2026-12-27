@@ -18,7 +18,8 @@ export const LIGHT_SIZE = 128;
 export const FOG = { width: 512, height: 128 } as const;
 /** The map of light has a quarter of the size of the screen. */
 export const MAP = { width: 320, height: 180, scale: 4 } as const;
-export const COBWEBS = ['cobweb-a', 'cobweb-b', 'cobweb-c'] as const;
+export const COBWEBS = Array.from({ length: 7 }, (_, i) => `cobweb-${i}`);
+export const COBWEB_SIZE = { width: 250, height: 220 } as const;
 export const COBWEB_SPAN = 'cobweb-span';
 export const COBWEB_SPAN_WIDTH = 356;
 
@@ -126,22 +127,18 @@ export function createHaze(scene: Phaser.Scene): void {
     const [u, v] = [x / 64 - 1, y / 64 - 1];
     const shape = clouds(x / 24, y / 24, 99, 21);
     const edge = 1 - Math.hypot(u, v);
-    const wet = Math.max(0, Math.min(1, (edge + shape * 1.1 - 0.75) * 5));
+    const wet = Math.max(0, Math.min(1, (edge + shape * 1.1 - 0.7) * 2.2));
     // Drier in the middle, with the dark ring that water leaves.
     const ring = 0.5 + 0.5 * Math.max(0, 1 - Math.abs(wet - 0.55) * 3);
     return [21, 20, 13, 210 * wet * ring];
   });
-  paint('mould', 128, 128, (x, y) => {
-    const edge = 1 - Math.hypot(x / 64 - 1, y / 64 - 1);
-    const patches = clouds(x / 15, y / 15, 99, 33);
-    const grains = noise(x / 2.2, y / 2.2, 99, 5);
-    const live = edge * 0.9 + patches - 0.86 + (grains - 0.5) * 0.35;
-    const tone = 0.75 + 0.5 * grains;
-    const alpha = Math.max(0, Math.min(1, live * 6)) * 215;
-    return [84 * tone, 90 * tone, 62 * tone, alpha * 0.8];
-  });
+  make('mould', 160, 160, mould);
+  make('runs', 256, 96, runs);
+  make('silt', 256, 26, silt);
   for (const [i, key] of COBWEBS.entries()) {
-    make(key, 240, 210, (context) => cobweb(context, 240, 210, i * 40 + 5));
+    make(key, COBWEB_SIZE.width, COBWEB_SIZE.height, (context) =>
+      cobweb(context, i * 53 + 5),
+    );
   }
   make(COBWEB_SPAN, 360, 130, hangingWeb);
   make('dust', 256, 30, dustHeap);
@@ -158,69 +155,217 @@ export function createHaze(scene: Phaser.Scene): void {
 
 const SILK = 'rgba(214, 214, 196, ';
 
-/** Threads from the corner at the top left, with old dust on them. */
-function cobweb(context: Context, w: number, h: number, seed: number): void {
-  const rays = 7;
-  const ends = Array.from({ length: rays }, (_, i) => {
-    const angle = ((i + 0.35 * some(seed + i)) / (rays - 0.75)) * (Math.PI / 2);
-    const reach = 0.72 + 0.28 * some(seed + i + 20);
-    return [
-      Math.min(w - 4, Math.cos(angle) * w * reach + 2),
-      Math.min(h - 4, Math.sin(angle) * h * reach + 2),
-    ] as const;
+/**
+ * Old web from the corner at the top left. No two sectors are the same: the
+ * threads miss their mark, whole parts have fallen and the rest hangs loose.
+ */
+function cobweb(context: Context, seed: number): void {
+  const { width, height } = COBWEB_SIZE;
+  const dice = (n: number) => some(seed + n * 1.7);
+  const rays = 5 + Math.floor(4 * dice(1));
+  // It does not reach the two edges, and some leave a wide gap between threads.
+  const from = 0.05 + 0.3 * dice(2);
+  const to = Math.PI / 2 - 0.04 - 0.3 * dice(3);
+  const gaps = Array.from({ length: rays - 1 }, (_, i) => 0.35 + dice(i + 10));
+  const all = gaps.reduce((sum, gap) => sum + gap, 0);
+  let next = from;
+  const threads = Array.from({ length: rays }, (_, i) => {
+    if (i > 0) next += ((to - from) * gaps[i - 1]) / all;
+    const turn = next;
+    const long = (0.42 + 0.56 * dice(i + 20)) * Math.min(width, height);
+    const bend = 26 * (dice(i + 30) - 0.35);
+    return (share: number): readonly [number, number] => {
+      const r = long * share;
+      const sag = bend * Math.sin(Math.PI * share) + 7 * share * share;
+      return [r * Math.cos(turn) + 2, r * Math.sin(turn) + sag + 2];
+    };
   });
-  const at = (i: number, share: number) =>
-    [ends[i][0] * share, ends[i][1] * share] as const;
-  // A dirty veil between the threads.
-  for (let i = 0; i < rays - 1; i++) {
-    const [ax, ay] = at(i, 0.86);
-    const [bx, by] = at(i + 1, 0.86);
-    context.fillStyle = `${SILK}${0.05 + 0.13 * some(seed + i + 60)})`;
-    context.beginPath();
-    context.moveTo(0, 0);
-    context.lineTo(ax, ay);
-    context.quadraticCurveTo((ax + bx) * 0.42, (ay + by) * 0.42, bx, by);
-    context.fill();
-  }
   context.lineCap = 'round';
-  for (const [x, y] of ends) {
-    context.strokeStyle = `${SILK}.85)`;
-    context.lineWidth = 1.9;
+  const line = (
+    [ax, ay]: readonly [number, number],
+    [bx, by]: readonly [number, number],
+    sag: number,
+    wide: number,
+    alpha: number,
+  ) => {
+    context.strokeStyle = `${SILK}${alpha.toFixed(2)})`;
+    context.lineWidth = wide;
     context.beginPath();
-    context.moveTo(0, 0);
-    context.quadraticCurveTo(x * 0.5, y * 0.5 + 5, x, y);
+    context.moveTo(ax, ay);
+    context.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag, bx, by);
     context.stroke();
+  };
+  for (const [i, thread] of threads.entries()) {
+    // Thick by the corner and as thin as a hair at the end.
+    for (let k = 0; k < 14; k++) {
+      const share = k / 14;
+      line(thread(share), thread(share + 1 / 14), 0, 2 - 1.3 * share, 0.85);
+    }
+    if (dice(i + 40) < 0.4) line(thread(0), thread(0.7), 9, 0.7, 0.4);
   }
-  for (let ring = 1; ring < 8; ring++) {
-    for (let i = 0; i < rays - 1; i++) {
-      // Some of the threads are broken.
-      if (some(seed + ring * 9 + i) < 0.16) continue;
-      const share = (ring / 8) ** 0.85 + 0.03 * some(seed + ring + i * 5);
-      const [ax, ay] = at(i, share);
-      const [bx, by] = at(i + 1, share);
-      context.strokeStyle = `${SILK}${0.5 + 0.35 * some(seed + ring * 3 + i)})`;
-      context.lineWidth = 1.1 + 0.9 * some(seed + i + ring * 7);
-      context.beginPath();
-      context.moveTo(ax, ay);
-      context.quadraticCurveTo((ax + bx) * 0.44, (ay + by) * 0.44, bx, by);
-      context.stroke();
+  for (let i = 0; i < rays - 1; i++) {
+    // How much is left of this part: from almost nothing to all of it.
+    const rest = 0.25 + 0.75 * dice(i + 50);
+    let share = 0.1 + 0.08 * dice(i + 60);
+    for (let k = 0; share < 0.95; k++) {
+      const n = 70 + i * 23 + k;
+      share += 0.055 + 0.085 * dice(n);
+      if (dice(n + 300) > rest) continue;
+      const a = threads[i](Math.min(1, share));
+      const b = threads[i + 1](
+        Math.min(1, share * (0.86 + 0.28 * dice(n + 400))),
+      );
+      const wide = 0.7 + 0.9 * dice(n + 500);
+      const alpha = 0.35 + 0.4 * dice(n + 600);
+      if (dice(n + 700) < 0.2) {
+        // Torn: it hangs from one side.
+        const [x, y] = dice(n + 800) < 0.5 ? a : b;
+        const drop = 8 + 24 * dice(n + 900);
+        line([x, y], [x + 5 * dice(n + 950), y + drop], 0, wide, alpha);
+        continue;
+      }
+      // Loose threads sag down instead of bending towards the corner.
+      line(a, b, 2 + 11 * dice(n + 1000) * share, wide, alpha);
     }
   }
-  // Loose ends that hang with lumps of dust.
-  for (let i = 0; i < 5; i++) {
-    const [x, y] = at(1 + (i % (rays - 1)), 0.45 + 0.4 * some(seed + i * 11));
-    const long = Math.min(h - y - 4, 16 + 34 * some(seed + i * 13));
-    context.strokeStyle = `${SILK}.6)`;
-    context.lineWidth = 1.5;
+  // Dust caught in the thickest part, in lumps with no edge.
+  for (let i = 0; i < 34; i++) {
+    const thread = threads[Math.floor(rays * dice(i + 1100))];
+    const [x, y] = thread(0.9 * dice(i + 1200) ** 1.5);
+    const r = 1 + 2.6 * dice(i + 1300) ** 2;
+    context.fillStyle = `${SILK}${(0.3 + 0.35 * dice(i + 1400)).toFixed(2)})`;
     context.beginPath();
-    context.moveTo(x, y);
-    context.quadraticCurveTo(x + 4, y + long / 2, x + 1, y + long);
-    context.stroke();
-    context.fillStyle = `${SILK}.75)`;
-    context.beginPath();
-    context.ellipse(x + 1, y + long, 2.2, 3.4, 0, 0, 7);
+    context.ellipse(x, y + r / 2, r * 0.8, r * 1.3, 0, 0, 7);
     context.fill();
   }
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = threads[Math.floor(rays * dice(i + 1500))](
+      0.4 + 0.5 * dice(i + 1600),
+    );
+    const drop = Math.min(height - y - 6, 14 + 44 * dice(i + 1700));
+    line([x, y], [x + 7 * (dice(i + 1800) - 0.5), y + drop], 0, 1.1, 0.55);
+  }
+}
+
+/** Colonies of damp: a dark soft patch, full of dots, that runs down. */
+function mould(context: Context): void {
+  const blur = (x: number, y: number, r: number, alpha: number) => {
+    const patch = context.createRadialGradient(x, y, 0, x, y, r);
+    patch.addColorStop(0, `rgba(15, 17, 11, ${alpha})`);
+    patch.addColorStop(0.55, `rgba(15, 17, 11, ${alpha * 0.6})`);
+    patch.addColorStop(1, 'rgba(15, 17, 11, 0)');
+    context.fillStyle = patch;
+    context.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  const heart = Array.from({ length: 6 }, (_, i) => [
+    80 + 72 * (some(i + 3) - 0.5),
+    70 + 78 * (some(i + 13) - 0.5),
+    20 + 20 * some(i + 23),
+  ]);
+  for (const [x, y, r] of heart) blur(x, y, r, 0.5);
+  for (let i = 0; i < 420; i++) {
+    const [x, y, r] = heart[i % heart.length];
+    const angle = 6.283 * some(i + 41);
+    const far = r * 1.25 * some(i + 501) ** 0.7;
+    const size = 0.5 + 2 * some(i + 951) ** 4;
+    // Dark in the middle and pale, like dust, where it still grows.
+    const pale = far > r * 0.4 && some(i + 1401) < 0.6;
+    context.fillStyle = pale
+      ? `rgba(146, 152, 118, ${0.25 + 0.3 * some(i + 1851)})`
+      : `rgba(12, 14, 9, ${0.5 + 0.4 * some(i + 1851)})`;
+    context.beginPath();
+    context.arc(
+      x + far * Math.cos(angle),
+      y + far * Math.sin(angle) + 3 * size,
+      size,
+      0,
+      7,
+    );
+    context.fill();
+  }
+}
+
+/** Dirty water that ran down a front and left its crust when it dried. */
+function runs(context: Context): void {
+  for (let i = 0; i < 26; i++) {
+    const x = 8 + 240 * some(i + 5);
+    const side = Math.sin((Math.PI * x) / 256);
+    const long = 12 + 76 * some(i + 35) ** 1.6 * side;
+    const wide = 2 + 7 * some(i + 65) * side;
+    const pale = i % 3 === 0;
+    const run = context.createLinearGradient(0, 0, 0, long);
+    const colour = pale ? '148, 141, 110' : '9, 10, 6';
+    run.addColorStop(0, `rgba(${colour}, ${pale ? 0.5 : 0.8})`);
+    run.addColorStop(0.7, `rgba(${colour}, ${pale ? 0.34 : 0.6})`);
+    run.addColorStop(1, `rgba(${colour}, 0)`);
+    context.fillStyle = run;
+    context.beginPath();
+    context.moveTo(x - wide, 0);
+    context.quadraticCurveTo(x - wide * 0.3, long * 0.4, x - 1, long);
+    context.lineTo(x + 1, long);
+    context.quadraticCurveTo(x + wide * 0.5, long * 0.3, x + wide, 0);
+    context.fill();
+  }
+}
+
+/** Mud, crumbs and wet dust that the water left on the floor. */
+function silt(context: Context): void {
+  context.fillStyle = 'rgba(38, 35, 25, .96)';
+  context.beginPath();
+  context.moveTo(0, 26);
+  for (let x = 0; x <= 256; x += 3) {
+    const side = Math.sin((Math.PI * x) / 256) ** 0.6;
+    context.lineTo(x, 26 - 25 * side * clouds(x / 26, 4, 99, 12) ** 1.4);
+  }
+  context.lineTo(256, 26);
+  context.fill();
+  for (let i = 0; i < 60; i++) {
+    const x = 10 + 236 * some(i + 7);
+    const y = 25 - 9 * some(i + 77) * Math.sin((Math.PI * x) / 256);
+    const tone = 46 + 60 * some(i + 147);
+    context.fillStyle = `rgb(${tone}, ${tone * 0.95}, ${tone * 0.72})`;
+    context.beginPath();
+    context.ellipse(x, y, 1 + 3 * some(i + 217), 0.8 + 1.3 * some(i), 0, 0, 7);
+    context.fill();
+  }
+}
+
+/** Thin pale contour of a drawing of an atlas, to tell it from the shelves. */
+export function createContour(
+  scene: Phaser.Scene,
+  atlas: string,
+  name: string,
+): string {
+  const key = `${name}-contour`;
+  if (scene.textures.exists(key)) return key;
+  const frame = scene.textures.getFrame(atlas, name);
+  if (!frame) return key;
+  const { cutX, cutY, cutWidth: width, cutHeight: height } = frame;
+  const canvas = scene.textures.createCanvas(key, width, height);
+  if (!canvas) return key;
+  const { context } = canvas;
+  const image = frame.source.image as CanvasImageSource;
+  const put = (dx: number, dy: number) =>
+    context.drawImage(
+      image,
+      ...([cutX, cutY, width, height, dx, dy, width, height] as const),
+    );
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * Math.PI) / 8;
+    put(2 * Math.cos(angle), 2 * Math.sin(angle));
+  }
+  context.globalCompositeOperation = 'source-in';
+  // Weaker by the floor, where the mist already shows the shape.
+  const shine = context.createLinearGradient(0, 0, 0, height);
+  shine.addColorStop(0, 'rgba(186, 198, 182, .62)');
+  shine.addColorStop(0.65, 'rgba(186, 198, 182, .62)');
+  shine.addColorStop(1, 'rgba(186, 198, 182, .2)');
+  context.fillStyle = shine;
+  context.fillRect(0, 0, width, height);
+  context.globalCompositeOperation = 'destination-out';
+  put(0, 0);
+  canvas.refresh();
+  return key;
 }
 
 /** Threads that sag between two high places, torn in most of their length. */
