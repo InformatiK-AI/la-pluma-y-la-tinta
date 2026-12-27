@@ -103,6 +103,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.library = new Library(this);
     this.fight = new FightView(this);
     this.view = new MouseView(this);
+    this.library.shade(this.fight.sprite, 330);
+    this.library.shade(this.view.sprite, 96);
     this.library.addFront();
     // Under the health bar of the monster and its attacks.
     this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);

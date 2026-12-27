@@ -55,6 +55,7 @@ import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
 import { Materials } from './materials';
 import { Rain } from './Rain';
+import { Shadows } from './Shadows';
 import { addPanes, FROM_ABOVE, FROM_WINDOW, SLANT } from './skyLight';
 
 const PIECES = 'biblioteca';
@@ -162,6 +163,7 @@ export class Library {
   private readonly fog: Bank[] = [];
   private readonly mist: Mist;
   private readonly rain: Rain;
+  private readonly shadows: Shadows;
   /** The sky behind the glass of the windows. */
   private readonly panes: Image[];
   private readonly blots: Record<BlotName, BlotView>;
@@ -252,11 +254,11 @@ export class Library {
     for (const { name, x } of NEAR) {
       const { width } = scene.textures.getFrame(PIECES, name);
       const wide = (width * 1.25) / this.meta.scales[name];
-      this.shade(x, WATER_LINE + 2, wide, 74, DEPTHS.near);
+      this.darken(x, WATER_LINE + 2, wide, 74, DEPTHS.near);
     }
     // Between the shelves and the roof.
     for (let x = 0; x < 6800; x += 420) {
-      this.shade(x, 0, 760, 250, DEPTHS.near);
+      this.darken(x, 0, 760, 250, DEPTHS.near);
     }
     for (const placed of [...BEAMS_OF_WOOD, ...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
@@ -269,11 +271,16 @@ export class Library {
     // The mist would hide it.
     this.flood = new Mirror(scene, FLOOD);
 
+    this.shadows = new Shadows(scene);
     this.drawGround();
-    for (const placed of LITTER) this.stand(placed, 1, LITTER_LINE);
+    for (const placed of LITTER) {
+      const image = this.stand(placed, 1, LITTER_LINE);
+      if (placed.name === 'post') this.shadows.add(image);
+    }
     this.soil();
     this.gate = this.piece('gate', GATE.right + 8, 0);
-    this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
+    this.shadows.add(this.piece('inkwell', CHECKPOINT_X, GROUND + 2));
+    this.shadows.addContacts();
 
     this.lights = new Lights(scene, [
       ...WINDOWS.map((window) => ({
@@ -314,6 +321,7 @@ export class Library {
     );
     // Over the darkness, so that they stand out from the shelves behind them.
     this.blots = { thin: this.blot('thin'), big: this.blot('big') };
+    for (const { body } of Object.values(this.blots)) this.shadows.add(body);
     this.pages = Array.from({ length: PAGES }, () =>
       this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
     );
@@ -411,6 +419,11 @@ export class Library {
       .setScrollFactor(0);
   }
 
+  /** It also leaves a shadow on what is behind, and on the ground. */
+  shade(sprite: Phaser.GameObjects.Sprite, wide: number): void {
+    this.shadows.add(sprite, wide);
+  }
+
   /** Forgets what was moving when the journey starts again. */
   restart(level: Level): void {
     this.gateMs = null;
@@ -459,7 +472,7 @@ export class Library {
     return this.own(image);
   }
 
-  private shade(
+  private darken(
     x: number,
     y: number,
     width: number,
@@ -709,19 +722,20 @@ export class Library {
     for (const { left, right, top, bottom } of BLOCKS) {
       const [middle, wide] = [(left + right) / 2, right - left];
       // Behind it, and on the ground at both sides.
-      this.shade(
+      this.darken(
         middle,
         (top + bottom) / 2 + 20,
         wide + 150,
         bottom - top + 90,
       );
-      this.shade(middle, GROUND, wide + 110, 40);
-      this.shade(middle, GROUND + 12, wide + 60, 60);
+      this.darken(middle, GROUND, wide + 110, 40);
+      this.darken(middle, GROUND + 12, wide + 60, 60);
     }
     for (const [i, { left, right, top }] of BLOCKS.entries()) {
       const { name, flip } = SOLIDS[i];
       // A mirrored drawing goes to the left of its point.
-      this.piece(name, flip ? right : left, top).setFlipX(flip);
+      const block = this.piece(name, flip ? right : left, top);
+      this.shadows.add(block.setFlipX(flip));
     }
   }
 
@@ -1092,6 +1106,7 @@ export class Library {
         ...{ radius: 200, power: pulse },
       });
     }
+    this.shadows.draw(this.lights, floorAt);
     this.lights.draw(time);
   }
 

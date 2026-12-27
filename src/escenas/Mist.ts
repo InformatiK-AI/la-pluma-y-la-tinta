@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
 import { effectOn } from './effects';
 import { MAP } from './haze';
+import { SHADOW_MAP } from './Shadows';
 
 const MAX_SHAFTS = 6;
 /** The two pictures: behind the shelves, and the light in the air. */
@@ -67,6 +68,7 @@ void main ()
 
 const LIGHT_FRAGMENT = `${COMMON}
 uniform sampler2D uLightMap;
+uniform sampler2D uShadowMap;
 /* Where each shaft enters, half its width, how much it leans, its power. */
 uniform vec4 uShafts[${MAX_SHAFTS}];
 /* Colour of each one. Black for the usual one. */
@@ -85,6 +87,8 @@ void main ()
     // Next to a big fire it stays short of white, so the flame still reads.
     color = color / (1.0 + 4.0 * max(color.r, max(color.g, color.b)));
     vec3 sky = mix(vec3(0.86, 0.88, 0.74), vec3(0.72, 0.88, 0.84), uCold);
+    // The air behind what stops the light is dark too.
+    color *= 1.0 - 0.75 * texture2D(uShadowMap, outTexCoord).a;
     vec3 beams = vec3(0.0);
     for (int i = 0; i < ${MAX_SHAFTS}; i++)
     {
@@ -136,7 +140,7 @@ export class Mist {
 
   /** Over the darkness, as it is light. */
   addLight(lightMap: string, flames: readonly Image[]): void {
-    const light = this.add(LIGHT, LIGHT_FRAGMENT, [lightMap]);
+    const light = this.add(LIGHT, LIGHT_FRAGMENT, [lightMap, SHADOW_MAP]);
     if (!light) return;
     light.setBlendMode(Phaser.BlendModes.SCREEN);
     // A flame is brighter than the air around it, never washed out by it.
@@ -156,7 +160,7 @@ export class Mist {
     const shader = scene.add.shader(
       {
         ...{ name: key, fragmentSource },
-        initialUniforms: { uLightMap: 0 },
+        initialUniforms: { uLightMap: 0, uShadowMap: 1 },
         setupUniforms: (set: (name: string, value: unknown) => void) => {
           set('uTime', (scene.time.now / 1000) % 3600);
           set('uScroll', scene.cameras.main.scrollX);
