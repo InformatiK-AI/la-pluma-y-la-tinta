@@ -21,7 +21,7 @@ const BAR = { y: 40, width: 440, height: 18, lost: 0x55504a } as const;
 const FLIGHT_RISE = 250;
 /** A little everywhere, and more near the head of the monster. */
 const AIR = {
-  least: 0.2,
+  least: 0.3,
   from: ARENA_X + 640,
   to: ARENA_X + 760,
   size: 250,

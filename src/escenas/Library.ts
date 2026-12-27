@@ -59,7 +59,7 @@ import { letLightThrough, Materials } from './materials';
 import { Particles } from './Particles';
 import { Rain } from './Rain';
 import { Shadows } from './Shadows';
-import { createSheets, SHEET_DETAIL } from './sheets';
+import { createSheets, NAIL, SHEET_DETAIL } from './sheets';
 import { addPanes, FROM_ABOVE, FROM_WINDOW, SLANT } from './skyLight';
 
 const PIECES = 'biblioteca';
@@ -260,11 +260,15 @@ export class Library {
     for (const { name, x } of NEAR) {
       const { width } = scene.textures.getFrame(PIECES, name);
       const wide = (width * 1.25) / this.meta.scales[name];
-      this.darken(x, WATER_LINE + 2, wide, 74, DEPTHS.near);
+      this.darken(x, WATER_LINE + 2, wide, 120, DEPTHS.near);
+      // Between one shelf and the next.
+      for (const side of [-0.4, 0.4]) {
+        this.darken(x + side * wide, 330, 150, 620, DEPTHS.near, 0.6);
+      }
     }
     // Between the shelves and the roof.
     for (let x = 0; x < 6800; x += 420) {
-      this.darken(x, 0, 760, 250, DEPTHS.near);
+      this.darken(x, 0, 760, 330, DEPTHS.near);
     }
     for (const placed of [...BEAMS_OF_WOOD, ...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
@@ -500,10 +504,12 @@ export class Library {
     width: number,
     height: number,
     depth = 1,
+    alpha = 1,
   ): void {
     const image = this.scene.add
       .image(x, y, 'contact')
       .setDisplaySize(width, height)
+      .setAlpha(alpha)
       .setScrollFactor(depth, 1);
     this.contacts.push(this.own(image));
   }
@@ -637,7 +643,11 @@ export class Library {
     return HANGINGS.map(({ name, x, y = 0, flip = false, size = 1 }) => {
       const sheet = scene.add
         .image(x, y, name)
-        .setOrigin(0.5, 0)
+        // It turns around its nail.
+        .setOrigin(
+          0.5,
+          NAIL / this.scene.textures.get(name).getSourceImage().height,
+        )
         .setScale(size / SHEET_DETAIL)
         .setFlipX(flip)
         .setScrollFactor(DEPTHS.near, 1);

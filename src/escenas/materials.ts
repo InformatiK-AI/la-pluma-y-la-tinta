@@ -82,7 +82,7 @@ vec4 applyMaterial (vec4 color, vec2 uv)
     vec3 glow = mix(vec3(1.0), light * 1.25, uLit);
     color.rgb *= mix(1.0, clamp(1.0 + 1.25 * side, 0.38, 2.3), uOn.x);
     // Where little light can enter: cracks, joints and what is under a board.
-    color.rgb *= mix(1.0, slope.a, uOn.z);
+    color.rgb *= mix(1.0, slope.a * sqrt(slope.a), uOn.z);
     // Wet stone and wood are darker, under a film that gives back the light.
     color.rgb *= 1.0 - 0.42 * wet;
     float film = wet * smoothstep(0.35, 0.9, power)
@@ -115,16 +115,18 @@ vec4 applySheet (vec4 color)
     vec3 light = texture2D(uLightMap, seen).rgb;
     float power = dot(light, vec3(0.3, 0.59, 0.11));
     vec3 paper = color.rgb / max(color.a, 0.001);
-    vec3 plain = paper * light * 0.62;
-    // It loses the cold part of the light on its way through the fibres.
+    // Old paper and cloth are grey: red and gold are only for the mouse.
+    vec3 pale = mix(light, vec3(power), 0.8);
+    vec3 plain = paper * pale * 0.4;
     float thin = dot(paper, vec3(0.3, 0.59, 0.11));
     float warm = smoothstep(-0.1, 0.25, (light.r - light.b) / (power + 0.01));
-    vec3 through = light * (0.35 + 0.65 * light)
-        * mix(vec3(1.0), mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.56), thin), warm);
-    through *= smoothstep(0.12, 0.8, thin) * mix(0.95, 1.6, warm) * smoothstep(0.2, 0.75, power);
-    vec3 lit = plain * 0.8 + through;
-    // Near a fire it stays amber instead of burning to yellow.
-    lit /= max(1.0, max(lit.r, max(lit.g, lit.b)));
+    // Beside the red fire it stays grey too.
+    warm *= smoothstep(0.35, 0.7, light.g / (light.r + 0.01));
+    vec3 through = mix(vec3(0.8, 0.87, 0.84), vec3(0.93, 0.85, 0.71), warm)
+        * smoothstep(0.05, 0.7, thin) * smoothstep(0.14, 0.75, power);
+    vec3 lit = plain * 0.8 + 0.56 * through;
+    // Never as bright as the mouse.
+    lit *= 0.52 / max(0.52, max(lit.r, max(lit.g, lit.b)));
     return vec4(mix(plain, lit, uThrough) * color.a, color.a);
 }`;
 
@@ -316,9 +318,9 @@ function createSlopes({ textures, renderer }: Phaser.Scene, key: string): void {
       map[p + 1] = slope(i - width, i + width);
       const over = Math.max(0, i - 7 * width);
       // Lower than what is around it, or under something that sticks out.
-      const crack = Math.max(0, broad[i] - fine[i]) * 5;
+      const crack = Math.max(0, broad[i] - fine[i]) * 6.5;
       const under = Math.max(0, wide[over] - wide[i]) * 4;
-      map[p + 3] = 255 * Math.max(0.12, 1 - crack - under);
+      map[p + 3] = 255 * Math.max(0.1, 1 - crack - under);
     }
   }
   for (const frame of Object.values(texture.frames)) {

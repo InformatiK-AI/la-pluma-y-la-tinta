@@ -13,13 +13,16 @@ const SIZE = {
   'sheet-cloth': { width: 132, height: 236 },
 } as const;
 export const SHEET_DETAIL = 1.5;
+/** Room over the sheet for its cord, and the nail that holds it. */
+const CORD = 58;
+export const NAIL = 9;
 
 export function createSheets({ textures }: Phaser.Scene): void {
   for (const [seed, key] of SHEETS.entries()) {
     if (textures.exists(key)) continue;
     const { width, height } = SIZE[key];
     const [w, h] = [width * SHEET_DETAIL, height * SHEET_DETAIL];
-    const canvas = textures.createCanvas(key, w, h);
+    const canvas = textures.createCanvas(key, w, h + CORD);
     if (!canvas) continue;
     const { context } = canvas;
     const cloth = key === 'sheet-cloth';
@@ -30,22 +33,70 @@ export function createSheets({ textures }: Phaser.Scene): void {
       const [x, y] = [p % w, Math.floor(p / w)];
       const [u, v] = [x / w, y / h];
       const cloud = noise(x / 34, y / 34, 999, seed + 5);
-      // Threads that cross in the cloth, and pulp in the paper.
-      const fibre = cloth
-        ? 0.5 + 0.25 * Math.sin(x * 2.1) + 0.25 * Math.sin(y * 1.9)
-        : noise(x / 2.2, y / 5, 999, seed + 9);
+      // Long threads in the cloth, and pulp in the paper.
+      const fibre = noise(x / (cloth ? 3 : 2.2), y / (cloth ? 60 : 5), 999, 9);
       const fold = cloth
-        ? 0.62 + 0.38 * Math.sin(u * 21 + 2.5 * noise(v * 3, u * 2, 99, 4))
+        ? 0.74 + 0.26 * Math.sin(u * 21 + 2.5 * noise(v * 3, u * 2, 99, 4))
         : 1 - 0.35 * Math.max(0, 1 - Math.abs(v - 0.5) * 26);
       const thin = (0.5 + 0.34 * cloud + 0.16 * fibre) * fold;
       const ink = 1 - (0.86 * data[p * 4 + 3]) / 255;
-      const colour = cloth ? [206, 178, 138] : [236, 214, 164];
+      const colour = cloth ? [196, 184, 160] : [226, 212, 180];
       for (let i = 0; i < 3; i++) data[p * 4 + i] = colour[i] * thin * ink;
       data[p * 4 + 3] = 255 * whole(u, v, cloth, seed);
     }
-    context.putImageData(image, 0, 0);
+    context.clearRect(0, 0, w, h);
+    context.putImageData(image, 0, CORD);
+    hold(context, w, cloth);
     canvas.refresh();
   }
+}
+
+/** A cord from a nail to both corners, and a stick along the cloth. */
+function hold(
+  context: CanvasRenderingContext2D,
+  w: number,
+  cloth: boolean,
+): void {
+  const [left, right] = cloth ? [0.02, 0.98] : [0.1, 0.9];
+  const stroke = (colour: string, wide: number, points: number[][]) => {
+    context.strokeStyle = colour;
+    context.lineWidth = wide;
+    context.lineCap = 'round';
+    context.beginPath();
+    for (const [x, y] of points) context.lineTo(x, y);
+    context.stroke();
+  };
+  const cord = [
+    [w * left, CORD + 6],
+    [w / 2, NAIL],
+    [w * right, CORD + 6],
+  ];
+  stroke('#1b1712', 6, cord);
+  stroke('#b5a88c', 3, cord);
+  if (cloth) {
+    const stick = [
+      [5, CORD + 7],
+      [w - 5, CORD + 7],
+    ];
+    stroke('#1b1712', 11, stick);
+    stroke('#8d8068', 6, stick);
+  } else {
+    // A knot in each corner.
+    for (const share of [left, right]) {
+      context.fillStyle = '#1b1712';
+      context.beginPath();
+      context.arc(w * share, CORD + 7, 5, 0, 7);
+      context.fill();
+    }
+  }
+  context.fillStyle = '#1b1712';
+  context.beginPath();
+  context.arc(w / 2, NAIL, 8, 0, 7);
+  context.fill();
+  context.fillStyle = '#c9bfa8';
+  context.beginPath();
+  context.arc(w / 2 - 1, NAIL - 2, 4, 0, 7);
+  context.fill();
 }
 
 /** 1 inside of the sheet and 0 where it is torn. */
@@ -61,7 +112,7 @@ function whole(u: number, v: number, cloth: boolean, seed: number): number {
     ...[(u - side) * 60, (1 - side - u) * 60],
     ...[(v - 0.012) * 90, (1 - end - v) * 60],
   );
-  for (let i = 0; i < (cloth ? 7 : 2); i++) {
+  for (let i = 0; i < (cloth ? 3 : 2); i++) {
     // What the moths ate.
     const [x, y] = [0.14 + 0.72 * some(seed * 9 + i), 0.2 + 0.6 * some(i + 61)];
     const hole = (0.014 + 0.03 * some(i + 71)) * (1 + 0.5 * rag(u + v, 3));
@@ -81,14 +132,27 @@ function write(
   context.strokeStyle = '#000';
   context.lineCap = 'round';
   if (plan) {
+    // Rooms and corridors with their doors, and a stair.
     context.lineWidth = 3;
-    context.strokeRect(w * 0.12, h * 0.16, w * 0.5, h * 0.62);
+    const walls = [
+      [0.1, 0.18, 0.34, 0.18, 0.34, 0.42],
+      [0.34, 0.54, 0.34, 0.8, 0.1, 0.8, 0.1, 0.18],
+      [0.1, 0.56, 0.22, 0.56],
+      [0.34, 0.3, 0.6, 0.3, 0.6, 0.5],
+      [0.34, 0.68, 0.6, 0.68, 0.6, 0.6],
+      [0.46, 0.68, 0.46, 0.84, 0.6, 0.84, 0.6, 0.68],
+    ];
     context.beginPath();
-    context.arc(w * 0.37, h * 0.47, h * 0.2, 0, 7);
-    context.moveTo(w * 0.12, h * 0.47);
-    context.lineTo(w * 0.62, h * 0.47);
-    context.moveTo(w * 0.37, h * 0.16);
-    context.lineTo(w * 0.37, h * 0.78);
+    for (const [x, y, ...rest] of walls) {
+      context.moveTo(w * x, h * y);
+      for (let i = 0; i < rest.length; i += 2) {
+        context.lineTo(w * rest[i], h * rest[i + 1]);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      context.moveTo(w * (0.13 + 0.025 * i), h * 0.64);
+      context.lineTo(w * (0.13 + 0.025 * i), h * 0.76);
+    }
     context.stroke();
   }
   const [left, right] = plan ? [0.68, 0.9] : [0.14, 0.86];

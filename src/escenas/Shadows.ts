@@ -19,7 +19,7 @@ const COPIES = [
   [-1, -0.7],
 ] as const;
 /** The shelves are this much behind, and no shadow leaves its owner. */
-const BEHIND = { share: 0.55, most: 150, soft: 12, dark: 0.36 } as const;
+const BEHIND = { share: 0.55, most: 165, soft: 12, dark: 0.44 } as const;
 
 /** Around the mouse, in pixels. */
 const CLEAR = 150;
@@ -49,7 +49,7 @@ export class Shadows {
     this.image = scene.add
       .image(SCREEN.width / 2, SCREEN.height / 2, SHADOW_MAP)
       .setScale(MAP.scale * 1.02)
-      .setAlpha(0.8)
+      .setAlpha(0.92)
       .setScrollFactor(0);
   }
 

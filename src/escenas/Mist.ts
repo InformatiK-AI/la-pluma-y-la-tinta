@@ -88,7 +88,7 @@ void main ()
     color = color / (1.0 + 4.0 * max(color.r, max(color.g, color.b)));
     vec3 sky = mix(vec3(0.86, 0.88, 0.74), vec3(0.72, 0.88, 0.84), uCold);
     // The air behind what stops the light is dark too.
-    color *= 1.0 - 0.75 * texture2D(uShadowMap, outTexCoord).a;
+    color *= 1.0 - 0.88 * texture2D(uShadowMap, outTexCoord).a;
     vec3 beams = vec3(0.0);
     for (int i = 0; i < ${MAX_SHAFTS}; i++)
     {
