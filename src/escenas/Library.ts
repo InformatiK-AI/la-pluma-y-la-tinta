@@ -15,6 +15,7 @@ import {
 } from '../reglas/level';
 import type { Puddle } from '../reglas/mouse';
 import { assetUrl } from './assets';
+import { effectOn } from './effects';
 import { addFlame, flicker, liveFlame } from './fire';
 import {
   COBWEB_SIZE,
@@ -48,6 +49,7 @@ import {
   WEBS,
   WINDOWS,
 } from './libraryMap';
+import { Mirror, type Surface } from './Mirrors';
 import { Materials } from './materials';
 
 const PIECES = 'biblioteca';
@@ -83,6 +85,24 @@ const INKWELL_FLAMES = [
 const MOTES = 64;
 const PAGES = 3;
 const GLINTS = 30;
+
+/** Far and flooded, deep in a gap, wet ink and damp stone. */
+const FLOOD: Surface = {
+  ...{ line: WATER_LINE, top: WATER_LINE, height: GROUND - WATER_LINE + 4 },
+  ...{ bend: 0.04, wave: 4, cover: 0.9, tint: [1, 1.02, 0.96, 0.85] },
+};
+const DEPTH_OF_GAP: Surface = {
+  ...{ line: WATER_TOP, top: WATER_TOP, height: SCREEN.height - WATER_TOP },
+  ...{ bend: 0.014, wave: 4, cover: 0.85, tint: [0.76, 0.84, 0.74, 0.5] },
+};
+const WET_INK: Surface = {
+  ...{ line: GROUND - 8, top: GROUND - 8, height: 24, round: true },
+  ...{ bend: 0.2, wave: 2.5, cover: 0.75, tint: [0.5, 0.86, 1.3, 0.72] },
+};
+const DAMP: Surface = {
+  ...{ line: GROUND, top: GROUND + 4, height: 84, fade: 84 },
+  ...{ bend: 0.006, wave: 2, cover: 0.5, tint: [0.94, 0.94, 0.9, 0.72] },
+};
 
 const { DegToRad, Linear } = Phaser.Math;
 /** Drawing of each block of the level, in their order. */
@@ -136,6 +156,12 @@ export class Library {
     [];
   private readonly watchers: Image[];
   private readonly backWater: Phaser.GameObjects.Graphics;
+  /** Painted reflections, for when there are no real ones. */
+  private readonly painted: Image[] = [];
+  private readonly flood: Mirror;
+  private gapMirrors: Mirror[] = [];
+  private dampStone: Mirror[] = [];
+  private inkMirrors: Mirror[] = [];
   private readonly gate: Image;
   private readonly flame: Image[];
   private readonly flameLight: Image;
@@ -188,7 +214,7 @@ export class Library {
     for (const [i, placed] of NEAR.entries()) {
       const air = AIR.find(({ until }) => placed.x < until);
       const tint = air?.near ?? 0xffffff;
-      this.reflect(placed).setTint(tint);
+      this.painted.push(this.reflect(placed).setTint(tint));
       this.stand(placed, DEPTHS.near, WATER_LINE).setTint(tint);
       this.age(placed, i);
     }
@@ -203,6 +229,8 @@ export class Library {
     // Over the shelves, whose feet are under it.
     this.backWater = scene.add.graphics().setScrollFactor(DEPTHS.near, 1);
     this.addFog('fog-b', 380, 250, { alpha: 0.95, drift: -11, depth: 0.8 });
+    // The mist would hide it.
+    this.flood = new Mirror(scene, FLOOD);
 
     this.drawGround();
     for (const placed of LITTER) this.stand(placed, 1, LITTER_LINE);
@@ -275,6 +303,7 @@ export class Library {
   /** What covers the mouse. Call it after creating the mouse. */
   addFront(): void {
     const { scene } = this;
+    this.dampStone = FLOORS.map(() => new Mirror(scene, DAMP));
     this.puddles = PUDDLES.map(({ left, right }) => {
       const x = (left + right) / 2;
       return {
@@ -285,6 +314,10 @@ export class Library {
     this.spilt = Array.from({ length: MAX_PUDDLES }, () =>
       this.piece('puddle', 0, GROUND + 4).setVisible(false),
     );
+    this.inkMirrors = [...PUDDLES, ...this.spilt].map(
+      () => new Mirror(scene, WET_INK),
+    );
+    this.gapMirrors = GAPS.map(() => new Mirror(scene, DEPTH_OF_GAP));
     this.water = scene.add.graphics();
     this.drops = scene.add.particles(0, 0, PIECES, {
       frame: 'drop',
@@ -348,6 +381,7 @@ export class Library {
     for (const name of BLOT_NAMES) this.drawBlot(name, level, time);
     this.drawPuddles(level, time);
     this.drawWater(level, time);
+    this.drawMirrors(level);
     this.drawFlame(level.checkpointMs, time);
     this.drawGate(level.arenaClosed, delta);
     this.drawLeaks(time);
@@ -749,6 +783,28 @@ export class Library {
         .fillStyle(WATER_LIGHT, 0.25 + 0.4 * (0.5 + 0.5 * wave))
         .fillEllipse(start + wrap(x, 1500) - 110, y, wide, 1.6 + 2 * depth, 12);
     }
+  }
+
+  /** Each surface shows what is over it, if it is on the screen. */
+  private drawMirrors({ puddles, fight }: Level): void {
+    const { scrollX } = this.scene.cameras.main;
+    this.flood.show(0, SCREEN.width, scrollX * DEPTHS.near);
+    for (const [i, { left, right }] of GAPS.entries()) {
+      this.gapMirrors[i].show(left - scrollX, right - scrollX, scrollX);
+    }
+    for (const [i, { left, right, top }] of FLOORS.entries()) {
+      const wet = top === GROUND;
+      this.dampStone[i].show(left - scrollX, right - scrollX, scrollX, wet);
+    }
+    const ink = [...PUDDLES, ...(fight?.puddles ?? [])];
+    for (const [i, mirror] of this.inkMirrors.entries()) {
+      const puddle = ink[i];
+      const wet = puddle !== undefined && (puddles[i] ?? null) === null;
+      const [left, right] = wet ? [puddle.left, puddle.right] : [0, 0];
+      mirror.show(left - 4 - scrollX, right + 4 - scrollX, scrollX, wet);
+    }
+    if (!effectOn('reflections')) return;
+    for (const image of this.painted) image.setVisible(false);
   }
 
   private drawPuddles(level: Level, time: number): void {

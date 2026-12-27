@@ -27,6 +27,7 @@ import { tell } from './gameEvents';
 import { INK, PUDDLE_INK, PUDDLE_LIGHT, writeText } from './grey';
 import { Library } from './Library';
 import { type Journey, MENU, type MenuData } from './MenuScene';
+import { LastFrame } from './Mirrors';
 import { MouseView } from './MouseView';
 import { playControls as CONTROLS } from './settings';
 
@@ -70,6 +71,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
   private view!: MouseView;
   private library!: Library;
   private fight!: FightView;
+  private lastFrame!: LastFrame;
   private plate!: Phaser.GameObjects.Image;
   private hud!: Phaser.GameObjects.Graphics;
   private text!: Phaser.GameObjects.Text;
@@ -100,6 +102,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     // Under the health bar of the monster and its attacks.
     this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
     this.fight.addFront();
+    this.lastFrame = new LastFrame(this);
     this.writeSigns();
 
     this.hud = this.add.graphics().setScrollFactor(0);
@@ -222,6 +225,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.fight.draw(level, time, delta, this.clock.blend);
 
     this.library.draw(level, time, delta);
+    this.lastFrame.draw();
     this.drawHud(time);
     this.writeTexts(delta);
   }
