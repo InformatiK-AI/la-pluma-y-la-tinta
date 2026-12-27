@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La pluma y la tinta: sonidos, tercera versión</title>
+<style>
+body { font-family: Georgia, serif; background: #ece2cc; color: #2b2118; margin: 0 auto; max-width: 760px; padding: 24px 16px 60px; line-height: 1.45; }
+h1 { margin-bottom: 4px; }
+h2 { border-bottom: 2px solid #2b2118; margin-top: 32px; }
+button { font: inherit; padding: 6px 14px; border: 2px solid #2b2118; border-radius: 8px; background: #fbf6ea; color: inherit; cursor: pointer; }
+button:hover { background: #fff; }
+button.on { background: #2b2118; color: #fbf6ea; }
+.sound { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid #b9a98a; }
+.play { display: flex; flex-direction: column; gap: 6px; align-self: start; }
+.tag { background: #7a2e1d; color: #fbf6ea; border-radius: 6px; padding: 1px 8px; font-size: 0.8em; white-space: nowrap; }
+.sound.changed { border-left: 6px solid #7a2e1d; padding-left: 10px; }
+.only-changed .sound:not(.changed) { display: none; }
+.rate label { margin-right: 10px; white-space: nowrap; }
+input[type="text"], textarea { font: inherit; width: 100%; box-sizing: border-box; background: #fbf6ea; border: 1px solid #8a7a60; border-radius: 6px; padding: 5px 8px; }
+pre { white-space: pre-wrap; font-size: 0.85em; }
+.box { background: #fbf6ea; border: 2px solid #2b2118; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Sonidos de La pluma y la tinta: tercera versión</h1>
+<p>Esta ronda es para <b>el ambiente y la música</b>, lo que menos te convencía de la versión que calificaste con 4. Lo nuevo o cambiado lleva la marca <span class="tag">Cambiado</span>. Quien lo preparó no puede escuchar: solo midió. Tu oído decide.</p>
+<p><b>Ambiente:</b> agua y aire grave que suenan siempre, y gotas, crujidos, papel, burbujas y lamentos que el juego suelta al azar. <b>Música:</b> pistas nuevas de dominio público; para recorrer y para la pelea hay tres opciones. La A está puesta en el juego. Marca <b>Prefiero esta</b>: las mezclas pasan a usar tu elección y queda escrita en el texto para copiar.</p>
+<p><label><input type="checkbox" id="only"> Mostrar solo lo que cambió</label></p>
+<p>Usa audífonos si puedes, y prueba también con los parlantes de tu equipo. Empieza por las dos mezclas, el ambiente y la música. La casilla de arriba deja a la vista solo lo cambiado.</p>
+<p>Califica de 1 (malo) a 5 (muy bueno). No hace falta calificar todo. En los sonidos que se repiten, cada vez suena una variación distinta. Al final, copia el texto y pégalo en la conversación.</p>
+<div class="box">
+  <p><b>Volumen del juego</b> (empieza igual que en el juego)</p>
+  <label>Música <input type="range" id="music" min="0" max="10"> <output id="music-value"></output></label><br>
+  <label>Efectos <input type="range" id="sfx" min="0" max="10"> <output id="sfx-value"></output></label>
+  <p><button type="button" id="stop">Detener todo</button> <span id="status">Preparando los sonidos…</span></p>
+</div>
+<main id="list"></main>
+<h2>Tu respuesta</h2>
+<p><label>Comentario general<textarea id="general" rows="3"></textarea></label></p>
+<p><button type="button" id="copy">Copiar respuesta</button> <span id="copied"></span></p>
+<textarea id="answer" rows="10" readonly></textarea>
+<details>
+  <summary>De dónde salen los sonidos</summary>
+  <p>Todos son de dominio público (CC0), casi todos de OpenGameArt: paquetes de rubberduck, artisticdude, StarNinjas, Luckius, qubodup, trazzz123, JaggedStone, Independent.nu y AntumDeluge, y la orquesta VSCO 2 CE de Versilian Studios.</p>
+  <p>Música al recorrer: A, Underwater Theme II, de Cleyton Kauffman; B, Ruined City Theme, de Cleyton Kauffman; C, Crystal Cave, de cynicmusic; la anterior, Aquaria, de cynicmusic.</p>
+  <p>Música de la pelea: A, Epic Boss Battle, de Juhani Junkala; B, Epic Endgame Cinematic, de cynicmusic; C, Sinister Boss Appears, de cynicmusic; la anterior, composición propia.</p>
+</details>
+<script>/*AUDIO*/</script>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>
