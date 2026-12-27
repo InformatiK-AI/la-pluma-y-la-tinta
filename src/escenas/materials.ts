@@ -24,6 +24,8 @@ const SHINE: Record<string, number> = {
 /** The map of slopes is smaller than the drawing: it has to be soft. */
 const SHRINK = 2;
 const STEEP = 1300;
+/** Drawings with a foot on the floor. */
+const STANDING = /^(near|tomes|fallen|column|pedestal|desk|stair|reader|post)/;
 
 /** What each way to draw does with the light. */
 const HEADER = `
@@ -31,8 +33,8 @@ uniform sampler2D uSlopes;
 uniform sampler2D uLightMap;
 uniform vec2 uScreen;
 uniform float uLit;
-/* Relief and where there is water, each from 0 to 1. */
-uniform vec2 uOn;
+/* Relief, water and shade of the corners, each from 0 to 1. */
+uniform vec3 uOn;
 /* Place of the camera, for what repeats along the ground; or less than 0. */
 uniform float uMoved;
 float wetAt (vec2 uv)
@@ -79,6 +81,8 @@ vec4 applyMaterial (vec4 color, vec2 uv)
     gleam *= mix(shine * mix(1.0, 0.3, uOn.y), 1.5, wet);
     vec3 glow = mix(vec3(1.0), light * 1.25, uLit);
     color.rgb *= mix(1.0, clamp(1.0 + 1.25 * side, 0.38, 2.3), uOn.x);
+    // Where little light can enter: cracks, joints and what is under a board.
+    color.rgb *= mix(1.0, slope.a, uOn.z);
     // Wet stone and wood are darker, under a film that gives back the light.
     color.rgb *= 1.0 - 0.42 * wet;
     float film = wet * smoothstep(0.35, 0.9, power)
@@ -143,7 +147,11 @@ function withMaterial(
       const set = (key: string, value: unknown) =>
         this.programManager.setUniform(key, value as number);
       set('uScreen', [context.width, context.height]);
-      set('uOn', [+effectOn('materials'), +effectOn('roughness')]);
+      set('uOn', [
+        +effectOn('materials'),
+        +effectOn('roughness'),
+        +effectOn('occlusion'),
+      ]);
       set('uMoved', name === 'MaterialTile' ? moved : -1);
     }
 
@@ -171,69 +179,94 @@ function withMaterial(
 const wrapperOf = (scene: Phaser.Scene, key: string): Wrapper =>
   scene.textures.get(key).source[0].glTexture as Wrapper;
 
-/** Reads the drawing as if what is lighter were also higher. */
-function createSlopes(scene: Phaser.Scene, key: string): void {
-  const texture = scene.textures.get(key);
+/**
+ * Reads the drawing as if what is lighter were also higher. Red and green have
+ * the slope, blue the shine and alpha how much open air each point has.
+ */
+function createSlopes({ textures, renderer }: Phaser.Scene, key: string): void {
+  const own = textures.get(key).source[0].glTexture as Wrapper;
+  if (slopesOf.has(own)) return;
+  const texture = textures.get(key);
   const image = texture.getSourceImage() as CanvasImageSource & {
     width: number;
     height: number;
   };
   const width = Math.ceil(image.width / SHRINK);
   const height = Math.ceil(image.height / SHRINK);
-  const name = `${key}-slopes`;
-  const canvas = scene.textures.exists(name)
-    ? null
-    : scene.textures.createCanvas(name, width, height);
-  if (canvas) {
-    const pixels = (share: number) => {
-      // Smaller and back again is a cheap blur.
-      const small = document.createElement('canvas');
-      small.width = Math.ceil(width / share);
-      small.height = Math.ceil(height / share);
-      small.getContext('2d')?.drawImage(image, 0, 0, small.width, small.height);
-      const { context } = canvas;
-      context.clearRect(0, 0, width, height);
-      context.drawImage(small, 0, 0, width, height);
-      return context.getImageData(0, 0, width, height).data;
+  const heights = (share: number, own: number) => {
+    // Smaller and back again is a cheap blur.
+    const draw = (from: CanvasImageSource, w: number, h: number) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context?.drawImage(from, 0, 0, w, h);
+      return { canvas, context };
     };
-    const [fine, wide] = [pixels(1), pixels(5)];
+    const small = draw(
+      image,
+      Math.ceil(width / share),
+      Math.ceil(height / share),
+    );
+    const data = draw(small.canvas, width, height).context?.getImageData(
+      ...([0, 0, width, height] as const),
+    ).data;
     const high = new Float32Array(width * height);
+    if (!data) return high;
     for (let i = 0, p = 0; i < high.length; i++, p += 4) {
-      const grey = (data: Uint8ClampedArray) =>
-        ((0.3 * data[p] + 0.59 * data[p + 1] + 0.11 * data[p + 2]) *
-          data[p + 3]) /
-        65025;
-      high[i] =
-        0.3 * grey(fine) + 1.3 * grey(wide) + (0.35 * wide[p + 3]) / 255;
+      const grey = 0.3 * data[p] + 0.59 * data[p + 1] + 0.11 * data[p + 2];
+      high[i] = (grey * data[p + 3]) / 65025 + (own * data[p + 3]) / 255;
     }
-    const map = canvas.context.createImageData(width, height);
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        const i = y * width + x;
-        const p = i * 4;
-        map.data[p] = 128 + STEEP * (high[i + 1] - high[i - 1]);
-        map.data[p + 1] = 128 + STEEP * (high[i - width] - high[i + width]);
-        map.data[p + 3] = 255;
-      }
+    return high;
+  };
+  const [fine, wide, broad] = [heights(1, 0), heights(5, 0.27), heights(14, 0)];
+  const map = new Uint8Array(width * height * 4);
+  const high = (i: number) => 0.3 * fine[i] + 1.3 * wide[i];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const i = y * width + x;
+      const p = i * 4;
+      const slope = (a: number, b: number) =>
+        Math.max(0, Math.min(255, 128 + STEEP * (high(a) - high(b))));
+      map[p] = slope(i + 1, i - 1);
+      map[p + 1] = slope(i - width, i + width);
+      const over = Math.max(0, i - 7 * width);
+      // Lower than what is around it, or under something that sticks out.
+      const crack = Math.max(0, broad[i] - fine[i]) * 5;
+      const under = Math.max(0, wide[over] - wide[i]) * 4;
+      map[p + 3] = 255 * Math.max(0.12, 1 - crack - under);
     }
-    for (const frame of Object.values(texture.frames)) {
-      const { cutX, cutY, cutWidth, cutHeight } =
-        frame as Phaser.Textures.Frame;
-      const shine =
-        255 * (SHINE[frame.name === '__BASE' ? key : frame.name] ?? 0);
-      if (shine === 0) continue;
-      const right = Math.min(width, Math.ceil((cutX + cutWidth) / SHRINK));
-      const bottom = Math.min(height, Math.ceil((cutY + cutHeight) / SHRINK));
-      for (let y = Math.floor(cutY / SHRINK); y < bottom; y++) {
-        for (let x = Math.floor(cutX / SHRINK); x < right; x++) {
-          map.data[(y * width + x) * 4 + 2] = shine;
-        }
-      }
-    }
-    canvas.context.putImageData(map, 0, 0);
-    canvas.refresh();
   }
-  slopesOf.set(wrapperOf(scene, key), wrapperOf(scene, name));
+  for (const frame of Object.values(texture.frames)) {
+    const { cutX, cutY, cutWidth, cutHeight, name } =
+      frame as Phaser.Textures.Frame;
+    const base = name === '__BASE' ? key : name;
+    const shine = 255 * (SHINE[base] ?? 0);
+    if (shine === 0) continue;
+    const right = Math.min(width, Math.ceil((cutX + cutWidth) / SHRINK));
+    const bottom = Math.min(height, Math.ceil((cutY + cutHeight) / SHRINK));
+    const top = Math.floor(cutY / SHRINK);
+    const foot = STANDING.test(base) ? 0.85 : 0;
+    for (let y = top; y < bottom; y++) {
+      // What stands on the floor gets little light at its foot.
+      const low = Math.max(0, (y - top) / (bottom - top) - 0.55) / 0.45;
+      for (let x = Math.floor(cutX / SHRINK); x < right; x++) {
+        const p = (y * width + x) * 4;
+        map[p + 2] = shine;
+        map[p + 3] *= 1 - foot * low ** 1.5;
+      }
+    }
+  }
+  const { gl } = renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+  const edge = gl.CLAMP_TO_EDGE;
+  const slopes = (
+    renderer as Phaser.Renderer.WebGL.WebGLRenderer
+  ).createTexture2D(
+    ...([0, gl.LINEAR, gl.LINEAR, edge, edge, gl.RGBA] as const),
+    map as unknown as object,
+    ...([width, height, false, false, true] as const),
+  );
+  slopesOf.set(own, slopes);
 }
 
 /** The things of a scene that answer to the light. */
@@ -274,7 +307,8 @@ export class Materials {
 
   draw(scrollX: number): void {
     moved = scrollX;
-    const on = effectOn('materials') || effectOn('roughness');
+    const on =
+      effectOn('materials') || effectOn('roughness') || effectOn('occlusion');
     if (on === this.shown) return;
     this.shown = on;
     for (const { thing, node } of this.things) {

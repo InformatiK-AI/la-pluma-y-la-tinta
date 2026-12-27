@@ -139,6 +139,11 @@ export function createHaze(scene: Phaser.Scene): void {
     const ring = 0.5 + 0.5 * Math.max(0, 1 - Math.abs(wet - 0.55) * 3);
     return [21, 20, 13, 210 * wet * ring];
   });
+  // The shade that is left where two things touch.
+  paint('contact', 64, 64, (x, y) => {
+    const far = Math.hypot(x / 31.5 - 1, y / 31.5 - 1);
+    return [8, 9, 7, 255 * Math.max(0, 1 - far) ** 1.4];
+  });
   make('mould', 160, 160, mould);
   make('runs', 256, 96, runs);
   make('silt', 256, 26, silt);

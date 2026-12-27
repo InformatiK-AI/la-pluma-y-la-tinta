@@ -169,6 +169,8 @@ export class Library {
   private readonly standing: { image: Image; left: number; right: number }[] =
     [];
   private readonly watchers: Image[];
+  /** Shade where a thing touches another. */
+  private readonly contacts: Image[] = [];
   private readonly backWater: Phaser.GameObjects.Graphics;
   /** Painted reflections, for when there are no real ones. */
   private readonly painted: Image[] = [];
@@ -242,6 +244,15 @@ export class Library {
     }
     for (const placed of FURNITURE) {
       this.stand(placed, DEPTHS.near, WATER_LINE + 2);
+    }
+    for (const { name, x } of NEAR) {
+      const { width } = scene.textures.getFrame(PIECES, name);
+      const wide = (width * 1.25) / this.meta.scales[name];
+      this.shade(x, WATER_LINE + 2, wide, 74, DEPTHS.near);
+    }
+    // Between the shelves and the roof.
+    for (let x = 0; x < 6800; x += 420) {
+      this.shade(x, 0, 760, 250, DEPTHS.near);
     }
     for (const placed of [...BEAMS_OF_WOOD, ...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
@@ -408,6 +419,9 @@ export class Library {
   draw(level: Level, time: number, delta: number): void {
     this.materials.draw(this.scene.cameras.main.scrollX);
     this.hideFar();
+    if (!effectOn('occlusion')) {
+      for (const image of this.contacts) image.setVisible(false);
+    }
     this.drawAir(time);
     this.drawWatchers(time);
     this.drawBackWater(time);
@@ -438,6 +452,20 @@ export class Library {
       .setRotation(DegToRad(turn))
       .setFlipX(flip);
     return this.own(image);
+  }
+
+  private shade(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    depth = 1,
+  ): void {
+    const image = this.scene.add
+      .image(x, y, 'contact')
+      .setDisplaySize(width, height)
+      .setScrollFactor(depth, 1);
+    this.contacts.push(this.own(image));
   }
 
   /** From now on it is only drawn when it is on the screen. */
@@ -672,6 +700,18 @@ export class Library {
         .setTilePosition(left, FACE - back);
       this.materials.add(floor);
       if (low) floor.setTint(0x55584c);
+    }
+    for (const { left, right, top, bottom } of BLOCKS) {
+      const [middle, wide] = [(left + right) / 2, right - left];
+      // Behind it, and on the ground at both sides.
+      this.shade(
+        middle,
+        (top + bottom) / 2 + 20,
+        wide + 150,
+        bottom - top + 90,
+      );
+      this.shade(middle, GROUND, wide + 110, 40);
+      this.shade(middle, GROUND + 12, wide + 60, 60);
     }
     for (const [i, { left, right, top }] of BLOCKS.entries()) {
       const { name, flip } = SOLIDS[i];
