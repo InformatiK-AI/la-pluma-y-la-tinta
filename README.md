@@ -18,7 +18,8 @@ npm run dev
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre el juego en modo de desarrollo |
-| `npm run verificar` | Revisa formato, tipos y pruebas, y compila |
+| `npm run verificar` | Revisa formato, licencias, tipos y pruebas, y compila |
+| `npm run licencias` | Comprueba que cada archivo externo del juego esté en `docs/licencias.csv` con una licencia admitida: CC0, OFL o de código abierto |
 | `npm run archivo` | Crea `archivo/juego.html`: el juego en un solo archivo, que se abre con doble clic y sin conexión |
 | `npm run prueba:sala` | Tras compilar, juega la sala de prueba (`?ver=sala`) en Chrome con teclado y mando simulado, y mide el salto y las acciones |
 | `npm run captura` | Abre la versión compilada en Chrome y guarda una captura en `capturas/` |
