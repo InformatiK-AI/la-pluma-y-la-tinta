@@ -104,3 +104,22 @@ test('other controls can be given to an action', () => {
   expect(actions.read([]).pressed.has('jump')).toBe(true);
   expect(actions.read([pad([3])]).pressed.has('jump')).toBe(true);
 });
+
+test('a key held since before only moves', () => {
+  const actions = reader();
+  actions.down(key('Space'), true);
+  actions.down(key('KeyD'), true);
+  const { pressed, move } = actions.read([]);
+  expect(pressed.size).toBe(0);
+  expect(move).toBe(1);
+});
+
+test('controls without an action are heard too, to assign them', () => {
+  const actions = reader();
+  actions.down(key('KeyQ'));
+  expect([...actions.read([pad([5])]).controls].sort()).toEqual([
+    'key:KeyQ',
+    'pad:button5',
+  ]);
+  expect(actions.read([pad([5])]).controls.size).toBe(0);
+});
