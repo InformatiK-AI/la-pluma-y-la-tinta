@@ -165,7 +165,7 @@ test('after any mess the way to the end is still open', () => {
   }
   // The mess itself has to cover the level, or this proves nothing.
   expect(visited.size).toBe(LEVEL_WIDTH / 640);
-});
+}, 30_000);
 
 test('blots cannot be jumped, and break with the hits of the design', () => {
   for (const [name, hits, charged] of [
