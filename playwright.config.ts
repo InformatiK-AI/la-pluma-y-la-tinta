@@ -29,9 +29,16 @@ export default defineConfig({
       use: {
         browserName: 'chromium',
         channel: CHROME_PATH ? undefined : 'chrome',
+        // The runners have no graphics card. With a screen, Chrome draws there
+        // through Mesa, more than twice as fast as with SwiftShader, which
+        // is too slow for the lit library.
+        headless: !CI,
         launchOptions: {
           executablePath: CHROME_PATH,
-          args: ['--enable-unsafe-swiftshader'],
+          args: [
+            '--enable-unsafe-swiftshader',
+            ...(CI ? ['--use-angle=gl', '--ignore-gpu-blocklist'] : []),
+          ],
         },
       },
     },

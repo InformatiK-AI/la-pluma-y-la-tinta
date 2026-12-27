@@ -107,21 +107,30 @@ test('the pause stops everything, also when the page is hidden', async ({
 
 test('mouse: title, difficulty, back and options', async ({ page }) => {
   await openGame(page);
-  const { mouse } = page;
-  await mouse.click(640, 330);
+  // The buttons of a new page take the pointer from the next frame on.
+  const click = async (x: number, y: number) => {
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => requestAnimationFrame(done));
+        }),
+    );
+    await page.mouse.click(x, y);
+  };
+  await click(640, 330);
   await inMenu(page, "m?.page === 'difficulty' && m.item === 'diff_normal'");
-  await mouse.click(640, 548);
+  await click(640, 548);
   await inMenu(page, "m?.page === 'title'");
-  await mouse.click(640, 400);
+  await click(640, 400);
   await inMenu(page, "m?.page === 'options'");
   // The arrow on the right of the music.
-  await mouse.click(812, 434);
+  await click(812, 434);
   await expect.poll(async () => (await saved(page))?.volumes.music).toBe(8);
   await page.keyboard.press('Escape');
   await inMenu(page, "m?.page === 'title'");
-  await mouse.click(640, 330);
+  await click(640, 330);
   await inMenu(page, "m?.page === 'difficulty'");
-  await mouse.click(640, 444);
+  await click(640, 444);
   await inMenu(page, 'm === null');
   expect(await page.evaluate(() => greyLevel?.level.difficulty)).toBe('hard');
 });
