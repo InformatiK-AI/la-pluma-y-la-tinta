@@ -19,7 +19,10 @@ const COPIES = [
   [-1, -0.7],
 ] as const;
 /** The shelves are this much behind, and no shadow leaves its owner. */
-const BEHIND = { share: 0.55, most: 165, soft: 12, dark: 0.44 } as const;
+const BEHIND_SHARE = 0.55;
+const THIN = { most: 165, soft: 12, dark: 0.44, fires: FIRES } as const;
+/** A block is wide and never moves: a dark shadow of it looks like spilt ink. */
+const BLOCK = { most: 80, soft: 16, dark: 0.18, fires: 1 } as const;
 
 /** Around the mouse, in pixels. */
 const CLEAR = 150;
@@ -30,6 +33,7 @@ interface Caster {
   /** Shadow on the ground, for what moves. */
   contact?: { image: Phaser.GameObjects.Image; wide: number };
   wide: number;
+  block?: boolean;
 }
 
 export class Shadows {
@@ -68,6 +72,11 @@ export class Shadows {
     this.casters.push({ body, wide, contact: image && { image, wide } });
   }
 
+  /** A block to stand on: its shadow is paler. */
+  addBlock(body: Body): void {
+    this.casters.push({ body, wide: 0, block: true });
+  }
+
   draw(lights: Lights, floorAt: (x: number) => number): void {
     const { map, image } = this;
     const on = effectOn('shadows');
@@ -91,27 +100,28 @@ export class Shadows {
       map.render();
       return;
     }
-    for (const { body } of this.casters) {
+    for (const { body, block } of this.casters) {
+      const cast = block ? BLOCK : THIN;
       if (!body.visible) continue;
       const { left, right, centerX, centerY } = body.getBounds();
       if (right < scrollX - 160 || left > scrollX + SCREEN.width + 160)
         continue;
       const middle = { x: centerX - scrollX, y: centerY };
-      const fires = lights.reaching(middle.x, middle.y).slice(0, FIRES);
+      const fires = lights.reaching(middle.x, middle.y).slice(0, cast.fires);
       for (const fire of fires) {
         const away = Math.hypot(middle.x - fire.x, middle.y - fire.y);
-        const grow = Math.min(BEHIND.share, BEHIND.most / away);
+        const grow = Math.min(BEHIND_SHARE, cast.most / away);
         const put = (value: number, from: number) =>
           from + (value - from) * (1 + grow);
         const x = put(body.x - scrollX, fire.x);
         const y = put(body.y, fire.y);
-        const alpha = BEHIND.dark * Math.min(1, fire.power * 3.2);
+        const alpha = cast.dark * Math.min(1, fire.power * 3.2);
         for (const [dx, dy] of COPIES) {
           map.stamp(
             body.texture.key,
             body.frame.name,
-            (x + dx * BEHIND.soft) / MAP.scale,
-            (y + dy * BEHIND.soft) / MAP.scale,
+            (x + dx * cast.soft) / MAP.scale,
+            (y + dy * cast.soft) / MAP.scale,
             {
               ...{ alpha: alpha * body.alpha, tint: 0 },
               ...{ originX: body.originX, originY: body.originY },

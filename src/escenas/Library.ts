@@ -784,7 +784,7 @@ export class Library {
       const { name, flip } = SOLIDS[i];
       // A mirrored drawing goes to the left of its point.
       const block = this.piece(name, flip ? right : left, top);
-      this.shadows.add(block.setFlipX(flip));
+      this.shadows.addBlock(block.setFlipX(flip));
     }
   }
 
