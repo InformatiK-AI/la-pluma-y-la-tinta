@@ -6,7 +6,7 @@ import { effectOn } from './effects';
 import { MAP } from './haze';
 
 const GLOW_MAP = 'glow-map';
-const STRENGTH = 0.38;
+const STRENGTH = 0.5;
 const { ADD } = Phaser.BlendModes;
 
 type Image = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
@@ -66,7 +66,13 @@ export class Bloom {
     this.shining.push({ image, power });
   }
 
-  draw(eyes: { sprite: Image; eye: Eye | undefined }): void {
+  draw({
+    sprite,
+    eyes = [],
+  }: {
+    sprite: Image;
+    eyes: Eye[] | undefined;
+  }): void {
     const { map, image } = this;
     if (!map || !image) return;
     const on = effectOn('bloom');
@@ -87,9 +93,9 @@ export class Bloom {
         blendMode: ADD,
       });
     }
-    const { sprite, eye } = eyes;
-    const x = (sprite.x - scrollX + (eye?.x ?? 0)) / scale;
-    if (eye && x > 0 && x < width) {
+    for (const eye of eyes) {
+      const x = (sprite.x - scrollX + eye.x) / scale;
+      if (x < 0 || x > width) continue;
       map.stamp('mote', undefined, x, (sprite.y + eye.y) / scale, {
         ...{ scale: eye.size / scale / 4, tint: 0x9cff70, blendMode: ADD },
       });
@@ -99,10 +105,12 @@ export class Bloom {
 }
 
 /** Finds the green eyes in every frame of a character, once. */
-export function findEyes(scene: Phaser.Scene, key: string): Map<string, Eye> {
-  const eyes = new Map<string, Eye>();
+export function findEyes(scene: Phaser.Scene, key: string): Map<string, Eye[]> {
+  const eyes = new Map<string, Eye[]>();
   if (scene.renderer.type !== Phaser.WEBGL) return eyes;
   const SHRINK = 4;
+  const GROUP = 8;
+  const MAX_EYE = 13;
   const texture = scene.textures.get(key);
   const pages = texture.source.map(({ image, width, height }) => {
     const canvas = document.createElement('canvas');
@@ -122,7 +130,8 @@ export function findEyes(scene: Phaser.Scene, key: string): Map<string, Eye> {
     const page = pages[frame.sourceIndex];
     if (!page?.data) continue;
     const { cutX, cutY, cutWidth, cutHeight, realWidth, realHeight } = frame;
-    let [sumX, sumY, count] = [0, 0, 0];
+    // One light for each group of pixels, so that none jumps between frames.
+    const groups = new Map<string, [number, number, number]>();
     for (let y = 0; y < cutHeight / SHRINK; y++) {
       for (let x = 0; x < cutWidth / SHRINK; x++) {
         const at =
@@ -130,18 +139,21 @@ export function findEyes(scene: Phaser.Scene, key: string): Map<string, Eye> {
             Math.floor(cutX / SHRINK + x)) *
           4;
         const [r, g, b] = page.data.subarray(at, at + 3);
-        if (g - Math.max(r, b) < 12) continue;
-        sumX += x;
-        sumY += y;
-        count++;
+        // Its throat and belly are green too, but most of it dark.
+        if (g < 84 || g - Math.max(r, b) < 22) continue;
+        const group = `${Math.floor(x / GROUP)},${Math.floor(y / GROUP)}`;
+        const [sumX, sumY, count] = groups.get(group) ?? [0, 0, 0];
+        groups.set(group, [sumX + x, sumY + y, count + 1]);
       }
     }
-    if (count === 0) continue;
-    eyes.set(name, {
-      x: (sumX / count) * SHRINK + frame.x - frame.pivotX * realWidth,
-      y: (sumY / count) * SHRINK + frame.y - frame.pivotY * realHeight,
-      size: Math.sqrt(count) * SHRINK,
-    });
+    eyes.set(
+      name,
+      [...groups.values()].map(([sumX, sumY, count]) => ({
+        x: (sumX / count) * SHRINK + frame.x - frame.pivotX * realWidth,
+        y: (sumY / count) * SHRINK + frame.y - frame.pivotY * realHeight,
+        size: Math.min(MAX_EYE, Math.sqrt(count) * SHRINK),
+      })),
+    );
   }
   return eyes;
 }

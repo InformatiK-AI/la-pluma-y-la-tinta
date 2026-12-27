@@ -233,7 +233,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
 
     this.library.draw(level, time, delta);
     const { sprite } = this.fight;
-    this.bloom.draw({ sprite, eye: this.eyes.get(sprite.frame.name) });
+    this.bloom.draw({ sprite, eyes: this.eyes.get(sprite.frame.name) });
     this.lastFrame.draw();
     this.grade.draw(mouse.x);
     this.drawHud(time);
