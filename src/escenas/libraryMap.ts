@@ -204,7 +204,7 @@ export const LITTER: readonly Placed[] = [
 
 /** Water that falls from the roof, in the ground of the mouse. */
 export const LEAKS = [
-  560, 1496, 2330, 2770, 4520, 5880, 6560, 7420, 8180, 9420,
+  560, 1496, 2330, 2770, 4520, 5880, 6560, 7420, 8180,
 ] as const;
 
 export const FRONT: readonly Placed[] = [

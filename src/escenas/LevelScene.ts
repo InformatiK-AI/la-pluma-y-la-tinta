@@ -176,6 +176,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
   /** Everything stops until the menu calls resume(). */
   private openMenu(page: Page): void {
     this.scene.pause();
+    // The tip would show through the title of the menu.
+    this.showText(false);
     const data: MenuData = { page, journey: this };
     this.scene.launch(MENU, data);
   }
@@ -186,13 +188,21 @@ export class LevelScene extends Phaser.Scene implements Journey {
     const onHidden = () => {
       if (this.scene.isActive()) this.openMenu('pause');
     };
-    const onResume = () => this.devices.forget();
+    const onResume = () => {
+      this.devices.forget();
+      this.showText(true);
+    };
     this.game.events.on(HIDDEN, onHidden);
     this.events.on(RESUME, onResume);
     this.events.once(SHUTDOWN, () => {
       this.game.events.off(HIDDEN, onHidden);
       this.events.off(RESUME, onResume);
     });
+  }
+
+  private showText(shown: boolean): void {
+    this.text.setVisible(shown);
+    this.plate.setVisible(shown);
   }
 
   private remember(): void {
