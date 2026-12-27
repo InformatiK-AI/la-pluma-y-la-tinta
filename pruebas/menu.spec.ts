@@ -82,9 +82,12 @@ test('the pause stops everything, also when the page is hidden', async ({
 
   // The space that chooses is not a jump, and the key let go is not held.
   await press(page, 'Space', 'm === null');
-  await page.waitForTimeout(500);
+  // It brakes in less time than a jump lasts, so a jump would still be seen.
+  await page.waitForFunction('greyLevel.level.mouse.vx === 0', undefined, {
+    polling: 'raf',
+  });
   const after = await page.evaluate(() => ({ ...greyLevel?.level.mouse }));
-  expect(after).toMatchObject({ y: 600, vx: 0 });
+  expect(after).toMatchObject({ y: 600, grounded: true });
   expect((after.x ?? 0) - (stopped ?? 0)).toBeLessThan(30);
 
   await page.evaluate(() => {

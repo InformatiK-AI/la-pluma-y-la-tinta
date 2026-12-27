@@ -51,7 +51,9 @@ async function absorb(page: Page) {
 test('keyboard: from the entrance to the final room and again', async ({
   page,
 }, info) => {
-  test.setTimeout(180_000);
+  // The runners draw without a graphics card, where the lit library runs in
+  // slow motion.
+  test.setTimeout(360_000);
   await openGame(page, './?medir=1');
   await play(page);
   const { keyboard } = page;
