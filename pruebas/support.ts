@@ -14,9 +14,14 @@ export const test = base.extend<{ browserErrors: string[] }>({
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());
       });
-      page.on('requestfailed', (request) =>
-        errors.push(`Failed: ${request.url().slice(0, 200)}`),
-      );
+      page.on('requestfailed', (request) => {
+        const url = request.url();
+        // Sounds still on their way are dropped when a test opens the page
+        // again. That is the browser leaving, not the game failing.
+        const why = request.failure()?.errorText ?? '';
+        if (url.endsWith('.ogg') && /ABORTED/.test(why)) return;
+        errors.push(`Failed: ${url.slice(0, 200)}`);
+      });
       page.on('response', (response) => {
         if (response.status() >= 400) {
           errors.push(`HTTP ${response.status()}: ${response.url()}`);

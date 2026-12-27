@@ -64,9 +64,11 @@ test('title and level: one song that goes on, steps, pause and volumes', async (
   const { keyboard } = page;
   await keyboard.press('ArrowDown');
   await until(page, "s.music === 'music_explore' && s.bedVolume > 0");
-  expect(await log(page)).toContain('ui_move');
   await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
+  // The sound of the first key is dropped if the browser takes long to allow
+  // audio, so it is the second one that has to be heard.
   await keyboard.press('ArrowUp');
+  await until(page, "log.includes('ui_move')");
   await play(page);
   expect(await log(page)).toContain('ui_confirm');
   expect((await state(page))?.music).toBe('music_explore');
