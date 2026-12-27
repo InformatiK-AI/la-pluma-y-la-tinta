@@ -55,9 +55,9 @@ describe('license check', () => {
 
   it('needs no row for the art the team draws', async () => {
     const problems = await check({
-      'public/arte/raton.png': '',
+      'public/arte/raton.webp': '',
       'public/arte/raton-puntas.json': '',
-      'public/arte/monstruo-2.png': '',
+      'public/arte/monstruo-2.webp': '',
       'public/arte/biblioteca-fondo.webp': '',
     });
     expect(problems).toEqual([]);

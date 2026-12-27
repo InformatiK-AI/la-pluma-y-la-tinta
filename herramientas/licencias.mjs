@@ -25,8 +25,8 @@ const ALLOWED = new Set([
 // Files the team draws with its own tools, so they need no row. A new tool that
 // writes into public/ adds its line here; anything else there needs a row.
 const OWN = [
-  /^public\/arte\/raton(-puntas)?\.(png|json)$/, // hojas.mjs, puntas.mjs
-  /^public\/arte\/monstruo(-\d+)?\.(png|json)$/, // hojas-monstruo.mjs
+  /^public\/arte\/raton(-puntas)?\.(webp|json)$/, // hojas.mjs, puntas.mjs
+  /^public\/arte\/monstruo(-\d+)?\.(webp|json)$/, // hojas-monstruo.mjs
   /^public\/arte\/biblioteca(-[a-z]+)?\.(webp|json)$/, // biblioteca.mjs
 ];
 
