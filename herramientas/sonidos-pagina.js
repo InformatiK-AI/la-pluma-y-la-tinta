@@ -1,28 +1,52 @@
 // Script of the listening page that herramientas/sonidos.mjs builds.
 import {
+  AMBIENCE,
+  AMBIENCE_DETAILS,
+  ambienceGain,
   DEFAULT_VOLUMES,
   gain,
   MUSIC_DUCK,
   MUSIC_FADE_MS,
+  nextDetail,
   pickFile,
   SOUNDS,
 } from '../src/reglas/sounds';
 
 const GROUPS = [
   [
-    'La mezcla (música con efectos encima)',
+    'La mezcla: ambiente, música y efectos juntos',
     [
-      ['mix_explore', 'Recorrer la biblioteca: 18 segundos'],
+      ['mix_explore', 'Recorrer la biblioteca: 30 segundos'],
       ['mix_boss', 'La pelea: 24 segundos'],
     ],
   ],
   [
-    'Música',
+    'El ambiente de la biblioteca hundida',
     [
-      ['music_explore', 'Al recorrer la biblioteca, opción A (la del juego)'],
-      ['other_explore', 'Al recorrer la biblioteca, opción B'],
-      ['music_boss', 'La pelea, opción A (la del juego)'],
-      ['other_boss', 'La pelea, opción B'],
+      ['ambient_all', 'El ambiente solo: 40 segundos, con detalles al azar'],
+      ['ambient_drip', 'Una gota con eco'],
+      ['ambient_creak', 'Un crujido de madera'],
+      ['ambient_paper', 'Papel que se mueve'],
+      ['ambient_bubbles', 'Burbujas'],
+      ['ambient_moan', 'Un lamento lejano'],
+    ],
+  ],
+  [
+    'Música al recorrer la biblioteca',
+    [
+      ['music_explore', 'Opción A (la puesta en el juego, la que recomiendo)'],
+      ['explore_b', 'Opción B: más sombría, de ciudad en ruinas'],
+      ['explore_c', 'Opción C: campanas, piedra y bajo profundo'],
+      ['explore_old', 'La anterior, para comparar'],
+    ],
+  ],
+  [
+    'Música de la pelea',
+    [
+      ['music_boss', 'Opción A (la puesta en el juego, la que recomiendo)'],
+      ['boss_b', 'Opción B: coro y metales, lenta y solemne'],
+      ['boss_c', 'Opción C: aparición siniestra'],
+      ['boss_old', 'La anterior, para comparar'],
     ],
   ],
   [
@@ -81,7 +105,7 @@ const GROUPS = [
 // [seconds, sound]. 'fade' turns the music off as in the silent room.
 const MIXES = {
   mix_explore: {
-    length: 17.5,
+    length: 30,
     music: 'music_explore',
     events: [
       [0.5, 'ui_confirm'],
@@ -97,8 +121,11 @@ const MIXES = {
       [8.85, 'blot_break'],
       ...[10, 10.25, 10.5, 10.75].map((t) => [t, 'mouse_step']),
       [11.5, 'checkpoint'],
-      [13, 'fade'],
+      [26, 'fade'],
       [14.6, 'arena_close'],
+      ...[18, 18.25, 18.5, 18.75].map((t) => [t, 'mouse_step']),
+      [22, 'mouse_jump'],
+      [22.8, 'mouse_land'],
     ],
   },
   mix_boss: {
@@ -130,17 +157,35 @@ const MIXES = {
   },
 };
 
-// Buttons that are not events of the game: the other options and small files.
+/** The other options for the music: not in the game. */
 const EXTRAS = {
-  other_explore: { file: 'explorar-b', like: 'music_explore', loops: true },
-  other_boss: { file: 'pelea-b', like: 'music_boss', loops: true },
+  explore_b: { file: 'explorar-b', like: 'music_explore' },
+  explore_c: { file: 'explorar-c', like: 'music_explore' },
+  explore_old: {
+    file: 'antes-musica-explorar',
+    like: 'music_explore',
+    old: true,
+  },
+  boss_b: { file: 'pelea-b', like: 'music_boss' },
+  boss_c: { file: 'pelea-c', like: 'music_boss' },
+  boss_old: { file: 'antes-musica-pelea', like: 'music_boss', old: true },
 };
+/** Loop points of the music of the rated version. */
+const OLD_LOOPS = { music_explore: 44.461179, music_boss: 44.944444 };
+/** Which option the player prefers, by track of the game. */
+const PREFERENCES = {
+  music_explore: ['music_explore', 'explore_b', 'explore_c', 'explore_old'],
+  music_boss: ['music_boss', 'boss_b', 'boss_c', 'boss_old'],
+};
+const LETTERS = ['A', 'B', 'C', 'la anterior'];
+const preferred = { music_explore: null, music_boss: null };
 /** Sounds that are judged better several times in a row: how many and how far apart. */
 const RUNS = { mouse_step: [8, 0.25], ui_move: [4, 0.22] };
+const AMBIENT_SECONDS = 40;
 
 /**
- * What changed since the version that was rated, with the volume it had then.
- * The page offers both, to compare.
+ * Effects that changed since the version that was rated, with the volume it had
+ * then. The page offers both, to compare.
  */
 const CHANGED = {
   ui_move: 0.63,
@@ -172,9 +217,26 @@ async function load() {
   }
 }
 
+/** Volume node, fade node and duck node in a row, down to the speakers. */
+function chain(target, source, value, pan = 0) {
+  const node = target.createGain();
+  node.gain.value = value;
+  const fade = target.createGain();
+  const duck = target.createGain();
+  source.connect(node).connect(fade).connect(duck);
+  if (pan) {
+    const side = target.createStereoPanner();
+    side.pan.value = pan;
+    duck.connect(side).connect(target.destination);
+  } else {
+    duck.connect(target.destination);
+  }
+  return { node, fade, duck };
+}
+
 /**
- * Puts a sound into a context. Returns its source and volume node, and a
- * second node for fades, so that moving a slider does not undo a fade.
+ * Puts a sound into a context. Returns its source and volume node, and two more
+ * nodes for fades, so that moving a slider does not undo a fade.
  */
 function start(target, key, at, before = false) {
   const extra = EXTRAS[key];
@@ -190,54 +252,113 @@ function start(target, key, at, before = false) {
   const source = target.createBufferSource();
   source.buffer = old || buffers[file];
   let offset = 0;
-  if (extra ? extra.loops : sound.loop) {
+  if (sound.loop) {
     source.loop = true;
     // The options of the page are plain loops; the files of the game carry
     // their loop points.
-    if (!extra) {
+    if (!extra || extra.old) {
       source.loopStart = sound.loop.start;
-      source.loopEnd = sound.loop.end;
+      source.loopEnd = extra?.old ? OLD_LOOPS[id] : sound.loop.end;
       offset = sound.loop.start;
     }
   }
-  const node = target.createGain();
   // How much the volume of the rated version differs from that of today.
   const trim = before ? CHANGED[id] / sound.volume : 1;
-  node.gain.value = gain(id, volumes[sound.channel]) * trim;
-  const fade = target.createGain();
-  const duck = target.createGain();
-  source.connect(node).connect(fade).connect(duck).connect(target.destination);
+  const value = gain(id, volumes[sound.channel]) * trim;
   source.start(at, offset);
-  return { id, file, source, node, fade, duck, trim };
+  const volume = () => gain(id, volumes[sound.channel]) * trim;
+  return { file, source, volume, ...chain(target, source, value) };
+}
+
+/** The bed of the library, looping. `level` is its part of the full gain. */
+function startBed(target, at, level = 1) {
+  const { bed } = AMBIENCE;
+  const source = target.createBufferSource();
+  source.buffer = buffers[bed.files[0]];
+  source.loop = true;
+  source.loopStart = bed.loop.start;
+  source.loopEnd = bed.loop.end;
+  source.start(at, bed.loop.start);
+  const volume = () => ambienceGain(bed.volume, volumes.sfx) * level;
+  return { source, volume, ...chain(target, source, volume()) };
+}
+
+function startDetail(target, id, file, at, pan = 0) {
+  const source = target.createBufferSource();
+  source.buffer = buffers[file];
+  source.start(at);
+  const volume = () => ambienceGain(AMBIENCE_DETAILS[id].volume, volumes.sfx);
+  return { source, volume, ...chain(target, source, volume(), pan) };
+}
+
+/** Random details from `at` for `length` seconds, spaced as in the game. */
+function scheduleDetails(target, at, length, first) {
+  const nodes = [];
+  let previous = null;
+  let t = first;
+  for (;;) {
+    const next = nextDetail(previous, Math.random);
+    if (t > length - 2) return nodes;
+    nodes.push(startDetail(target, next.id, next.file, at + t, next.pan));
+    previous = next.file;
+    t += next.delayMs / 1000;
+  }
+}
+
+/** Lowers the music and the bed under a warning of the monster. */
+function duckUnder(beds, id, effect, at) {
+  if (!MUSIC_DUCK.sounds.includes(id)) return;
+  const { level, attackMs, releaseMs } = MUSIC_DUCK;
+  const end = at + effect.source.buffer.duration;
+  for (const { duck } of beds) {
+    // A time constant of a third of the time reaches 95 % in that time.
+    duck.gain.setTargetAtTime(level, at, attackMs / 3000);
+    duck.gain.setTargetAtTime(1, end, releaseMs / 3000);
+  }
 }
 
 function scheduleMix(target, mix, at) {
-  const music = start(target, mix.music, at);
+  // The mix uses the option the player marked as preferred, if any.
+  const music = start(target, preferred[mix.music] ?? mix.music, at);
+  const fight = mix.music === 'music_boss';
+  const bed = startBed(target, at, fight ? AMBIENCE.bossBedLevel : 1);
   music.source.stop(at + mix.length);
-  const nodes = [music];
+  bed.source.stop(at + mix.length);
+  const nodes = [music, bed, ...scheduleDetails(target, at, mix.length, 1.5)];
   for (const [time, id] of mix.events) {
-    if (id === 'cut') {
+    if (id === 'cut' || id === 'fade') {
+      const seconds = id === 'cut' ? 0.4 : MUSIC_FADE_MS / 1000;
       music.fade.gain.setValueAtTime(1, at + time);
-      music.fade.gain.linearRampToValueAtTime(0, at + time + 0.4);
-    } else if (id === 'fade') {
-      music.fade.gain.setValueAtTime(1, at + time);
-      music.fade.gain.linearRampToValueAtTime(
-        0,
-        at + time + MUSIC_FADE_MS / 1000,
-      );
+      music.fade.gain.linearRampToValueAtTime(0, at + time + seconds);
     } else {
       const effect = start(target, id, at + time);
       nodes.push(effect);
-      if (MUSIC_DUCK.sounds.includes(id)) {
-        const { level, attackMs, releaseMs } = MUSIC_DUCK;
-        // A time constant of a third of the time reaches 95 % in that time.
-        music.duck.gain.setTargetAtTime(level, at + time, attackMs / 3000);
-        const end = at + time + effect.source.buffer.duration;
-        music.duck.gain.setTargetAtTime(1, end, releaseMs / 3000);
-      }
+      duckUnder([music, bed], id, effect, at + time);
     }
   }
   return nodes;
+}
+
+/** What a button plays. The first node is the one that ends the button. */
+function schedule(id, at, before) {
+  if (MIXES[id]) return scheduleMix(context, MIXES[id], at);
+  if (id === 'ambient_all') {
+    const bed = startBed(context, at);
+    bed.source.stop(at + AMBIENT_SECONDS);
+    return [bed, ...scheduleDetails(context, at, AMBIENT_SECONDS, 0.8)];
+  }
+  if (AMBIENCE_DETAILS[id]) {
+    const { files } = AMBIENCE_DETAILS[id];
+    const file = files[(files.indexOf(last[id]) + 1) % files.length];
+    last[id] = file;
+    return [startDetail(context, id, file, at)];
+  }
+  const [times, gap] = RUNS[id] ?? [1, 0];
+  const nodes = Array.from({ length: times }, (_, i) =>
+    start(context, id, at + i * gap, before),
+  );
+  // In a run the last one ends last.
+  return nodes.reverse();
 }
 
 function stopAll() {
@@ -252,24 +373,17 @@ function stopAll() {
 
 function play(id, button, before = false) {
   const again = current === button;
-  const looping = playing[0]?.source.loop || MIXES[id];
+  const long =
+    MIXES[id] || id === 'ambient_all' || playing.some((p) => p.source.loop);
   stopAll();
   context.resume();
-  // A second press stops what is looping.
-  if (again && looping) return;
-  const mix = MIXES[id];
-  const now = context.currentTime + 0.05;
-  const [times, gap] = RUNS[id] ?? [1, 0];
-  playing = mix
-    ? scheduleMix(context, mix, now)
-    : Array.from({ length: times }, (_, i) =>
-        start(context, id, now + i * gap, before),
-      );
+  // A second press stops what is long.
+  if (again && long) return;
+  playing = schedule(id, context.currentTime + 0.05, before);
   current = button;
   button.classList.add('on');
-  // The music of a mix is first and ends last; in a run the last one does.
   // stopAll() removes this handler, so an old sound cannot stop a new one.
-  playing[mix ? 0 : playing.length - 1].source.onended = stopAll;
+  playing[0].source.onended = stopAll;
 }
 
 const answer = document.querySelector('#answer');
@@ -277,6 +391,13 @@ const ratings = new Map();
 
 function writeAnswer() {
   const lines = ['Calificación de los sonidos, tercera versión (1 a 5)'];
+  for (const [track, label] of [
+    ['music_explore', 'Música al recorrer'],
+    ['music_boss', 'Música de la pelea'],
+  ]) {
+    const choice = PREFERENCES[track].indexOf(preferred[track]);
+    lines.push(`${label}: prefiero ${LETTERS[choice] ?? 'sin elegir'}`);
+  }
   for (const [, items] of GROUPS) {
     for (const [id, name] of items) {
       const { score, note } = ratings.get(id);
@@ -299,16 +420,22 @@ for (const [title, items] of GROUPS) {
     const rating = { score: '', note: '' };
     ratings.set(id, rating);
     const row = document.createElement('div');
-    const changed = id in CHANGED || id in MIXES;
+    const changed = id in CHANGED || !(id in SOUNDS) || id.startsWith('music_');
+    const isNew = changed && !id.endsWith('_old');
+    const track = Object.keys(PREFERENCES).find((key) =>
+      PREFERENCES[key].includes(id),
+    );
     row.className = changed ? 'sound changed' : 'sound';
     row.innerHTML = `<div class="play"><button type="button" data-id="${id}" disabled>Escuchar</button>${
       id in CHANGED
         ? `<button type="button" class="before" data-id="${id}" disabled>Antes</button>`
         : ''
     }</div>
-      <div><b>${name}</b>${changed ? ' <span class="tag">Cambiado</span>' : ''}<div class="rate">${[
-        1, 2, 3, 4, 5,
-      ]
+      <div><b>${name}</b>${isNew ? ' <span class="tag">Cambiado</span>' : ''}${
+        track
+          ? `<div><label><input type="radio" name="pref-${track}" data-pref="${track}" value="${id}"> Prefiero esta</label></div>`
+          : ''
+      }<div class="rate">${[1, 2, 3, 4, 5]
         .map(
           (n) =>
             `<label><input type="radio" name="${id}" value="${n}"> ${n}</label>`,
@@ -320,7 +447,12 @@ for (const [title, items] of GROUPS) {
       button.addEventListener('click', () => play(id, button, before));
     }
     row.addEventListener('input', (event) => {
-      const { type, value } = event.target;
+      const { type, value, dataset } = event.target;
+      if (dataset.pref) {
+        preferred[dataset.pref] = value;
+        writeAnswer();
+        return;
+      }
       rating[type === 'radio' ? 'score' : 'note'] = value.trim();
       writeAnswer();
     });
@@ -336,11 +468,7 @@ for (const channel of ['music', 'sfx']) {
   slider.addEventListener('input', () => {
     volumes[channel] = Number(slider.value);
     value.textContent = slider.value;
-    for (const { id, node, trim } of playing) {
-      if (SOUNDS[id].channel === channel) {
-        node.gain.value = gain(id, volumes[channel]) * trim;
-      }
-    }
+    for (const { node, volume } of playing) node.gain.value = volume();
   });
 }
 

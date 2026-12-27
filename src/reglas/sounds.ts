@@ -46,8 +46,8 @@ function sfx(volume: number, name: string, variants = 1): Sound {
 }
 
 export const SOUNDS = {
-  music_explore: music(0.65, 'musica-explorar', 44.461179),
-  music_boss: music(0.75, 'musica-pelea', 44.944444),
+  music_explore: music(0.65, 'musica-explorar', 52.863979),
+  music_boss: music(0.65, 'musica-pelea', 48.500000),
   ui_move: sfx(0.75, 'menu-mover', 2),
   ui_confirm: sfx(0.5, 'menu-elegir'),
   ui_back: sfx(0.31, 'menu-volver'),
@@ -108,6 +108,77 @@ export const MUSIC_DUCK = {
   releaseMs: number;
 };
 
+// The sound of the sunken library. These are not events of docs/diseno.md: the
+// bed loops under everything and the game plays the details at random over it.
+// Both use the volume of the effects.
+
+export const AMBIENCE = {
+  bed: {
+    channel: 'sfx',
+    volume: 0.6,
+    loop: { start: 0.5, end: 32.5 },
+    files: ['ambiente-biblioteca'],
+  },
+  /** While the fight music plays, the bed drops to this part of its gain. */
+  bossBedLevel: 0.35,
+  /** Silence between the start of one detail and the next. */
+  gapMs: { min: 2200, max: 6500 },
+  /** Details are placed at random from -maxPan (left) to maxPan (right). */
+  maxPan: 0.7,
+} as const satisfies Record<string, unknown> & { bed: Sound };
+
+/** `weight`: how often a family is chosen, next to the others. */
+export const AMBIENCE_DETAILS = {
+  ambient_drip: detail(1, 'ambiente-gota', 4, 5),
+  ambient_creak: detail(1, 'ambiente-crujido', 3, 2),
+  ambient_paper: detail(0.9, 'ambiente-papel', 3, 2),
+  ambient_bubbles: detail(0.9, 'ambiente-burbujas', 2, 2),
+  ambient_moan: detail(1, 'ambiente-lamento', 2, 1),
+};
+
+export type DetailId = keyof typeof AMBIENCE_DETAILS;
+
+export const DETAIL_IDS = Object.keys(AMBIENCE_DETAILS) as DetailId[];
+
+function detail(
+  volume: number,
+  name: string,
+  variants: number,
+  weight: number,
+) {
+  return { ...sfx(volume, name, variants), weight };
+}
+
+/** Gain of the bed or of a detail, for a volume setting of the effects. */
+export function ambienceGain(volume: number, setting: number): number {
+  return (volume * HEADROOM * setting) / VOLUME_STEPS;
+}
+
+/**
+ * The detail to play next, how long to wait for it and where to place it. It
+ * never repeats the file given as `previous`. `random` gives a number from 0 to
+ * 1, without the 1.
+ */
+export function nextDetail(previous: string | null, random: () => number) {
+  const total = DETAIL_IDS.reduce(
+    (n, id) => n + AMBIENCE_DETAILS[id].weight,
+    0,
+  );
+  let turn = random() * total;
+  const id =
+    DETAIL_IDS.find((key) => {
+      turn -= AMBIENCE_DETAILS[key].weight;
+      return turn < 0;
+    }) ?? DETAIL_IDS[0];
+  const { min, max } = AMBIENCE.gapMs;
+  return {
+    id,
+    file: pickFrom(AMBIENCE_DETAILS[id].files, previous, random),
+    delayMs: Math.round(min + random() * (max - min)),
+    pan: (random() * 2 - 1) * AMBIENCE.maxPan,
+  };
+}
+
 /** Where a file of the manifest is, inside public/. */
 export function soundPath(name: string): string {
   return `audio/${name}.ogg`;
@@ -127,7 +198,14 @@ export function pickFile(
   previous: string | null,
   random: () => number,
 ): string {
-  const { files }: Sound = SOUNDS[id];
+  return pickFrom(SOUNDS[id].files, previous, random);
+}
+
+function pickFrom(
+  files: readonly string[],
+  previous: string | null,
+  random: () => number,
+): string {
   const others = files.filter((name) => name !== previous);
   const list = others.length > 0 ? others : files;
   return list[Math.floor(random() * list.length)];

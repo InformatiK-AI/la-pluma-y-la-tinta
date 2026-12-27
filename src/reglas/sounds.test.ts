@@ -3,11 +3,16 @@ import design from '../../docs/diseno.md?raw';
 import licenses from '../../docs/licencias.csv?raw';
 import { DIFFICULTIES } from './contract';
 import {
+  AMBIENCE,
+  AMBIENCE_DETAILS,
+  ambienceGain,
   DEFAULT_VOLUMES,
+  DETAIL_IDS,
   FILE_PEAK,
   gain,
   HEADROOM,
   MUSIC_DUCK,
+  nextDetail,
   pickFile,
   SOUND_IDS,
   SOUNDS,
@@ -58,7 +63,11 @@ test('every event of the design has a sound, and no other', () => {
 });
 
 test('every file exists and every audio file is used once', () => {
-  const used = sounds().flatMap((sound) => sound.files);
+  const used = [
+    ...sounds(),
+    AMBIENCE.bed,
+    ...Object.values(AMBIENCE_DETAILS),
+  ].flatMap((sound) => sound.files);
   expect([...used].sort()).toEqual([...audioFiles.keys()].sort());
 });
 
@@ -78,7 +87,7 @@ test('every file has a row in the license list, all of them CC0', () => {
 
 test('the audio stays inside its weight budget', () => {
   const total = [...audioFiles.values()].reduce((n, f) => n + f.length, 0);
-  expect(total).toBeLessThanOrEqual(1_600_000);
+  expect(total).toBeLessThanOrEqual(1_650_000);
 });
 
 test('each warning fits the shortest warning of its attack', () => {
@@ -142,4 +151,32 @@ test('a repeated sound does not use the same file twice in a row', () => {
     }
   }
   expect(pickFile('victory', 'victoria', () => 0)).toBe('victoria');
+});
+
+test('the bed loops inside its file', () => {
+  const { loop, files } = AMBIENCE.bed;
+  expect(length(files[0]) - loop.end).toBeCloseTo(0.5, 2);
+  expect(loop.end - loop.start).toBeGreaterThan(30);
+  expect(ambienceGain(AMBIENCE.bed.volume, 0)).toBe(0);
+});
+
+test('the details come at random, spaced and without repeating a file', () => {
+  let seed = 1;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const seen = new Set<string>();
+  let previous: string | null = null;
+  for (let i = 0; i < 400; i++) {
+    const next = nextDetail(previous, random);
+    expect(next.file).not.toBe(previous);
+    expect(AMBIENCE_DETAILS[next.id].files).toContain(next.file);
+    expect(next.delayMs).toBeGreaterThanOrEqual(AMBIENCE.gapMs.min);
+    expect(next.delayMs).toBeLessThanOrEqual(AMBIENCE.gapMs.max);
+    expect(Math.abs(next.pan)).toBeLessThanOrEqual(AMBIENCE.maxPan);
+    seen.add(next.id);
+    previous = next.file;
+  }
+  expect([...seen].sort()).toEqual([...DETAIL_IDS].sort());
 });

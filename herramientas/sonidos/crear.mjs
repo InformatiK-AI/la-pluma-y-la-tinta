@@ -16,10 +16,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { bed, DETAILS } from './ambiente.mjs';
 import { encode, mix, seconds, slice } from './dsp.mjs';
 import { EFFECTS, level } from './efectos.mjs';
 import { CACHE, PACKS, startRecord, VSCO } from './fuentes.mjs';
-import { boss, excerpt, explore } from './musica.mjs';
+import { boss, explore, OPTIONS, track } from './musica.mjs';
 
 /** Seconds of the loop repeated before and after it, against codec edges. */
 export const LOOP_PAD = 0.5;
@@ -29,12 +30,12 @@ const option = (name) => {
   const i = args.indexOf(name);
   return i < 0 ? undefined : args[i + 1];
 };
-const budget = Number(option('--peso') ?? 1_800_000);
+const budget = Number(option('--peso') ?? 1_650_000);
 const out = resolve(option('--salida') ?? 'public/audio');
 const inGame = out === resolve('public/audio');
 
 // Bit rates in kbit/s at the default weight.
-const RATES = { music: 96, effect: 56, voice: 64 };
+const RATES = { music: 68, bed: 40, detail: 40, effect: 56, voice: 64 };
 const VOICES = /^(monstruo|aviso|victoria|sala)/;
 
 const masters = [];
@@ -42,19 +43,28 @@ const add = (name, kind, build) => {
   const sources = startRecord();
   masters.push({ name, kind, buffer: build(), sources });
 };
-for (const [name, build] of [
-  ['explorar', explore],
-  ['pelea', boss],
-]) {
-  add(`musica-${name}`, 'music', () => {
-    const loop = build();
-    const n = seconds(loop);
-    const parts = [
-      [slice(loop, n - LOOP_PAD), 0],
-      [loop, LOOP_PAD],
-      [slice(loop, 0, LOOP_PAD), LOOP_PAD + n],
-    ];
-    return mix(parts);
+/** A loop with a little of itself before and after, against codec edges. */
+const padded = (loop) => {
+  const n = seconds(loop);
+  const parts = [
+    [slice(loop, n - LOOP_PAD), 0],
+    [loop, LOOP_PAD],
+    [slice(loop, 0, LOOP_PAD), LOOP_PAD + n],
+  ];
+  return mix(parts);
+};
+add('musica-explorar', 'music', () => padded(explore()));
+add('musica-pelea', 'music', () => padded(boss()));
+add('ambiente-biblioteca', 'bed', () => padded(bed()));
+for (const [name, build] of Object.entries(DETAILS)) {
+  const sources = startRecord();
+  build().forEach((buffer, i) => {
+    masters.push({
+      name: `${name}-${i + 1}`,
+      kind: 'detail',
+      buffer,
+      sources,
+    });
   });
 }
 for (const [name, build] of Object.entries(EFFECTS)) {
@@ -74,7 +84,7 @@ for (const file of await readdir(out)) {
 
 // Encodes, and lowers the bit rates until the files fit the budget. Very small
 // budgets also give up stereo.
-let factor = Math.min(1, budget / 1_800_000);
+let factor = Math.min(1, budget / 1_650_000);
 let total;
 for (let attempt = 0; attempt < 6; attempt++) {
   total = 0;
@@ -104,7 +114,7 @@ console.log(
 if (total > budget) {
   console.log('The budget cannot be met without dropping variants.');
 }
-for (const name of ['musica-explorar', 'musica-pelea']) {
+for (const name of ['musica-explorar', 'musica-pelea', 'ambiente-biblioteca']) {
   console.log(
     `${name}: loop ${LOOP_PAD} to ${(times[name] - LOOP_PAD).toFixed(6)} s`,
   );
@@ -112,7 +122,8 @@ for (const name of ['musica-explorar', 'musica-pelea']) {
 
 // One row for each file and source pack.
 if (inGame) {
-  const today = '2026-12-26';
+  // Day each license was checked; these packs came with the fourth round.
+  const recent = ['underwater', 'junkala', 'wind', 'drips', 'creak'];
   const quote = (text) =>
     /[",]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   const rows = [];
@@ -131,7 +142,7 @@ if (inGame) {
           quote(info.author),
           'CC0-1.0',
           info.page,
-          today,
+          recent.includes(key) ? '2026-12-27' : '2026-12-26',
         ].join(','),
       );
     }
@@ -149,6 +160,7 @@ if (inGame) {
 if (inGame) {
   const extra = join(CACHE, 'pagina');
   await mkdir(extra, { recursive: true });
-  encode(excerpt('pursuit', 0, 40), join(extra, 'pelea-b.ogg'), 80);
-  encode(excerpt('shrine', 0, 40), join(extra, 'explorar-b.ogg'), 80);
+  for (const [name, key] of Object.entries(OPTIONS)) {
+    encode(track(key), join(extra, `${name}.ogg`), 72);
+  }
 }

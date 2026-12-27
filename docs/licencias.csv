@@ -1,11 +1,27 @@
 archivo,titulo,autor,licencia,fuente,fecha
 public/licencias/eb-garamond-OFL.txt,EB Garamond (fuente incluida en la compilación),The EB Garamond Project Authors,OFL-1.1,https://github.com/octaviopardo/EBGaramond12,2026-12-26
 public/licencias/phaser-MIT.txt,Phaser 4.3.0 (motor incluido en la compilación),Richard Davey y Phaser Studio Inc.,MIT,https://github.com/phaserjs/phaser,2026-12-26
-public/audio/musica-explorar.ogg,Aquaria,cynicmusic,CC0-1.0,https://opengameart.org/content/aquaria,2026-12-26
-public/audio/musica-explorar.ogg,10 Book Page Flips (book_flip.7),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
-public/audio/musica-explorar.ogg,Various Paper Sound Effects (Paper Sound - 2),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
-public/audio/musica-explorar.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; bubble_03),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
-public/audio/musica-pelea.ogg,VS Chamber Orchestra: Community Edition (Anvil_Hit1_v2_Sum; BDrumNewhit_v6_rr1_Sum; BKCtbss_Spic_A#0_v3_rr1; BKCtbss_Spic_D1_v3_rr1; BKCtbss_Spic_E1_v3_rr1; MOHorn_sus_A#1_v3_1; MOHorn_sus_A2_v3_1; MOHorn_sus_C3_v3_1; MOHorn_sus_D#1_v3_1; MOHorn_sus_D2_v3_1; MOHorn_sus_F2_v3_1; Timpani1_Hit_v3_rr1_Sum; Timpani1_Hit_v3_rr2_Sum; Tuba3_sus_A#0_v3_rr1_Mid; Tuba3_sus_D#1_v3_rr1_Mid; Tuba3_sus_F1_v3_rr1_Mid; VlnEns_Trem_A3_v2; VlnEns_Trem_B4_v2; VlnEns_Trem_D5_v2; gongHit_f; spic_A2_v2_RR1; spic_B1_v2_RR1; spic_D2_v2_RR1; spic_F2_v2_RR1; spic_G1_v2_RR1; susCymb1-cresc-Median_v1; susvib_B1_v3_1; susvib_D2_v3_1; susvib_F2_v3_1; tenortbn_sus_A#1_v2_1; tenortbn_sus_C3_v2_1; tenortbn_sus_D2_v2_1; tenortbn_sus_F2_v2_1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/musica-explorar.ogg,Underwater Theme II (Underwater Theme II),Cleyton Kauffman,CC0-1.0,https://opengameart.org/content/underwater-theme-ii,2026-12-27
+public/audio/musica-pelea.ogg,Boss Battle Music (Epic Boss Battle),Juhani Junkala (SubspaceAudio),CC0-1.0,https://opengameart.org/content/boss-battle-music,2026-12-27
+public/audio/ambiente-biblioteca.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_water_01; loop_water_02; loop_water_03),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-biblioteca.ogg,Loopable Dungeon Ambience,JaggedStone,CC0-1.0,https://opengameart.org/content/loopable-dungeon-ambience,2026-12-27
+public/audio/ambiente-gota-1.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-2.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-3.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-4.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-crujido-1.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-crujido-2.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-crujido-3.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-papel-1.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-1.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-papel-2.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-2.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-papel-3.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-3.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-burbujas-1.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_bubbles_1),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-burbujas-2.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_bubbles_1),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-lamento-1.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan01; qubodup-GhostMoan05),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/ambiente-lamento-2.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan01; qubodup-GhostMoan05),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
 public/audio/menu-mover-1.ogg,10 Book Page Flips (book_flip.4; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
 public/audio/menu-mover-1.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
 public/audio/menu-mover-1.ogg,VS Chamber Orchestra: Community Edition (KSHarp_C5_mf; KSHarp_E5_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26

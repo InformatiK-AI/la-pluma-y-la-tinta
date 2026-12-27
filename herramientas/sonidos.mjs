@@ -9,6 +9,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { build } from 'vite';
 import { CACHE } from './sonidos/fuentes.mjs';
+import { OPTIONS } from './sonidos/musica.mjs';
 
 const target = process.argv[2] ?? 'archivo/sonidos.html';
 
@@ -38,7 +39,7 @@ for (const file of await readdir('public/audio')) {
     audio[key] = `data:audio/ogg;base64,${data.toString('base64')}`;
   }
 }
-for (const name of ['pelea-b', 'explorar-b']) {
+for (const name of Object.keys(OPTIONS)) {
   await add(name, join(CACHE, 'pagina', `${name}.ogg`));
 }
 
