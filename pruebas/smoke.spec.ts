@@ -1,4 +1,4 @@
-import { expect, openGame, test } from './support';
+import { expect, inMenu, openGame, play, test } from './support';
 
 // docs/propuesta.md, section 8: the first load weighs 6 MB or less.
 const MAX_FIRST_LOAD = 6_000_000;
@@ -8,6 +8,9 @@ test('the game starts and draws the level', async ({ page }, info) => {
   console.log(`${info.project.name}: renderer ${renderer}`);
   await expect(page).toHaveTitle('La pluma y la tinta');
   await expect(page.locator('canvas')).toBeVisible();
+  await inMenu(page, "m?.page === 'title'");
+  await page.screenshot({ path: info.outputPath('title.png') });
+  await play(page);
 
   const start = await page.evaluate(() => ({
     frame: greyLevel?.frame(),
@@ -39,6 +42,9 @@ test('the art page starts', async ({ page }, info) => {
   await openGame(page, './?ver=arte');
   await expect(page.locator('canvas')).toBeVisible();
   await page.screenshot({ path: info.outputPath('art.png') });
+  await page.keyboard.press('KeyM');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: info.outputPath('art-monster.png') });
 });
 
 test('the first load is light enough', async ({ page }) => {

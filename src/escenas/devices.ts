@@ -21,7 +21,7 @@ export class Devices<A extends string = Action> {
     keyboard?.on(ANY_KEY_DOWN, (event: KeyboardEvent) => {
       // Browser shortcuts such as Ctrl+D are not for the game.
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      this.actions.down(key(event.code));
+      this.actions.down(key(event.code), event.repeat);
     });
     keyboard?.on(ANY_KEY_UP, (event: KeyboardEvent) =>
       this.actions.up(key(event.code)),
@@ -33,6 +33,16 @@ export class Devices<A extends string = Action> {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       game.events.off(Phaser.Core.Events.BLUR, release),
     );
+    this.forget();
+  }
+
+  /**
+   * Call after a time without reading, such as a pause: what is still held does
+   * not count as pressed again.
+   */
+  forget(): void {
+    this.actions.releaseKeys();
+    this.read();
   }
 
   /** What the player used last. */

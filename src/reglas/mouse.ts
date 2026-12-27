@@ -311,8 +311,11 @@ function animate(mouse: Mouse, running: boolean, place: Place): void {
   }
 }
 
-const isWading = ({ grounded, x }: Mouse, { puddles }: Place): boolean =>
-  grounded && puddleAt(x, puddles, 0) !== null;
+/** On the ground and inside a puddle, which slows it. */
+export const isWading = (
+  { grounded, x }: Mouse,
+  { puddles }: Pick<Place, 'puddles'>,
+): boolean => grounded && puddleAt(x, puddles, 0) !== null;
 
 /** The closest puddle within reach. */
 function puddleAt(

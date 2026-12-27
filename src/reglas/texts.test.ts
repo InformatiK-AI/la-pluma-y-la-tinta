@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ActionReader, DEFAULT_CONTROLS, key } from './actions';
-import { textFor } from './texts';
+import { controlList, textFor } from './texts';
 
 test('tips name the assigned key or button', () => {
   expect(textFor('tip_jump', DEFAULT_CONTROLS, 'key')).toBe(
@@ -23,4 +23,14 @@ test('the device is the one used last', () => {
   expect(reader.device).toBe('pad');
   reader.down(key('KeyD'));
   expect(reader.device).toBe('key');
+});
+
+test('the options name everything that is assigned', () => {
+  const { left, jump } = DEFAULT_CONTROLS;
+  expect(controlList(left, 'key')).toBe('← o A');
+  expect(controlList(left, 'pad')).toBe('Palanca ← o cruceta ←');
+  expect(controlList(jump, 'pad')).toBe('Botón de abajo (A o cruz)');
+  expect(controlList(['key:Numpad4', 'key:Digit7'], 'key')).toBe(
+    'Numérico 4 o 7',
+  );
 });
