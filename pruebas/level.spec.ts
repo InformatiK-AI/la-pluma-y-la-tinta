@@ -15,11 +15,13 @@ const level = (page: Page) =>
       ...{ tip, healthShown, checkpointMs, arenaClosed },
     };
   });
+// A few seconds of play can take over thirty on a runner without a graphics
+// card, where the game runs in slow motion.
 const until = (page: Page, condition: string) =>
   page.waitForFunction(
     `((l, m) => ${condition})(greyLevel.level, greyLevel.level.mouse)`,
     undefined,
-    { polling: 'raf', timeout: 30_000 },
+    { polling: 'raf', timeout: 90_000 },
   );
 const settled = (page: Page) =>
   until(page, 'm.action === null && m.grounded && m.vx === 0');
