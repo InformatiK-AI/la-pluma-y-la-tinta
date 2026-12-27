@@ -71,6 +71,13 @@ const TITLES: Partial<Record<Page, TextId>> = {
   defeat: 'defeat_title',
   win: 'win_title',
 };
+/** Darkness over the game: more of it behind more text, and over the fires. */
+const SHADES: Partial<Record<Page, number>> = {
+  options: 0.97,
+  difficulty: 0.92,
+  defeat: 0.82,
+  win: 0.82,
+};
 /** Middle of the first row and distance to the next one. */
 const ROWS: Record<Page, { y: number; gap: number; size: number }> = {
   title: { y: 330, gap: 70, size: 44 },
@@ -298,9 +305,7 @@ export class MenuScene extends Phaser.Scene {
     this.entries = [];
     this.hint = null;
     const paper = this.pages[0] === 'title';
-    // Options need a calmer background than the other screens over the game.
-    const shade =
-      page === 'options' ? 0.97 : page === 'difficulty' ? 0.92 : 0.72;
+    const shade = SHADES[page] ?? 0.72;
     this.layer.add(
       this.add
         .rectangle(0, 0, SCREEN.width, SCREEN.height)

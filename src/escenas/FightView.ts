@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GROUND, MONSTER_BOX, MONSTER_X } from '../reglas/arena';
+import { ARENA_X, GROUND, MONSTER_BOX, MONSTER_X } from '../reglas/arena';
 import { DIFFICULTIES, SCREEN } from '../reglas/contract';
 import type { GameEvent } from '../reglas/events';
 import { type Fight, LAUNCH_MS, SPLASH, WAVE } from '../reglas/fight';
@@ -11,7 +11,6 @@ import {
   animationsOf,
   loadPagedCharacter,
 } from './characters';
-import { drawPuddle } from './grey';
 
 const CHARACTER = 'monstruo';
 /** Blue is only for the ink that can be absorbed, so what hurts is black. */
@@ -20,6 +19,8 @@ const EDGE = 0xe9e2d0;
 const BAR = { y: 40, width: 440, height: 18, lost: 0x55504a } as const;
 /** Highest point of the drop, over the straight line of its flight. */
 const FLIGHT_RISE = 250;
+/** It grows while the mouse comes near the head of the monster. */
+const AIR = { from: ARENA_X + 640, to: ARENA_X + 760, size: 250, alpha: 0.5 };
 const SPLASH_MS = 420;
 const SPARK_MS = 260;
 const BAR_SHOCK_MS = 200;
@@ -52,7 +53,8 @@ const { Linear } = Phaser.Math;
 export class FightView {
   readonly sprite: Phaser.GameObjects.Sprite;
   private readonly infos: Record<string, AnimationInfo & PoseInfo & Launch>;
-  private readonly back: Graphics;
+  /** Pale air behind the mouse, dark as it is, over the dark monster. */
+  private readonly air: Phaser.GameObjects.Image;
   private front!: Graphics;
   private bar!: Graphics;
   private effects: Effect[] = [];
@@ -64,8 +66,10 @@ export class FightView {
   /** What goes behind the mouse. */
   constructor(private readonly scene: Phaser.Scene) {
     this.infos = animationsOf(scene, CHARACTER);
-    this.back = scene.add.graphics();
     this.sprite = scene.add.sprite(MONSTER_X, GROUND, CHARACTER);
+    this.air = scene.add
+      .image(0, 0, 'light-bone')
+      .setDisplaySize(AIR.size, AIR.size);
   }
 
   /** What goes over the mouse. */
@@ -95,17 +99,18 @@ export class FightView {
   }
 
   /** `blend` is the part of a step since the last one, from 0 to 1. */
-  draw({ fight }: Level, timeMs: number, deltaMs: number, blend: number): void {
+  draw(level: Level, timeMs: number, deltaMs: number, blend: number): void {
+    const { fight, mouse } = level;
     this.sprite.setFrame(monsterFrame(fight, this.infos, timeMs));
-    this.back.clear();
+    const near = (mouse.x - AIR.from) / (AIR.to - AIR.from);
+    this.air
+      .setPosition(mouse.x, mouse.y - 56)
+      .setAlpha(AIR.alpha * Phaser.Math.Clamp(near, 0, 1));
     this.front.clear();
     this.bar.clear();
     if (!fight) {
       this.effects = [];
       return;
-    }
-    for (const puddle of fight.puddles) {
-      drawPuddle(this.back, puddle, GROUND, true, timeMs);
     }
     if (fight.target !== null) this.drawDrop(fight, fight.target);
     if (fight.wave !== null) {

@@ -9,22 +9,12 @@ import {
 import { isWon } from '../reglas/fight';
 import {
   ARENA_X,
-  BLOCKS,
-  BLOTS,
-  type BlotName,
   CHECKPOINT_TEXT_MS,
-  CHECKPOINT_X,
-  cracksOf,
   createLevel,
-  FLOORS,
   fightTextOf,
   followX,
-  GATE,
-  GROUND,
   isDefeated,
-  LEVEL_WIDTH,
   type Level,
-  PUDDLES,
   retryLevel,
   stepLevel,
 } from '../reglas/level';
@@ -34,17 +24,8 @@ import { type TextId, textFor } from '../reglas/texts';
 import { Devices } from './devices';
 import { FightView } from './FightView';
 import { tell } from './gameEvents';
-import {
-  drawBreakable,
-  drawPuddle,
-  drawStone,
-  PUDDLE_INK,
-  PUDDLE_LIGHT,
-  STONE,
-  STONE_DARK,
-  STONE_LIGHT,
-  writeText,
-} from './grey';
+import { INK, PUDDLE_INK, PUDDLE_LIGHT, writeText } from './grey';
+import { Library } from './Library';
 import { type Journey, MENU, type MenuData } from './MenuScene';
 import { MouseView } from './MouseView';
 import { playControls as CONTROLS } from './settings';
@@ -55,10 +36,12 @@ export const JOURNEY = {
   restarted: 'journey-restarted',
 } as const;
 
-/** Lighter than the mouse, which stands in front of it. */
-const BLOT_COLOUR = 0x4f5a66;
-const LIFE = 0x2b2822;
-const SHELF = 0xd9ccae;
+/** Light texts: the top of the library is dark. */
+const BONE = '#f3ead0';
+const CARVED = '#b3a88a';
+const LIFE = 0xf3ead0;
+const LIFE_LOST = 0x3a372f;
+const OUTLINE = 0x12110e;
 const CAMERA_CLOSE_MS = 600;
 const TEXT_FADE_MS = 250;
 const STRETCHES = [
@@ -76,17 +59,18 @@ declare global {
     | undefined;
 }
 
-/** The whole level, and the fight at its end. The menus go over it. */
+/**
+ * The whole level in the sunken library, and the fight at its end. The menus go
+ * over it.
+ */
 export class LevelScene extends Phaser.Scene implements Journey {
   private level!: Level;
   private clock!: StepClock;
   private devices!: Devices<'pause'>;
   private view!: MouseView;
+  private library!: Library;
   private fight!: FightView;
-  private puddles!: Phaser.GameObjects.Graphics;
-  private blots!: Record<BlotName, Phaser.GameObjects.Graphics>;
-  private inkwell!: Phaser.GameObjects.Graphics;
-  private gate!: Phaser.GameObjects.Graphics;
+  private plate!: Phaser.GameObjects.Image;
   private hud!: Phaser.GameObjects.Graphics;
   private text!: Phaser.GameObjects.Text;
   private previous!: { mouse: Mouse; x: number; y: number };
@@ -99,6 +83,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
 
   preload(): void {
     MouseView.preload(this);
+    Library.preload(this);
     FightView.preload(this);
   }
 
@@ -106,19 +91,21 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.clock = new StepClock(STEP_MS);
     this.devices = new Devices(this, CONTROLS);
 
-    this.drawPlace();
-    this.inkwell = this.add.graphics();
-    this.blots = { thin: this.add.graphics(), big: this.add.graphics() };
-    this.gate = this.add.graphics();
-    // The screen ends where the wall does, so a strip of it stays in view.
-    drawStone(this.gate, { ...GATE, right: GATE.right + 12, top: 0 });
+    // The camera shakes, and what is out of the drawing must not be paper.
+    this.cameras.main.setBackgroundColor(OUTLINE);
+    this.library = new Library(this);
     this.fight = new FightView(this);
     this.view = new MouseView(this);
-    this.puddles = this.add.graphics();
+    this.library.addFront();
+    // Under the health bar of the monster and its attacks.
+    this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
     this.fight.addFront();
+    this.writeSigns();
 
     this.hud = this.add.graphics().setScrollFactor(0);
     this.text = writeText(this, SCREEN.width / 2, 104, '', 40)
+      .setColor(BONE)
+      .setStroke(INK, 5)
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setAlpha(0);
@@ -168,6 +155,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.level = createLevel(difficulty, this.level?.attempt);
     this.closing = 0;
     this.text.setAlpha(0);
+    this.library.restart(this.level);
     this.remember();
     this.game.events.emit(JOURNEY.restarted, this.level);
     globalThis.greyLevel = {
@@ -188,6 +176,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
   /** Everything stops until the menu calls resume(). */
   private openMenu(page: Page): void {
     this.scene.pause();
+    // The tip would show through the title of the menu.
+    this.showText(false);
     const data: MenuData = { page, journey: this };
     this.scene.launch(MENU, data);
   }
@@ -198,13 +188,21 @@ export class LevelScene extends Phaser.Scene implements Journey {
     const onHidden = () => {
       if (this.scene.isActive()) this.openMenu('pause');
     };
-    const onResume = () => this.devices.forget();
+    const onResume = () => {
+      this.devices.forget();
+      this.showText(true);
+    };
     this.game.events.on(HIDDEN, onHidden);
     this.events.on(RESUME, onResume);
     this.events.once(SHUTDOWN, () => {
       this.game.events.off(HIDDEN, onHidden);
       this.events.off(RESUME, onResume);
     });
+  }
+
+  private showText(shown: boolean): void {
+    this.text.setVisible(shown);
+    this.plate.setVisible(shown);
   }
 
   private remember(): void {
@@ -223,21 +221,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.moveCamera(x, delta);
     this.fight.draw(level, time, delta, this.clock.blend);
 
-    this.puddles.clear();
-    for (const [i, puddle] of PUDDLES.entries()) {
-      const ready = level.puddles[i] === null;
-      drawPuddle(this.puddles, puddle, GROUND, ready, time);
-    }
-    for (const name of Object.keys(BLOTS) as BlotName[]) {
-      const { health, sinceHitMs } = level.blots[name];
-      const cracks = cracksOf(name, health);
-      const state = { health, sinceHitMs, cracks };
-      drawBreakable(this.blots[name], BLOTS[name].box, state, BLOT_COLOUR);
-      // A broken blot never returns.
-      this.blots[name].setVisible(health > 0);
-    }
-    this.gate.setVisible(level.arenaClosed);
-    this.drawInkwell(level.checkpointMs !== null, time);
+    this.library.draw(level, time, delta);
     this.drawHud(time);
     this.writeTexts(delta);
   }
@@ -250,35 +234,11 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.cameras.main.scrollX = Phaser.Math.Linear(followX(x), ARENA_X, share);
   }
 
-  /** What never changes. */
-  private drawPlace(): void {
-    // Faint shelves behind, so that the movement can be seen on flat ground.
-    const back = this.add.graphics().setScrollFactor(0.5, 1);
-    back.fillStyle(SHELF);
-    for (let x = 80; x < LEVEL_WIDTH / 2 + SCREEN.width; x += 320) {
-      back.fillRect(x, 180 + ((x / 320) % 3) * 30, 28, GROUND - 180);
-    }
-    const stone = this.add.graphics();
-    for (const rect of [...FLOORS, ...BLOCKS]) drawStone(stone, rect);
+  /** Provisional texts, carved in the ground. */
+  private writeSigns(): void {
     for (const [x, text] of STRETCHES) {
-      writeText(this, x, 664, text, 24);
+      writeText(this, x, 662, text, 24).setColor(CARVED).setAlpha(0.8);
     }
-  }
-
-  private drawInkwell(lit: boolean, time: number): void {
-    const x = CHECKPOINT_X;
-    this.inkwell
-      .clear()
-      .fillStyle(STONE_DARK)
-      .fillRect(x - 26, GROUND - 40, 52, 40)
-      .fillRect(x - 14, GROUND - 52, 28, 12);
-    if (!lit) return;
-    // A flame that moves, so the change is not only a colour.
-    const height = 44 + 6 * Math.sin(time / 110);
-    const flame = (colour: number, size: number) =>
-      drop(this.inkwell, x, GROUND - 58 - (height * size) / 3, size, colour);
-    flame(PUDDLE_INK, height / 44);
-    flame(PUDDLE_LIGHT, height / 88);
   }
 
   /** Health in drops of ink, and the charge beside it. */
@@ -289,15 +249,19 @@ export class LevelScene extends Phaser.Scene implements Journey {
     if (healthShown) {
       const full = DIFFICULTIES[difficulty].mouseHealth;
       for (let i = 0; i < full; i++) {
-        drop(this.hud, x, 52, 0.8, i < mouse.health ? LIFE : STONE);
-        if (i >= mouse.health) drop(this.hud, x, 52, 0.6, STONE_LIGHT);
+        drop(this.hud, x, 52, 1, OUTLINE);
+        drop(this.hud, x, 53, 0.78, i < mouse.health ? LIFE : LIFE_LOST);
         x += 40;
       }
       x += 16;
     }
     if (!mouse.charged) return;
     const pulse = 1 + 0.08 * Math.sin(time / 130);
-    this.hud.lineStyle(3, PUDDLE_INK).strokeCircle(x, 50, 27 * pulse);
+    this.hud
+      .fillStyle(OUTLINE, 0.75)
+      .fillCircle(x, 50, 27 * pulse)
+      .lineStyle(3, PUDDLE_LIGHT)
+      .strokeCircle(x, 50, 27 * pulse);
     drop(this.hud, x, 53, 0.9 * pulse, PUDDLE_INK);
     drop(this.hud, x, 56, 0.4 * pulse, PUDDLE_LIGHT);
   }
@@ -315,6 +279,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.text.setAlpha(
       Phaser.Math.Clamp(this.text.alpha + (id ? change : -change), 0, 1),
     );
+    this.plate.setAlpha(this.text.alpha);
   }
 }
 

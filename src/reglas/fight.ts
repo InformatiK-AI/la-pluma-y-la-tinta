@@ -54,7 +54,7 @@ export const WAVE = { width: 64, height: 56, speed: 420 } as const;
 const TARGET = { min: ARENA_X + 96, max: ARENA_X + 872 } as const;
 /** No puddle is ever centred further, where the mouse stands to hit. */
 const PUDDLE_MAX_X = ARENA_X + 640;
-const MAX_PUDDLES = 2;
+export const MAX_PUDDLES = 2;
 export const FIGHT_TEXT_MS = 3000;
 
 export type MonsterState =
