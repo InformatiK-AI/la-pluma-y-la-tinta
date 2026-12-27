@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
 import { effectOn } from './effects';
-import { MAP } from './haze';
+import { LIGHT_SIZE, MAP } from './haze';
 import type { Lights } from './Lights';
 
 export const SHADOW_MAP = 'shadow-map';
@@ -20,6 +20,9 @@ const COPIES = [
 ] as const;
 /** The shelves are this much behind, and no shadow leaves its owner. */
 const BEHIND = { share: 0.55, most: 150, soft: 12, dark: 0.36 } as const;
+
+/** Around the mouse, in pixels. */
+const CLEAR = 150;
 
 type Body = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 interface Caster {
@@ -57,7 +60,9 @@ export class Shadows {
     }
   }
 
-  /** `wide` is for what moves: how much ground it covers. */
+  /**
+   * `wide` is for what moves: how much ground it covers. The mouse goes last.
+   */
   add(body: Body, wide = 0): void {
     const image = wide > 0 ? this.free.pop() : undefined;
     this.casters.push({ body, wide, contact: image && { image, wide } });
@@ -117,6 +122,18 @@ export class Shadows {
           );
         }
       }
+    }
+    // The mouse is dark: what is right behind it has to stay pale.
+    const { body: mouse } = this.casters[this.casters.length - 1];
+    const size = (2 * CLEAR) / MAP.scale / LIGHT_SIZE;
+    for (let i = 0; i < 2; i++) {
+      map.stamp(
+        'light-bone',
+        undefined,
+        (mouse.x - scrollX) / MAP.scale,
+        (mouse.y - 62) / MAP.scale,
+        { scale: size, blendMode: Phaser.BlendModes.ERASE },
+      );
     }
     map.render();
   }

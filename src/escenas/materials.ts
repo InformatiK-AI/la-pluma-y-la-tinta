@@ -104,6 +104,28 @@ vec4 applyMaterial (vec4 color, vec2 uv)
     return min(color, vec4(color.a));
 }`;
 
+/** Paper and cloth: the light behind them goes through. */
+const SHEET_HEADER = `
+uniform sampler2D uLightMap;
+uniform vec2 uScreen;
+uniform float uThrough;
+vec4 applySheet (vec4 color)
+{
+    vec2 seen = (gl_FragCoord.xy / uScreen - 0.5) / 1.02 + 0.5;
+    vec3 light = texture2D(uLightMap, seen).rgb;
+    float power = dot(light, vec3(0.3, 0.59, 0.11));
+    vec3 paper = color.rgb / max(color.a, 0.001);
+    vec3 plain = paper * light * 0.62;
+    // It loses the cold part of the light on its way through the fibres.
+    float thin = dot(paper, vec3(0.3, 0.59, 0.11));
+    float warm = smoothstep(-0.1, 0.25, (light.r - light.b) / (power + 0.01));
+    vec3 through = light * (0.35 + 0.65 * light)
+        * mix(vec3(1.0), mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.56), thin), warm);
+    through *= smoothstep(0.12, 0.8, thin) * 1.6 * smoothstep(0.2, 0.75, power);
+    vec3 lit = plain * 0.8 + through;
+    return vec4(mix(plain, min(lit, vec3(1.0)), uThrough) * color.a, color.a);
+}`;
+
 type Lit = Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite;
 type Nodes = typeof Phaser.Renderer.WebGL.RenderNodes;
 type Wrapper = Phaser.Renderer.WebGL.Wrappers.WebGLTextureWrapper;
@@ -115,6 +137,55 @@ type Options =
 const slopesOf = new Map<Wrapper, Wrapper>();
 let lightMap: Wrapper | undefined;
 let moved = 0;
+const SHEET = 'MaterialSheet';
+
+/** The usual way to draw, for what lets the light through. */
+function withSheet() {
+  const { BatchHandlerQuad } = Phaser.Renderer.WebGL.RenderNodes;
+  return class extends BatchHandlerQuad {
+    constructor(manager: Manager) {
+      super(manager, { name: SHEET } as ConstructorParameters<
+        Nodes['BatchHandlerQuad']
+      >[1]);
+      this.programManager.addAddition({
+        name: SHEET,
+        additions: {
+          fragmentHeader: SHEET_HEADER,
+          fragmentProcess: 'fragColor = applySheet(fragColor);',
+        },
+      } as unknown as Parameters<typeof this.programManager.addAddition>[0]);
+      this.programManager.setUniform('uLightMap', 1);
+    }
+
+    override setupUniforms(
+      context: Phaser.Renderer.WebGL.DrawingContext,
+    ): void {
+      super.setupUniforms(context);
+      const set = (key: string, value: unknown) =>
+        this.programManager.setUniform(key, value as number);
+      set('uScreen', [context.width, context.height]);
+      set('uThrough', +effectOn('translucency'));
+    }
+
+    override updateRenderOptions(options: Options): void {
+      super.updateRenderOptions({ ...options, multiTexturing: false });
+    }
+
+    override finalizeTextureCount(): void {
+      super.finalizeTextureCount(1);
+    }
+
+    override batchTextures(texture: Wrapper): number {
+      if (this.currentBatchEntry.texture[0] !== texture) {
+        this.pushCurrentBatchEntry();
+        const entry = this.currentBatchEntry;
+        entry.texture = [texture, lightMap] as Wrapper[];
+        entry.unit = 2;
+      }
+      return 0;
+    }
+  };
+}
 
 /** The usual way to draw, plus two textures: slopes and light. */
 function withMaterial(
@@ -174,6 +245,17 @@ function withMaterial(
       return 0;
     }
   };
+}
+
+/** `thing` is over the darkness. Without WebGL it stays as it is. */
+export function letLightThrough(thing: Phaser.GameObjects.Image): void {
+  const { renderer } = thing.scene;
+  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
+  const { renderNodes } = renderer;
+  if (!renderNodes.hasNode(SHEET)) {
+    renderNodes.addNodeConstructor(SHEET, withSheet());
+  }
+  thing.setRenderNodeRole('BatchHandler', SHEET);
 }
 
 const wrapperOf = (scene: Phaser.Scene, key: string): Wrapper =>
@@ -280,6 +362,7 @@ export class Materials {
     this.possible =
       renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer &&
       Boolean(renderer.standardDerivativesExtension);
+    if (renderer.type === Phaser.WEBGL) lightMap = wrapperOf(scene, light);
     if (!this.possible) return;
     const { renderNodes } = renderer as Phaser.Renderer.WebGL.WebGLRenderer;
     const { BatchHandlerQuad, BatchHandlerTileSprite } =
@@ -293,7 +376,6 @@ export class Materials {
       renderNodes.addNodeConstructor(name, withMaterial(name, Base, lit));
     }
     for (const key of textures) createSlopes(scene, key);
-    lightMap = wrapperOf(scene, light);
   }
 
   /** `over` is for what is drawn over the darkness, already with its light. */

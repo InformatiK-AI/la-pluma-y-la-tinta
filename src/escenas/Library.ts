@@ -39,6 +39,7 @@ import {
   FURNITURE,
   fireAt,
   HALL,
+  HANGINGS,
   LAMPS,
   LEAKS,
   LITTER,
@@ -53,9 +54,10 @@ import {
 } from './libraryMap';
 import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
-import { Materials } from './materials';
+import { letLightThrough, Materials } from './materials';
 import { Rain } from './Rain';
 import { Shadows } from './Shadows';
+import { createSheets, SHEET_DETAIL } from './sheets';
 import { addPanes, FROM_ABOVE, FROM_WINDOW, SLANT } from './skyLight';
 
 const PIECES = 'biblioteca';
@@ -173,6 +175,7 @@ export class Library {
   /** With the space that each one takes in its layer. */
   private readonly standing: { image: Image; left: number; right: number }[] =
     [];
+  private readonly hangings: Image[];
   private readonly watchers: Image[];
   /** Shade where a thing touches another. */
   private readonly contacts: Image[] = [];
@@ -316,6 +319,7 @@ export class Library {
         .setScrollFactor(DEPTHS.far, 1)
         .setBlendMode(Phaser.BlendModes.ADD),
     );
+    this.hangings = this.hang();
     this.watchers = WATCHERS.map(({ name, x, y }) =>
       this.piece(name, x, y).setScrollFactor(DEPTHS.near, 1),
     );
@@ -325,6 +329,7 @@ export class Library {
     this.pages = Array.from({ length: PAGES }, () =>
       this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
     );
+    for (const page of this.pages) letLightThrough(page);
     this.flameLight = scene.add
       .image(CHECKPOINT_X, GROUND - 124, 'light-teal')
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -440,6 +445,12 @@ export class Library {
       for (const image of this.contacts) image.setVisible(false);
     }
     for (const pane of this.panes) pane.setVisible(effectOn('sky'));
+    // They hang from their upper side, and the air moves them.
+    for (const [i, sheet] of this.hangings.entries()) {
+      const { turn = 0 } = HANGINGS[i];
+      const sway = 1.6 * Math.sin(time / 1300 + i * 1.7);
+      sheet.setRotation(DegToRad(turn + sway));
+    }
     this.drawAir(time);
     this.drawWatchers(time);
     this.drawBackWater(time);
@@ -605,6 +616,23 @@ export class Library {
       const tall = size * (0.75 + 0.5 * some(n + 43));
       this.own(web.setOrigin(0).setScale(flip ? -size : size, tall));
     }
+  }
+
+  /** Canvas has no way to light them, and they would shine in the dark. */
+  private hang(): Image[] {
+    const { scene } = this;
+    if (scene.renderer.type !== Phaser.WEBGL) return [];
+    createSheets(scene);
+    return HANGINGS.map(({ name, x, y = 0, flip = false, size = 1 }) => {
+      const sheet = scene.add
+        .image(x, y, name)
+        .setOrigin(0.5, 0)
+        .setScale(size / SHEET_DETAIL)
+        .setFlipX(flip)
+        .setScrollFactor(DEPTHS.near, 1);
+      letLightThrough(sheet);
+      return this.own(sheet);
+    });
   }
 
   /** Long threads that sag between two high places. */

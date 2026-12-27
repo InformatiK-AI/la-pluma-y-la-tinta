@@ -170,6 +170,24 @@ export const FURNITURE: readonly Placed[] = [
   { name: 'portrait', x: 4255, y: 180, turn: 6 },
 ];
 
+/** Thin things that hang beside a fire, from their upper side. */
+export const HANGINGS: readonly (Placed & { size?: number })[] = [
+  { name: 'sheet-cloth', x: 548, y: 6, turn: 2 },
+  { name: 'sheet-paper', x: 868, y: 70, turn: -5 },
+  { name: 'sheet-map', x: 1386, y: 330, turn: 4, size: 0.8 },
+  { name: 'sheet-cloth', x: 1610, y: 10, turn: -3 },
+  { name: 'sheet-paper', x: 2556, y: 96, turn: 4 },
+  { name: 'sheet-cloth', x: 2836, y: 30, turn: -2 },
+  { name: 'sheet-map', x: 3218, y: 66, turn: -4 },
+  { name: 'sheet-paper', x: 3476, y: 74, turn: 3 },
+  { name: 'sheet-cloth', x: 3742, y: 2, turn: 3, flip: true },
+  { name: 'sheet-map', x: 4350, y: 76, turn: 5 },
+  { name: 'sheet-cloth', x: 4906, y: -14, turn: -4 },
+  { name: 'sheet-paper', x: 5272, y: 40, turn: 3 },
+  { name: 'sheet-cloth', x: 5758, y: -30, turn: 2, size: 0.95 },
+  { name: 'sheet-cloth', x: 6150, y: -40, turn: -3, flip: true },
+];
+
 /** Ink on the ceiling: more and more of it on the way to the final room. */
 export const WEBS: readonly Placed[] = [
   { name: 'web-b', x: near(3560), y: -6 },
