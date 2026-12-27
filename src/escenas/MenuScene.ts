@@ -142,7 +142,9 @@ export class MenuScene extends Phaser.Scene {
     } else if (pressed.has('left') || pressed.has('right')) {
       this.move(pressed.has('left') ? 'left' : 'right');
     } else if (
-      pressed.has('back') ||
+      // After a defeat a swing assigned to the back button still chooses.
+      (pressed.has('back') &&
+        !(this.page === 'defeat' && pressed.has('confirm'))) ||
       (pressed.has('start') && this.page === 'pause')
     ) {
       this.goBack();
@@ -268,7 +270,12 @@ export class MenuScene extends Phaser.Scene {
   private listen(controls: ReadonlySet<string>): void {
     const target = targetOf(this.waiting);
     if (!target) return;
-    const cancelled = controls.has(key('Escape'));
+    // A gamepad alone must be able to leave. While it waits for a gamepad button
+    // every button can be assigned, except Start.
+    const cancelled =
+      controls.has(key('Escape')) ||
+      controls.has(button(9)) ||
+      (target.device === 'key' && controls.has(button(1)));
     const chosen = [...controls].find(
       (control) =>
         control.startsWith(`${target.device}:`) && canAssign(control),
@@ -290,7 +297,8 @@ export class MenuScene extends Phaser.Scene {
     this.hint = null;
     const paper = this.pages[0] === 'title';
     // Options need a calmer background than the other screens over the game.
-    const shade = page === 'options' || page === 'difficulty' ? 0.92 : 0.72;
+    const shade =
+      page === 'options' ? 0.97 : page === 'difficulty' ? 0.92 : 0.72;
     this.layer.add(
       this.add
         .rectangle(0, 0, SCREEN.width, SCREEN.height)

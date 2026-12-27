@@ -158,6 +158,9 @@ test('simulated gamepad: menus, a new button and the pause', async ({
   };
   await tap(13, "m.item === 'menu_options'");
   await tap(0, "m.page === 'options'");
+  // With the gamepad alone one can leave the wait for a keyboard key.
+  await tap(0, "m.waiting === 'key:left'");
+  await tap(1, "m.waiting === null && m.page === 'options'");
   await tap(15, "m.item === 'pad:left'");
   await tap(13, "m.item === 'pad:right'");
   await tap(13, "m.item === 'pad:jump'");
