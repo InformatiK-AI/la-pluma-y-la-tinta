@@ -17,6 +17,7 @@ const EFFECTS = {
   rain: { step: 6, until: 2, gl: false },
   roughness: { step: 7, until: 1, gl: true },
   occlusion: { step: 8, until: 1, gl: true },
+  sky: { step: 9, until: 2, gl: false },
 } as const;
 export type Effect = keyof typeof EFFECTS;
 
@@ -30,9 +31,10 @@ const NAMES = [
   'Color y lluvia',
   'Zonas mojadas',
   'Rincones oscuros',
+  'Luz del cielo',
 ] as const;
 /** Key of each one: those of the game are never used. */
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 declare global {
   /** Set by herramientas/archivo.mjs in the page that compares. */

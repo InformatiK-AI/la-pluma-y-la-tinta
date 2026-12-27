@@ -170,6 +170,9 @@ export class Lights {
     if (cold > 0) {
       map.stamp('dark-cold', undefined, 0, 0, { ...corner, alpha: cold });
     }
+    if (effectOn('sky')) {
+      map.stamp('dark-sky', undefined, 0, 0, { ...corner, alpha: 0.8 });
+    }
     const glows = effectOn('bloom');
     for (const burning of this.burning) {
       const { source, seed, halo, flames } = burning;
@@ -272,7 +275,9 @@ export class Lights {
     radius: number,
   ): void {
     const scale = (radius * 2) / MAP.scale / LIGHT_SIZE;
-    map.stamp(`light-${tone}`, undefined, x / MAP.scale, y / MAP.scale, {
+    // What enters by the windows has the colour of the sky.
+    const light = tone === 'cold' && effectOn('sky') ? 'sky' : tone;
+    map.stamp(`light-${light}`, undefined, x / MAP.scale, y / MAP.scale, {
       alpha: Math.min(1, power),
       scaleX: wide * scale,
       scaleY: scale,

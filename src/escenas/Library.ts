@@ -55,6 +55,7 @@ import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
 import { Materials } from './materials';
 import { Rain } from './Rain';
+import { addPanes, FROM_ABOVE, FROM_WINDOW, SLANT } from './skyLight';
 
 const PIECES = 'biblioteca';
 const WALL = 'biblioteca-fondo';
@@ -161,6 +162,8 @@ export class Library {
   private readonly fog: Bank[] = [];
   private readonly mist: Mist;
   private readonly rain: Rain;
+  /** The sky behind the glass of the windows. */
+  private readonly panes: Image[];
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
   private readonly motes: Image[];
@@ -222,6 +225,7 @@ export class Library {
       .setScale(SCREEN.height / wall.height)
       .setScrollFactor(DEPTHS.wall, 1)
       .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
+    this.panes = addPanes(scene, WALL);
     this.rain = new Rain(scene);
     this.rain.addToWindows();
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
@@ -422,6 +426,7 @@ export class Library {
     if (!effectOn('occlusion')) {
       for (const image of this.contacts) image.setVisible(false);
     }
+    for (const pane of this.panes) pane.setVisible(effectOn('sky'));
     this.drawAir(time);
     this.drawWatchers(time);
     this.drawBackWater(time);
@@ -844,15 +849,20 @@ export class Library {
   }
 
   private drawMist(scrollX: number): void {
+    const sky = effectOn('sky');
     this.mist.draw(
       [
         ...CRACKS.map(({ x, wide }) => ({
           x: x - scrollX + CRACK_LEAN * GROUND,
-          ...{ wide, lean: CRACK_LEAN, power: 0.5 },
+          ...{ wide, lean: CRACK_LEAN, power: sky ? 0.62 : 0.5 },
+          tone: sky ? FROM_ABOVE : undefined,
         })),
         ...BEAMS.map(({ x, size }) => ({
-          x: x - scrollX * DEPTHS.far + 10,
-          ...{ wide: 62 * size, lean: 0.3, power: 0.36 },
+          // It turns around the middle of its height.
+          x: x - scrollX * DEPTHS.far + 10 + (sky ? 260 * (SLANT - 0.3) : 0),
+          ...{ wide: 62 * size, lean: sky ? SLANT : 0.3 },
+          power: sky ? 0.55 : 0.36,
+          tone: sky ? FROM_WINDOW : undefined,
         })),
       ],
       coldAt(scrollX),

@@ -15,6 +15,7 @@
     "test": "vitest run",
     "hojas": "node herramientas/hojas.mjs",
     "biblioteca": "node herramientas/biblioteca.mjs",
+    "cielo": "node herramientas/cielo.mjs",
     "captura": "node herramientas/captura.mjs",
     "puntas": "node herramientas/puntas.mjs",
     "archivo": "vite build && node herramientas/archivo.mjs",
