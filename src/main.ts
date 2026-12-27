@@ -5,6 +5,7 @@ import { showFluency } from './escenas/fluencyPanel';
 import { LevelScene } from './escenas/LevelScene';
 import { MenuScene } from './escenas/MenuScene';
 import { RoomScene } from './escenas/RoomScene';
+import { SoundScene } from './escenas/SoundScene';
 import { SCREEN } from './reglas/contract';
 
 // Phaser draws text once, so the font has to be ready before the first Scene.
@@ -29,6 +30,6 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { gamepad: true },
   physics: { default: 'arcade' },
-  scene: view ? [view] : [LevelScene, MenuScene],
+  scene: view ? [view] : [LevelScene, MenuScene, SoundScene],
 });
 if (query.get('medir') === '1') showFluency(game);
