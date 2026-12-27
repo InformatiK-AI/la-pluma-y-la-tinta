@@ -15,6 +15,7 @@ const EFFECTS = {
   fog: { step: 5, until: 0, gl: true },
   grade: { step: 6, until: 1, gl: true },
   rain: { step: 6, until: 2, gl: false },
+  roughness: { step: 7, until: 1, gl: true },
 } as const;
 export type Effect = keyof typeof EFFECTS;
 
@@ -26,7 +27,10 @@ const NAMES = [
   'Resplandor',
   'Niebla y haces',
   'Color y lluvia',
+  'Zonas mojadas',
 ] as const;
+/** Key of each one: those of the game are never used. */
+const KEYS = ['1', '2', '3', '4', '5', '6', '7'];
 
 declare global {
   /** Set by herramientas/archivo.mjs in the page that compares. */
@@ -45,7 +49,7 @@ export function effectOn(effect: Effect): boolean {
 }
 
 /**
- * ?comparar=1 gives the keys from 1 to 6, and then the quality is fixed. Else a
+ * ?comparar=1 gives a key to each effect, and then the quality is fixed. Else a
  * slow computer loses the effects that cost most. ?calidad=0, 1 or 2 fixes it.
  */
 export function watchEffects(created: Phaser.Game, query: URLSearchParams) {
@@ -87,13 +91,14 @@ function compare(): void {
   const show = (note = '') => {
     const lines = NAMES.map((name, i) => {
       const state = i === 0 ? 'fijo' : hidden.has(i + 1) ? 'no' : 'sí';
-      return `${i + 1} ${name}: ${state}`;
+      return `${KEYS[i]} ${name}: ${state}`;
     });
     panel.textContent = [...lines, note].join('  ·  ').replace(/[·\s]+$/, '');
   };
   show();
   window.addEventListener('keydown', ({ code, repeat }) => {
-    const step = Number(/^(?:Digit|Numpad)([1-6])$/.exec(code)?.[1]);
+    const pressed = /^(?:Digit|Numpad|Key)(.)$/.exec(code)?.[1];
+    const step = KEYS.indexOf(pressed ?? '') + 1;
     if (!step || repeat) return;
     if (step === 1) {
       show('El paso 1 está en los dibujos: no se apaga.');

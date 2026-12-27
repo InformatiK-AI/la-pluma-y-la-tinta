@@ -406,7 +406,7 @@ export class Library {
   }
 
   draw(level: Level, time: number, delta: number): void {
-    this.materials.draw();
+    this.materials.draw(this.scene.cameras.main.scrollX);
     this.hideFar();
     this.drawAir(time);
     this.drawWatchers(time);
