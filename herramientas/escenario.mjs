@@ -1115,6 +1115,39 @@ function lantern() {
   };
 }
 
+/** Iron bowl on three chains, with old wood that still burns. */
+function brazier() {
+  const pen = new Pen(49);
+  const iron = '#2b2625';
+  let out = chain(60, 0, 212, iron);
+  out += stroke('M60 210L14 288M60 210L106 288', INK, 5);
+  out += stroke('M60 210L14 288M60 210L106 288', '#4a4442', 2.4);
+  for (const [x, turn] of [
+    [38, -14],
+    [58, 4],
+    [78, 17],
+  ]) {
+    out += `<rect x="${x - 6}" y="268" width="11" height="26" rx="2" fill="#2a1a15" stroke="${INK}" stroke-width="2.4" transform="rotate(${turn} ${x} 290)"/>`;
+  }
+  out += path(
+    'M8 288H112Q108 322 78 332L82 342H38L42 332Q12 322 8 288Z',
+    iron,
+    `stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"`,
+  );
+  out += stroke('M15 293H105', '#8b5a4c', 2.4);
+  out += stroke('M20 303Q28 320 46 327', '#6a5a55', 2);
+  for (const x of [26, 49, 72, 95]) {
+    out += `<circle cx="${x}" cy="299" r="2.6" fill="#6a5a55"/>`;
+  }
+  out +=
+    drip(pen, 47, 340, 6, 20, '#17130f') + drip(pen, 70, 340, 5, 12, '#17130f');
+  return {
+    ...{ w: 120, h: 368, pivot: [60, 0], scale: 0.8 },
+    flames: [[60, 288]],
+    body: out,
+  };
+}
+
 /** Somebody was still writing here. */
 function desk() {
   const pen = new Pen(48);
@@ -1419,6 +1452,7 @@ export const PIECES = {
   stub: stub(),
   candelabra: candelabra(),
   lantern: lantern(),
+  brazier: brazier(),
   desk: desk(),
   portrait: portrait(),
   sheets: sheets(),
@@ -1430,10 +1464,6 @@ export const PIECES = {
   'front-books-b': nearBooks(72, 360),
   'front-roof-a': nearRoof(73, 620),
   'front-roof-b': nearRoof(74, 440),
-  flame: {
-    ...{ w: 60, h: 92, pivot: [30, 82], scale: 1 },
-    body: `${path('M30 88Q4 80 10 54Q14 38 26 26Q26 12 34 2Q34 22 46 38Q58 60 48 78Q42 88 30 88Z', '#dcebb8')}${path('M30 86Q14 78 20 58Q28 48 30 32Q40 50 42 64Q42 80 30 86Z', '#ffffff')}`,
-  },
   beam: {
     ...{ w: 420, h: 640, pivot: [320, 0], scale: 0.3, blur: 12 },
     body: '<defs><linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#dfe5c4" stop-opacity=".5"/><stop offset=".85" stop-color="#dfe5c4" stop-opacity="0"/></linearGradient></defs><path d="M280 0H360L240 620H40Z" fill="url(#b)"/>',

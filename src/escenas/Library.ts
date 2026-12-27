@@ -14,6 +14,7 @@ import {
   PUDDLES,
 } from '../reglas/level';
 import { assetUrl } from './assets';
+import { addFlame, flicker, liveFlame } from './fire';
 import {
   COBWEB_SIZE,
   COBWEB_SPAN,
@@ -31,6 +32,7 @@ import {
   FAR,
   FRONT,
   FURNITURE,
+  fireAt,
   LAMPS,
   LEAKS,
   LITTER,
@@ -58,11 +60,18 @@ const GAP_WALL = 0x454b3e;
 const DEEP = [0x8d997e, 0x7b876f, 0x66725d, 0x525d4c, 0x3e483b];
 /** Surface of the water in the gaps: a standing mouse keeps its head out. */
 const WATER_TOP = 634;
+/** The red light stays over the place where the monster will move. */
+const RED_ENDS = 392;
 const EDGE = 0xeee3c5;
 const HIT_FEEDBACK_MS = 160;
 const PUDDLE_FADE_MS = 260;
 const GATE_FALL_MS = 260;
 const FLAME_GROW_MS = 500;
+const INKWELL_FLAMES = [
+  { x: 0, y: 0, size: 0.98, alpha: 0.72, seed: 2 },
+  { x: -5, y: 1, size: 0.66, alpha: 0.9, seed: 5 },
+  { x: 5, y: 1, size: 0.52, alpha: 1, seed: 8 },
+] as const;
 const MOTES = 64;
 const PAGES = 3;
 const GLINTS = 30;
@@ -112,6 +121,7 @@ export class Library {
   private readonly gate: Image;
   private readonly flame: Image[];
   private readonly flameLight: Image;
+  private readonly flameSmoke: Image;
   private puddles: { wet: Image; dry: Image }[] = [];
   private water?: Phaser.GameObjects.Graphics;
   private drops?: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -187,10 +197,15 @@ export class Library {
         this.burn(placed, DEPTHS.near, WATER_LINE + 2),
       ),
       ...candles,
-      ...LITTER.filter(({ name }) => name in this.meta.flames).map((placed) =>
-        this.burn(placed, 1, GROUND + 4),
+      ...LITTER.filter(({ name, out }) => name in this.meta.flames && !out).map(
+        (placed) => this.burn(placed, 1, GROUND + 4),
       ),
     ]);
+    const post = LITTER.find(({ name }) => name === 'post');
+    if (post)
+      this.lights.covers.push({ left: post.x - 34, right: post.x + 34 });
+    const nest = this.cocoon.getBounds();
+    this.lights.covers.push({ left: nest.left + 24, right: nest.right - 24 });
     // The edge of what can be stepped on is clear also where it is dark.
     const edge = scene.add.graphics();
     for (const { left, right, top } of [...FLOORS, ...BLOCKS]) {
@@ -214,12 +229,18 @@ export class Library {
       this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
     );
     this.flameLight = scene.add
-      .image(CHECKPOINT_X, GROUND - 124, 'light-bone')
+      .image(CHECKPOINT_X, GROUND - 124, 'light-teal')
       .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
-    this.flame = [1.25, 0.8].map((size) =>
-      this.piece('flame', CHECKPOINT_X, GROUND - 88, size).setVisible(false),
+    this.flameSmoke = scene.add
+      .image(CHECKPOINT_X, GROUND - 170, 'smoke')
+      .setOrigin(0.5, 1)
+      .setVisible(false);
+    // Three flames in one: a wide one behind, and two that cross in front.
+    this.flame = INKWELL_FLAMES.map(({ x, y }) =>
+      addFlame(scene, 'large', 'teal', CHECKPOINT_X + x, GROUND - 84 + y),
     );
+    for (const flame of this.flame) flame.setVisible(false);
     this.motes = Array.from({ length: MOTES }, (_, i) =>
       scene.add
         .image(0, 0, 'mote')
@@ -362,13 +383,25 @@ export class Library {
     const middle = tips.reduce((sum, [dx]) => sum + dx, 0) / tips.length;
     const height = tips.reduce((sum, [, dy]) => sum + dy, 0) / tips.length;
     const many = tips.length;
+    const tone = fireAt(x, depth);
+    const place = { x: x + middle, y: y + height, depth, tone };
+    const flames = tips.map(([dx, dy]) => [dx - middle, dy - height] as const);
+    if (name === 'brazier') {
+      return {
+        ...{ ...place, flames, large: true, sparks: 5, size: 0.74 },
+        // Wide and low: it must not reach the floor nor who stands on it.
+        ...{ radius: RED_ENDS - place.y, wide: 1.7, power: 0.95, halo: 0.36 },
+      };
+    }
+    // In the silent room the only candles of the floor are about to go out.
+    const weak = place.y > 400 && x > 7680;
     return {
-      ...{ x: x + middle, y: y + height, depth, tone: 'warm' as const },
-      radius: many > 4 ? 410 : many > 1 ? 330 : 270,
-      power: many > 4 ? 0.72 : 0.64,
-      halo: many > 4 ? 0.3 : 0.26,
-      size: many > 4 ? 0.52 : 0.46,
-      flames: tips.map(([dx, dy]) => [dx - middle, dy - height] as const),
+      ...{ ...place, flames, tone: weak ? 'warm' : tone },
+      radius: weak ? 190 : many > 4 ? 410 : many > 1 ? 330 : 270,
+      power: weak ? 0.42 : many > 4 ? 0.8 : 0.72,
+      halo: weak ? 0.12 : many > 4 ? 0.3 : 0.26,
+      size: weak ? 0.4 : many > 4 ? 0.58 : 0.54,
+      sparks: many > 4 ? 2 : 0,
     };
   }
 
@@ -780,27 +813,30 @@ export class Library {
     const lit = litMs !== null;
     const grown = lit ? Math.min(1, litMs / FLAME_GROW_MS) : 0;
     const size = Phaser.Math.Easing.Back.Out(grown);
-    // It moves, so the change is not only a colour.
-    const lick = Math.sin(time / 110) + 0.5 * Math.sin(time / 47);
+    const strength = flicker(4, time);
     for (const [i, flame] of this.flame.entries()) {
-      const share = i === 0 ? 1.25 : 0.8;
-      flame
-        .setVisible(lit)
-        .setScale(
-          size * share * (1 - 0.05 * lick),
-          size * share * (1 + 0.09 * lick),
-        )
-        .setRotation(0.05 * Math.sin(time / 170 + i));
+      const { size: own, alpha, seed } = INKWELL_FLAMES[i];
+      flame.setVisible(lit).setAlpha(alpha);
+      liveFlame(flame, seed, time * (1 + 0.12 * i), own * size, strength);
     }
-    const reach = size * (300 + 14 * lick);
+    const reach = size * 380 * strength;
     this.flameLight
       .setVisible(lit)
       .setDisplaySize(reach, reach)
-      .setAlpha(0.32 * grown);
+      .setAlpha(0.34 * grown * strength ** 2);
+    const age = (time / 4300) % 1;
+    this.flameSmoke
+      .setVisible(lit)
+      .setPosition(
+        CHECKPOINT_X + 9 * Math.sin(age * 5),
+        GROUND - 165 - 80 * age,
+      )
+      .setScale(0.9 + 0.9 * age, 1 + 0.8 * age)
+      .setAlpha(0.32 * grown * Math.sin(Math.PI * age));
     if (!lit) return;
     this.lights.extra.push({
-      ...{ x: CHECKPOINT_X, y: GROUND - 120, depth: 1, tone: 'bone' },
-      ...{ radius: 470 * grown, power: 0.62 },
+      ...{ x: CHECKPOINT_X, y: GROUND - 130, depth: 1, tone: 'teal' },
+      ...{ radius: 440 * grown * strength, power: 0.66 * strength },
     });
   }
 

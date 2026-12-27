@@ -10,6 +10,8 @@ export const LIGHT = {
   cold: '178, 208, 200',
   bone: '226, 236, 204',
   blue: '78, 132, 190',
+  teal: '142, 214, 198',
+  red: '214, 44, 54',
 } as const;
 export type Tone = keyof typeof LIGHT;
 
@@ -30,7 +32,12 @@ export const some = (n: number): number => {
 };
 
 /** Soft noise from 0 to 1 that repeats every `span` cells to the right. */
-function noise(x: number, y: number, span: number, seed: number): number {
+export function noise(
+  x: number,
+  y: number,
+  span: number,
+  seed: number,
+): number {
   const [left, top] = [Math.floor(x), Math.floor(y)];
   const ease = (t: number) => t * t * (3 - 2 * t);
   const [u, v] = [ease(x - left), ease(y - top)];
@@ -150,7 +157,51 @@ export function createHaze(scene: Phaser.Scene): void {
     context.fillStyle = light;
     context.fillRect(0, 0, 16, 16);
   });
-  make('candle-flame', 32, 60, candleFlame);
+  for (const [key, colour] of [
+    ['spark-warm', '255, 214, 160'],
+    ['spark-red', '255, 122, 78'],
+  ] as const) {
+    make(key, 16, 16, (context) => {
+      const light = context.createRadialGradient(8, 8, 0, 8, 8, 8);
+      light.addColorStop(0, `rgba(${colour}, 1)`);
+      light.addColorStop(0.3, `rgba(${colour}, .8)`);
+      light.addColorStop(1, `rgba(${colour}, 0)`);
+      context.fillStyle = light;
+      context.fillRect(0, 0, 16, 16);
+    });
+  }
+  paint('smoke', 48, 96, (x, y) => {
+    const bend = 7 * Math.sin(y / 13) + 10 * (noise(y / 20, 3, 99, 41) - 0.5);
+    const away = Math.abs(x - 24 - bend) / (4 + 9 * (1 - y / 96));
+    const thick = Math.max(0, 1 - away) * Math.sin((Math.PI * y) / 96);
+    return [
+      150,
+      146,
+      134,
+      255 * thick * (0.4 + 0.6 * clouds(x / 9, y / 9, 99, 43)),
+    ];
+  });
+  // Broken light on the water under a flame.
+  for (const tone of ['warm', 'teal'] as const) {
+    make(`glint-${tone}`, 128, 40, (context) => {
+      for (let i = 0; i < 26; i++) {
+        const y = 2 + 36 * some(i + 5);
+        const long = (12 + 60 * some(i + 35)) * (1 - 0.4 * (y / 40));
+        const x = 64 + (some(i + 65) - 0.5) * (100 - long);
+        const shine = context.createLinearGradient(
+          x - long / 2,
+          0,
+          x + long / 2,
+          0,
+        );
+        shine.addColorStop(0, `rgba(${LIGHT[tone]}, 0)`);
+        shine.addColorStop(0.5, `rgba(${LIGHT[tone]}, .75)`);
+        shine.addColorStop(1, `rgba(${LIGHT[tone]}, 0)`);
+        context.fillStyle = shine;
+        context.fillRect(x - long / 2, y, long, 1 + 1.4 * some(i + 95));
+      }
+    });
+  }
 }
 
 const SILK = 'rgba(214, 214, 196, ';
@@ -429,31 +480,4 @@ function dustHeap(context: Context): void {
     }
     context.fill();
   }
-}
-
-function candleFlame(context: Context): void {
-  const drop = (inset: number, top: number) => {
-    context.beginPath();
-    context.moveTo(16, top);
-    context.bezierCurveTo(19, top + 14, 30 - inset, 32, 26 - inset, 46 - inset);
-    context.bezierCurveTo(
-      23 - inset,
-      57 - inset,
-      9 + inset,
-      57 - inset,
-      6 + inset,
-      46 - inset,
-    );
-    context.bezierCurveTo(2 + inset, 32, 13, top + 14, 16, top);
-  };
-  const body = context.createLinearGradient(0, 2, 0, 56);
-  body.addColorStop(0, 'rgba(244, 190, 128, .55)');
-  body.addColorStop(0.45, 'rgba(250, 212, 158, 1)');
-  body.addColorStop(1, 'rgba(236, 178, 118, .9)');
-  context.fillStyle = body;
-  drop(0, 2);
-  context.fill();
-  context.fillStyle = '#fff6dc';
-  drop(4, 18);
-  context.fill();
 }

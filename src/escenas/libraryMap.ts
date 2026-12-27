@@ -8,6 +8,8 @@ export interface Placed {
   y?: number;
   turn?: number;
   flip?: boolean;
+  /** Nobody lit these candles. */
+  out?: boolean;
 }
 
 /** How much each layer moves with the camera: 1 is the ground of the mouse. */
@@ -22,6 +24,16 @@ export const DEPTHS = {
 const from = (depth: number) => (x: number) => 640 + (x - 640) * depth;
 const near = from(DEPTHS.near);
 const front = from(DEPTHS.front);
+
+/** From here the fire is cold, and from here it is red. */
+const FIRES = { teal: 7680, red: 8960 } as const;
+
+/** Colour of a flame by the place of the level where it is seen. */
+export function fireAt(x: number, depth: number): 'warm' | 'teal' | 'red' {
+  const place = 640 + (x - 640) / depth;
+  if (place >= FIRES.red) return 'red';
+  return place >= FIRES.teal ? 'teal' : 'warm';
+}
 
 /** Water line behind the ground: everything in the back stands in it. */
 export const WATER_LINE = 562;
@@ -85,7 +97,15 @@ export const LAMPS: readonly Placed[] = [
   { name: 'chandelier', x: 3600, y: -50, flip: true },
   { name: 'lantern', x: 4262, y: -30 },
   { name: 'chandelier', x: 4760, y: -70 },
-  { name: 'lantern', x: 6440, y: -60 },
+  // The cold fire of the silent room.
+  { name: 'lantern', x: 5208, y: -34 },
+  { name: 'lantern', x: 5336, y: -84, flip: true },
+  // The final room burns in red, always over the head of whoever fights.
+  { name: 'brazier', x: 5652, y: -40 },
+  { name: 'brazier', x: 5862, y: 6 },
+  { name: 'brazier', x: 6064, y: -16 },
+  { name: 'brazier', x: 6234, y: -88 },
+  { name: 'brazier', x: 6566, y: -92 },
 ];
 
 /** Webs between two points in the layer of the shelves. */
@@ -177,9 +197,9 @@ export const LITTER: readonly Placed[] = [
   { name: 'sheets', x: 8020 },
   { name: 'sheets', x: 8700 },
   { name: 'post', x: 8885 },
-  { name: 'candles', x: 9120 },
+  { name: 'candles', x: 9120, out: true },
   { name: 'sheets', x: 9330, flip: true },
-  { name: 'candles', x: 10190, flip: true },
+  { name: 'candles', x: 10190, flip: true, out: true },
 ];
 
 /** Water that falls from the roof, in the ground of the mouse. */
