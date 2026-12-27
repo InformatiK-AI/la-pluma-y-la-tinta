@@ -1,3 +1,199 @@
 archivo,titulo,autor,licencia,fuente,fecha
 public/licencias/eb-garamond-OFL.txt,EB Garamond (fuente incluida en la compilación),The EB Garamond Project Authors,OFL-1.1,https://github.com/octaviopardo/EBGaramond12,2026-12-26
 public/licencias/phaser-MIT.txt,Phaser 4.3.0 (motor incluido en la compilación),Richard Davey y Phaser Studio Inc.,MIT,https://github.com/phaserjs/phaser,2026-12-26
+public/audio/musica-explorar.ogg,Underwater Theme II (Underwater Theme II),Cleyton Kauffman,CC0-1.0,https://opengameart.org/content/underwater-theme-ii,2026-12-27
+public/audio/musica-pelea.ogg,Boss Battle Music (Epic Boss Battle),Juhani Junkala (SubspaceAudio),CC0-1.0,https://opengameart.org/content/boss-battle-music,2026-12-27
+public/audio/ambiente-biblioteca.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_water_01; loop_water_02; loop_water_03),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-biblioteca.ogg,Loopable Dungeon Ambience,JaggedStone,CC0-1.0,https://opengameart.org/content/loopable-dungeon-ambience,2026-12-27
+public/audio/ambiente-gota-1.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-2.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-3.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-gota-4.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
+public/audio/ambiente-crujido-1.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-crujido-2.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-crujido-3.ogg,Tree Creaking,AntumDeluge (grabación de Department64),CC0-1.0,https://opengameart.org/content/tree-creaking,2026-12-27
+public/audio/ambiente-papel-1.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-1.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-papel-2.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-2.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-papel-3.ogg,10 Book Page Flips (book_flip.10; book_flip.3),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/ambiente-papel-3.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/ambiente-burbujas-1.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_bubbles_1),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-burbujas-2.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_bubbles_1),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ambiente-lamento-1.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan01; qubodup-GhostMoan05),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/ambiente-lamento-2.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan01; qubodup-GhostMoan05),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/menu-mover-1.ogg,10 Book Page Flips (book_flip.4; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/menu-mover-1.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/menu-mover-1.ogg,VS Chamber Orchestra: Community Edition (KSHarp_C5_mf; KSHarp_E5_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/menu-mover-2.ogg,10 Book Page Flips (book_flip.4; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/menu-mover-2.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/menu-mover-2.ogg,VS Chamber Orchestra: Community Edition (KSHarp_C5_mf; KSHarp_E5_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/menu-elegir.ogg,10 Book Page Flips (book_flip.5),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/menu-elegir.ogg,VS Chamber Orchestra: Community Edition (KSHarp_A4_mf; KSHarp_D4_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/menu-volver.ogg,Various Paper Sound Effects (Paper Sound - 1),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/menu-volver.ogg,VS Chamber Orchestra: Community Edition (KSHarp_C3_mf; KSHarp_G3_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/raton-paso-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-paso-1.ogg,Various Paper Sound Effects (Paper Sound - 4),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-paso-1.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-paso-1.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-paso-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-paso-2.ogg,Various Paper Sound Effects (Paper Sound - 4),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-paso-2.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-paso-2.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-paso-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-paso-3.ogg,Various Paper Sound Effects (Paper Sound - 4),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-paso-3.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-paso-3.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-paso-4.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-paso-4.ogg,Various Paper Sound Effects (Paper Sound - 4),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-paso-4.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-paso-4.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-paso-5.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-paso-5.ogg,Various Paper Sound Effects (Paper Sound - 4),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-paso-5.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-paso-5.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-salto-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-salto-1.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-salto-1.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-salto-1.ogg,Swishes Sound Pack (swish-10; swish-11; swish-13),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-salto-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-salto-2.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-salto-2.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-salto-2.ogg,Swishes Sound Pack (swish-10; swish-11; swish-13),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-salto-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-salto-3.ogg,RPG Sound Pack (cloth),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-salto-3.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_03; sfx100v2_footstep_wood_04),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-salto-3.ogg,Swishes Sound Pack (swish-10; swish-11; swish-13),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-caida-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_07; bfh1_wood_hit_02; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-caida-1.ogg,RPG Sound Pack (cloth-heavy),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-caida-1.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-caida-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_07; bfh1_wood_hit_02; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-caida-2.ogg,RPG Sound Pack (cloth-heavy),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-caida-2.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-caida-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_07; bfh1_wood_hit_02; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-caida-3.ogg,RPG Sound Pack (cloth-heavy),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-caida-3.ogg,100 CC0 SFX #2 (sfx100v2_footstep_wood_01; sfx100v2_footstep_wood_02; sfx100v2_footstep_wood_03; sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/raton-golpe-1.ogg,10 Book Page Flips (book_flip.4; book_flip.6; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/raton-golpe-1.ogg,RPG Sound Pack (swing; swing2; swing3; sword-unsheathe; sword-unsheathe2; sword-unsheathe3),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-golpe-1.ogg,Swishes Sound Pack (swish-2; swish-6; swish-8),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-golpe-1.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; bubble_03; slime_02; slime_12; slime_14),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/raton-golpe-2.ogg,10 Book Page Flips (book_flip.4; book_flip.6; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/raton-golpe-2.ogg,RPG Sound Pack (swing; swing2; swing3; sword-unsheathe; sword-unsheathe2; sword-unsheathe3),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-golpe-2.ogg,Swishes Sound Pack (swish-2; swish-6; swish-8),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-golpe-2.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; bubble_03; slime_02; slime_12; slime_14),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/raton-golpe-3.ogg,10 Book Page Flips (book_flip.4; book_flip.6; book_flip.8),StarNinjas,CC0-1.0,https://opengameart.org/content/10-book-page-flips,2026-12-26
+public/audio/raton-golpe-3.ogg,RPG Sound Pack (swing; swing2; swing3; sword-unsheathe; sword-unsheathe2; sword-unsheathe3),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-golpe-3.ogg,Swishes Sound Pack (swish-2; swish-6; swish-8),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-golpe-3.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; bubble_03; slime_02; slime_12; slime_14),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/raton-golpe-cargado-1.ogg,RPG Sound Pack (swing; swing3; sword-unsheathe; sword-unsheathe2),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-golpe-cargado-1.ogg,80 CC0 RPG SFX (spell_01; spell_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-rpg-sfx,2026-12-26
+public/audio/raton-golpe-cargado-1.ogg,Swishes Sound Pack (swish-7; swish-9),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-golpe-cargado-1.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/raton-golpe-cargado-1.ogg,40 CC0 water / splash / slime SFX (splash_02; splash_08; splash_11; splash_15),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/raton-golpe-cargado-2.ogg,RPG Sound Pack (swing; swing3; sword-unsheathe; sword-unsheathe2),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-golpe-cargado-2.ogg,80 CC0 RPG SFX (spell_01; spell_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-rpg-sfx,2026-12-26
+public/audio/raton-golpe-cargado-2.ogg,Swishes Sound Pack (swish-7; swish-9),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/raton-golpe-cargado-2.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/raton-golpe-cargado-2.ogg,40 CC0 water / splash / slime SFX (splash_02; splash_08; splash_11; splash_15),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/raton-dano-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_06; bfh1_hit_07),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-dano-1.ogg,80 CC0 creature SFX (cute_03; hurt_01; hurt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/raton-dano-1.ogg,25 CC0 mud sfx (mud_05; mud_06; mud_08),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/raton-dano-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_06; bfh1_hit_07),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-dano-2.ogg,80 CC0 creature SFX (cute_03; hurt_01; hurt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/raton-dano-2.ogg,25 CC0 mud sfx (mud_05; mud_06; mud_08),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/raton-dano-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_06; bfh1_hit_07),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-dano-3.ogg,80 CC0 creature SFX (cute_03; hurt_01; hurt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/raton-dano-3.ogg,25 CC0 mud sfx (mud_05; mud_06; mud_08),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/raton-derrota.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_hit_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/raton-derrota.ogg,80 CC0 creature SFX (cute_03; hurt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/raton-derrota.ogg,Various Paper Sound Effects (Paper Sound - 3),Luckius,CC0-1.0,https://opengameart.org/content/various-paper-sound-effects,2026-12-26
+public/audio/raton-derrota.ogg,RPG Sound Pack (cloth-heavy),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/raton-derrota.ogg,VS Chamber Orchestra: Community Edition (susvib_D2_v3_1; susvib_F2_v3_1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/charco.ogg,25 CC0 mud sfx (mud_03),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/charco.ogg,40 CC0 water / splash / slime SFX (slime_15; splash_10),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/absorber-inicio.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; slime_09; splash_11),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/absorber-listo.ogg,VS Chamber Orchestra: Community Edition (KSHarp_A4_mf; KSHarp_C5_mf; KSHarp_D4_mf; glock_medium_G5),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/absorber-listo.ogg,40 CC0 water / splash / slime SFX (bubble_03),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/mancha-golpe-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/mancha-golpe-1.ogg,25 CC0 mud sfx (mud_02; mud_04; mud_05),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/mancha-golpe-1.ogg,40 CC0 water / splash / slime SFX (slime_04; slime_06; slime_13),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/mancha-golpe-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/mancha-golpe-2.ogg,25 CC0 mud sfx (mud_02; mud_04; mud_05),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/mancha-golpe-2.ogg,40 CC0 water / splash / slime SFX (slime_04; slime_06; slime_13),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/mancha-golpe-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/mancha-golpe-3.ogg,25 CC0 mud sfx (mud_02; mud_04; mud_05),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/mancha-golpe-3.ogg,40 CC0 water / splash / slime SFX (slime_04; slime_06; slime_13),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/mancha-rota.ogg,75 CC0 breaking / falling / hit sfx (bfh1_rock_breaking_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/mancha-rota.ogg,25 CC0 mud sfx (mud_01),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/mancha-rota.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/mancha-rota.ogg,40 CC0 water / splash / slime SFX (slime_02; slime_09; splash_06; splash_11),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/tintero.ogg,80 CC0 RPG SFX (spell_fire_04),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-rpg-sfx,2026-12-26
+public/audio/tintero.ogg,VS Chamber Orchestra: Community Edition (BellTree_Stroke2_v1_Sum; KSHarp_A4_mf; KSHarp_C3_mf; KSHarp_D4_mf; KSHarp_F4_mf; KSHarp_G3_mf),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/sala-cierra.ogg,75 CC0 breaking / falling / hit sfx (bfh1_rock_falling_02; bfh1_wood_hit_02),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/sala-cierra.ogg,80 CC0 RPG SFX (chain_03),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-rpg-sfx,2026-12-26
+public/audio/sala-cierra.ogg,100 CC0 SFX #2 (sfx100v2_door_03; sfx100v2_metal_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/sala-cierra.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum; gongHit_f),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-aparece.ogg,80 CC0 creature SFX #2 (roar_05),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
+public/audio/monstruo-aparece.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan02),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/monstruo-aparece.ogg,CC0 Deep Monster Roar,trazzz123,CC0-1.0,https://opengameart.org/content/cc0-deep-monster-roar,2026-12-26
+public/audio/monstruo-aparece.ogg,RPG Sound Pack (giant2),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/monstruo-aparece.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum; gongHit_f; susCymb1-cresc-Median_v1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-aparece.ogg,40 CC0 water / splash / slime SFX (slime_10),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/aviso-manotazo.ogg,75 CC0 breaking / falling / hit sfx (bfh1_wood_breaking_04),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/aviso-manotazo.ogg,80 CC0 creature SFX (monster_07),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/aviso-manotazo.ogg,RPG Sound Pack (giant4),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/aviso-manotazo.ogg,VS Chamber Orchestra: Community Edition (Timpani1_Hit_v3_rr1_Sum; gongHit_f; tenortbn_sus_D2_v2_1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/aviso-gota.ogg,80 CC0 creature SFX (burble_01),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/aviso-gota.ogg,80 CC0 creature SFX #2 (monster_09),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
+public/audio/aviso-gota.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; slime_09),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/aviso-ola.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan05),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/aviso-ola.ogg,VS Chamber Orchestra: Community Edition (Anvil_Hit1_v2_Sum; BrakeDrum1_Hammer_v2_Sum; MOHorn_sus_A2_v3_1; MOHorn_sus_C3_v3_1; Timpani1_Hit_v3_rr1_Sum; Timpani1_Hit_v3_rr2_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/aviso-ola.ogg,40 CC0 water / splash / slime SFX (splash_07),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/manotazo-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_rock_breaking_01; bfh1_rock_breaking_03; bfh1_wood_breaking_03; bfh1_wood_breaking_04; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/manotazo-1.ogg,25 CC0 mud sfx (mud_01; mud_03),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/manotazo-1.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/manotazo-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_rock_breaking_01; bfh1_rock_breaking_03; bfh1_wood_breaking_03; bfh1_wood_breaking_04; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/manotazo-2.ogg,25 CC0 mud sfx (mud_01; mud_03),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/manotazo-2.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/gota-sale.ogg,80 CC0 creature SFX (spit_01),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/gota-sale.ogg,Swishes Sound Pack (swish-5),artisticdude,CC0-1.0,https://opengameart.org/content/swishes-sound-pack,2026-12-26
+public/audio/gota-sale.ogg,40 CC0 water / splash / slime SFX (bubble_03; slime_06),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/gota-cae-1.ogg,25 CC0 mud sfx (mud_02; mud_04),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/gota-cae-1.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/gota-cae-1.ogg,40 CC0 water / splash / slime SFX (slime_02; splash_02; splash_11),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/gota-cae-2.ogg,25 CC0 mud sfx (mud_02; mud_04),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/gota-cae-2.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/gota-cae-2.ogg,40 CC0 water / splash / slime SFX (slime_02; splash_02; splash_11),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/ola.ogg,RPG Sound Pack (giant5),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/ola.ogg,VS Chamber Orchestra: Community Edition (Timpani1_Roll_v5_rr1_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/ola.ogg,40 CC0 water / splash / slime SFX (loop_water_03; splash_04; splash_07),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/cansado.ogg,80 CC0 creature SFX (breath),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/cansado.ogg,RPG Sound Pack (giant3),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/cansado.ogg,VS Chamber Orchestra: Community Edition (PSBassoon_C#1_v2_1; glock_medium_C6; glock_medium_G5),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-herido-1.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/monstruo-herido-1.ogg,25 CC0 mud sfx (mud_02; mud_05; mud_09),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/monstruo-herido-1.ogg,RPG Sound Pack (mnstr11; mnstr5; mnstr9),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/monstruo-herido-2.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/monstruo-herido-2.ogg,25 CC0 mud sfx (mud_02; mud_05; mud_09),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/monstruo-herido-2.ogg,RPG Sound Pack (mnstr11; mnstr5; mnstr9),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/monstruo-herido-3.ogg,75 CC0 breaking / falling / hit sfx (bfh1_hit_02; bfh1_hit_07; bfh1_wood_hit_03),rubberduck,CC0-1.0,https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx,2026-12-26
+public/audio/monstruo-herido-3.ogg,25 CC0 mud sfx (mud_02; mud_05; mud_09),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/monstruo-herido-3.ogg,RPG Sound Pack (mnstr11; mnstr5; mnstr9),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/rebote-1.ogg,80 CC0 creature SFX (grunt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/rebote-1.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/rebote-1.ogg,VS Chamber Orchestra: Community Edition (Anvil_Hit1_v2_Sum; BrakeDrum1_Hammer_v2_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/rebote-2.ogg,80 CC0 creature SFX (grunt_02),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/rebote-2.ogg,100 CC0 SFX #2 (sfx100v2_wood_hit_01),rubberduck,CC0-1.0,https://opengameart.org/content/100-cc0-sfx-2,2026-12-26
+public/audio/rebote-2.ogg,VS Chamber Orchestra: Community Edition (Anvil_Hit1_v2_Sum; BrakeDrum1_Hammer_v2_Sum),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-fase-2.ogg,80 CC0 creature SFX #2 (monster_20; roar_06),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
+public/audio/monstruo-fase-2.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan03),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/monstruo-fase-2.ogg,RPG Sound Pack (ogre2),artisticdude,CC0-1.0,https://opengameart.org/content/rpg-sound-pack,2026-12-26
+public/audio/monstruo-fase-2.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum; Timpani1_Roll_v5_rr1_Sum; gongHit_f),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-derrota.ogg,80 CC0 creature SFX (monster_07),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creature-sfx,2026-12-26
+public/audio/monstruo-derrota.ogg,80 CC0 creature SFX #2 (die_03),rubberduck,CC0-1.0,https://opengameart.org/content/80-cc0-creture-sfx-2,2026-12-26
+public/audio/monstruo-derrota.ogg,Ghost Monster Voice Moaning & Growling (qubodup-GhostMoan01),qubodup,CC0-1.0,https://opengameart.org/content/ghost-monster-voice-moaning-growling,2026-12-26
+public/audio/monstruo-derrota.ogg,25 CC0 mud sfx (mud_01),rubberduck,CC0-1.0,https://opengameart.org/content/25-cc0-mud-sfx,2026-12-26
+public/audio/monstruo-derrota.ogg,CC0 Deep Monster Roar,trazzz123,CC0-1.0,https://opengameart.org/content/cc0-deep-monster-roar,2026-12-26
+public/audio/monstruo-derrota.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum; gongHit_f),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
+public/audio/monstruo-derrota.ogg,40 CC0 water / splash / slime SFX (bubble_01; bubble_02; splash_04),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
+public/audio/victoria.ogg,VS Chamber Orchestra: Community Edition (BDrumNewhit_v6_rr1_Sum; BellTree_Stroke2_v1_Sum; KSHarp_A4_mf; KSHarp_C5_mf; KSHarp_D4_mf; KSHarp_D6_mf; KSHarp_F4_mf; KSHarp_G5_mf; MOHorn_sus_A2_v3_1; MOHorn_sus_C3_v3_1; Timpani1_Hit_v3_rr1_Sum; Tuba3_sus_D#1_v3_rr1_Mid; susCymb1-cresc-Median_v1; susvib_A2_v3_1; susvib_D2_v3_1; tenortbn_sus_A#1_v2_1; tenortbn_sus_C3_v2_1; tenortbn_sus_D2_v2_1; tenortbn_sus_F2_v2_1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26

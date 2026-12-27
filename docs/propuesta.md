@@ -234,7 +234,7 @@ No hace falta crear un MCP, un plugin ni usar Claude Managed Agents.
 | Aspecto | `qa-publicacion`, con capturas en puntos fijos y pauta: silueta, coherencia, lectura y contraste | 4 de 5 en cada punto. Tú calificas primero el ratón y el monstruo | Cada entrega de arte |
 | Animación y control | Tú | 4 de 5 | Fases 1 y 2 |
 | Fluidez | `?medir=1` en tu computador | 95 % de los cuadros en 20 ms o menos | Fin de cada fase |
-| Peso | Script | Primera carga de 6 MB o menos | Cada cambio |
+| Peso | Script | Primera carga de 8 MB o menos (eran 6; el usuario subió el límite el 2026-12-26 para el sonido) | Cada cambio |
 | Licencias | Script | Cada archivo externo tiene su fila | Cada cambio |
 | Agentes | 3 tareas fijas: una de arte, una de Phaser y una de revisión | 3 de 3 | Al cambiar un agente, skill o modelo |
 
@@ -338,7 +338,7 @@ exit 0
 
 No hay cobros, así que no aplican impuestos ni tipo de cambio.
 
-**Tráfico.** GitHub Pages tiene un límite flexible de 100 GB al mes. Con 6 MB por primera carga, alcanza para unas 16.000 partidas nuevas.
+**Tráfico.** GitHub Pages tiene un límite flexible de 100 GB al mes. Con 8 MB por primera carga, alcanza para unas 12.500 partidas nuevas.
 
 **Tu plan de Claude.** Es el único consumo. El plan contempla 10 hilos de trabajo más uno de prueba, y las revisiones. No hay una cifra publicada que permita estimar cuánto gastan. Se revisa en **Project settings > Usage** al terminar F1-01 y F1-02, antes de seguir. Si llegas al límite, los hilos esperan y continúan cuando se renueva. No actives créditos de uso adicionales.
 
