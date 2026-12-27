@@ -21,6 +21,7 @@ import {
 import type { Page } from '../reglas/menu';
 import { type Mouse, STEP_MS } from '../reglas/mouse';
 import { type TextId, textFor } from '../reglas/texts';
+import { Bloom, findEyes } from './Bloom';
 import { Devices } from './devices';
 import { FightView } from './FightView';
 import { tell } from './gameEvents';
@@ -72,6 +73,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
   private library!: Library;
   private fight!: FightView;
   private lastFrame!: LastFrame;
+  private bloom!: Bloom;
+  private eyes!: ReturnType<typeof findEyes>;
   private plate!: Phaser.GameObjects.Image;
   private hud!: Phaser.GameObjects.Graphics;
   private text!: Phaser.GameObjects.Text;
@@ -102,6 +105,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     // Under the health bar of the monster and its attacks.
     this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
     this.fight.addFront();
+    this.addGlow();
     this.lastFrame = new LastFrame(this);
     this.writeSigns();
 
@@ -225,6 +229,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.fight.draw(level, time, delta, this.clock.blend);
 
     this.library.draw(level, time, delta);
+    const { sprite } = this.fight;
+    this.bloom.draw({ sprite, eye: this.eyes.get(sprite.frame.name) });
     this.lastFrame.draw();
     this.drawHud(time);
     this.writeTexts(delta);
@@ -236,6 +242,16 @@ export class LevelScene extends Phaser.Scene implements Journey {
       : 0;
     const share = Phaser.Math.Easing.Sine.InOut(this.closing);
     this.cameras.main.scrollX = Phaser.Math.Linear(followX(x), ARENA_X, share);
+  }
+
+  private addGlow(): void {
+    this.bloom = new Bloom(this);
+    this.bloom.addTo();
+    this.eyes = findEyes(this, this.fight.sprite.texture.key);
+    for (const [image, power] of this.library.shining) {
+      this.bloom.add(image, power);
+    }
+    for (const image of this.view.shining) this.bloom.add(image);
   }
 
   /** Provisional texts, carved in the ground. */

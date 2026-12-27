@@ -356,6 +356,15 @@ export class Library {
     for (const placed of FRONT) this.stand(placed, DEPTHS.front, 0);
   }
 
+  /** What shines by itself, and how much: the inkwell has three flames. */
+  get shining(): (readonly [Image, number])[] {
+    return [
+      ...this.lights.fire.map((image) => [image, 0.9] as const),
+      ...this.flame.map((image) => [image, 0.42] as const),
+      ...this.watchers.map((image) => [image, 0.75] as const),
+    ];
+  }
+
   /** Dark brush stroke under a text of the screen. */
   addPlate(x: number, y: number, width: number, height: number): Image {
     return this.piece('plate', x, y)

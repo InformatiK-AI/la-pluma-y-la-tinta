@@ -64,6 +64,11 @@ export class MouseView {
     );
   }
 
+  /** The light of the charge. */
+  get shining(): Phaser.GameObjects.Image[] {
+    return [this.glow, ...this.sparks];
+  }
+
   /** The frame comes from the time in the rules, so both always agree. */
   draw(mouse: Mouse, x: number, y: number, timeMs: number): void {
     const { animation, animationMs, facing } = mouse;

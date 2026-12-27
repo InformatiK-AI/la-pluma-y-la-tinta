@@ -140,6 +140,11 @@ export class Lights {
     };
   }
 
+  /** Everything that burns, for who makes it glow. */
+  get fire(): Image[] {
+    return this.burning.flatMap(({ flames, sparks }) => [...flames, ...sparks]);
+  }
+
   draw(time: number): void {
     const { scrollX } = this.scene.cameras.main;
     const { map } = this;
