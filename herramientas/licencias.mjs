@@ -4,7 +4,7 @@
 //   npm run licencias              this checkout
 //   npm run licencias -- <folder>  another copy of the project
 import { readdir, readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const REGISTRY = 'docs/licencias.csv';
@@ -84,16 +84,55 @@ async function list(root, folder) {
   return found.sort();
 }
 
+// Everything a module specifier in the code can point at.
+function specifiers(code) {
+  const imports = /\b(?:from|import)\s*\(?\s*['"]([^'"\n]+)['"]/g;
+  return [...code.matchAll(imports)].map(([, specifier]) => specifier);
+}
+
 // The packages a source file brings into the game.
 export function importedPackages(code) {
-  const imports = /\b(?:from|import)\s*\(?\s*['"]([^'"\n]+)['"]/g;
   const names = new Set();
-  for (const [, specifier] of code.matchAll(imports)) {
+  for (const specifier of specifiers(code)) {
     if (/^[./]|:/.test(specifier)) continue;
     const parts = specifier.split('/');
     names.add(parts.slice(0, specifier.startsWith('@') ? 2 : 1).join('/'));
   }
   return [...names];
+}
+
+// The files and addresses that a page, a style sheet or a source file loads.
+function references(path, content) {
+  const found = specifiers(content).filter((s) => /^[./]|^https?:/.test(s));
+  const patterns = [
+    /\bnew URL\(\s*['"`]([^'"`$\n]+)['"`]\s*,\s*import\.meta\.url/g,
+  ];
+  if (/\.(html|css)$/.test(path)) {
+    patterns.push(/\burl\(\s*['"]?([^'")\s]+)/g);
+  }
+  if (path.endsWith('.html')) {
+    patterns.push(/\s(?:src|href|srcset|poster)\s*=\s*["']([^"'\s]+)/g);
+  }
+  for (const pattern of patterns) {
+    found.push(...[...content.matchAll(pattern)].map(([, target]) => target));
+  }
+  return [...new Set(found)];
+}
+
+// Only src/ and public/ are checked file by file, so the game may not take
+// anything from another folder or from another site.
+function checkReference(path, target, published) {
+  if (/^(data:|#)/.test(target)) return [];
+  if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) {
+    return [`${path}: carga ${target} desde fuera del juego.`];
+  }
+  const clean = target.replace(/[?#].*$/, '');
+  if (clean.startsWith('/') && published.has(`public${clean}`)) return [];
+  const full = clean.startsWith('/')
+    ? clean.slice(1)
+    : posix.join(posix.dirname(path), clean);
+  if (/^(src|public)\//.test(full)) return [];
+  return [`${path}: ${target} está fuera de src/ y public/.`];
 }
 
 function checkRow(row, line, files) {
@@ -152,13 +191,25 @@ export async function checkLicenses(root) {
     }
   }
 
-  const code = sources.filter(
-    (path) => /\.[cm]?[jt]s$/.test(path) && !/\.test\.[cm]?[jt]s$/.test(path),
-  );
+  // What the build reads: the page and the code, without the tests.
+  const loaded = [
+    'index.html',
+    ...sources.filter(
+      (path) =>
+        /\.([cm]?[jt]s|css)$/.test(path) && !/\.test\.[cm]?[jt]s$/.test(path),
+    ),
+  ];
+  const inPublic = new Set(published);
   const packages = new Set();
-  for (const path of code) {
-    const content = await readFile(join(root, path), 'utf8');
+  for (const path of loaded) {
+    const content = await readFile(join(root, path), 'utf8').catch((error) => {
+      if (error.code === 'ENOENT' && path === 'index.html') return '';
+      throw error;
+    });
     for (const name of importedPackages(content)) packages.add(name);
+    for (const target of references(path, content)) {
+      problems.push(...checkReference(path, target, inPublic));
+    }
   }
   for (const name of packages) {
     const license = PACKAGES[name];

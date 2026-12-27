@@ -96,6 +96,34 @@ describe('license check', () => {
     expect(problems).toEqual([]);
   });
 
+  it('rejects what the code takes from outside src/ and public/', async () => {
+    const code = `
+      import stone from '../assets/stone.png';
+      import '../node_modules/zzfx/ZzFX.js';
+      const url = new URL('../arte/x.png', import.meta.url);
+      import paper from './paper.png?url';
+      import ink from '/ink.png';
+    `;
+    const problems = await check(
+      { 'src/main.ts': code, 'public/ink.png': '', 'src/paper.png': '' },
+      [row('public/ink.png'), row('src/paper.png')],
+    );
+    expect(problems).toHaveLength(3);
+  });
+
+  it('reads the page too', async () => {
+    const page = `
+      <link rel="icon" href="data:image/svg+xml,x" />
+      <link rel="stylesheet" href="https://example.org/font.css" />
+      <style>@font-face { src: url('./assets/font.woff2'); }</style>
+      <script type="module" src="/src/main.ts"></script>
+      <script type="module">import { zzfx } from 'zzfx';</script>
+    `;
+    const problems = await check({ 'index.html': page });
+    expect(problems).toHaveLength(3);
+    expect(problems.join()).toContain('zzfx');
+  });
+
   it('reads package names from every kind of import', () => {
     const code = `
       import '@fontsource/eb-garamond/latin-400.css';
