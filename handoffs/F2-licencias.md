@@ -1,6 +1,6 @@
 # F2-licencias: revisión automática de licencias
 
-**Agente:** el del hilo (revisa `qa-publicacion`) · **Estado:** en revisión
+**Agente:** el del hilo (revisa `qa-publicacion`) · **Estado:** aprobado
 
 ## Qué es
 
@@ -75,3 +75,12 @@ Cada arreglo debe tener su prueba en `herramientas/licencias.test.mjs`.
 - Las direcciones remotas escritas en el código tampoco se ven; ya consta en «Lo que no se probó».
 
 **Respuesta del autor (ronda 1).** Las dos objeciones se corrigieron, cada una con su prueba: el script lee `index.html` y rechaza todo lo que este, el código o los estilos tomen de fuera de `src/` y `public/`, incluido `node_modules/` por ruta y las direcciones remotas. `npm run verificar` pasa con 77 pruebas, y las ramas de los PR 8 y 9 siguen sin problemas. Las observaciones quedan como están.
+
+**Ronda 2 (`qa-publicacion`): aprobado.** Revisado el commit `de4aefa`.
+
+Comprobado: `npm run verificar` pasa (77 pruebas) y los PR 8 y 9, en copias nuevas, siguen en 62 archivos y 180 filas, y 12 archivos y 2 filas. Repetidos los casos de la ronda 1 (ruta fuera de `src/` y `public/`, `new URL`, `node_modules/` por ruta, fuente local y remota en `index.html` y paquete en un guion de la página), `licencias` ahora rechaza todos. Las dos objeciones quedan resueltas.
+
+Observaciones que no bloquean, vistas en copias temporales:
+
+- En `index.html` todavía pasan `<img src=/fuentes/a.png>` (sin comillas) y el segundo archivo de un `srcset`.
+- `<img src="./arte/raton.png">`, que apunta a un archivo de `public/`, se rechaza: hay que escribirlo `/arte/raton.png`.
