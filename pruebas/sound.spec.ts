@@ -85,8 +85,10 @@ test('title and level: one song that goes on, steps, pause and volumes', async (
   await until(page, 's.paused && s.music === null && s.effects.length === 0');
   await page.waitForTimeout(300);
   expect(await peak(page, 600)).toBe(0);
+  // The click is short: listen from before the key, or a slow frame hides it.
+  const click = peak(page, 2000);
   await keyboard.press('ArrowDown');
-  await expect.poll(() => peak(page)).toBeGreaterThan(0);
+  expect(await click).toBeGreaterThan(0);
   await keyboard.press('Enter');
   await inMenu(page, "m?.page === 'options'");
   // Up from the first row: back, reset, effects, music.
