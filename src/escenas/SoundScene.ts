@@ -43,6 +43,9 @@ const LATE_MS = 500;
 const LOG_LENGTH = 400;
 const DUCKING: ReadonlySet<string> = new Set(MUSIC_DUCK.sounds);
 const isMenuSound = (id: string) => id.startsWith('ui_');
+/** Menus and the details of the library do not belong to a fight. */
+const outlivesFight = (id: string) =>
+  isMenuSound(id) || id.startsWith('ambient_');
 const isWarning = (id: string) => id.startsWith('boss_warn_');
 
 declare global {
@@ -134,7 +137,7 @@ export class SoundScene extends Phaser.Scene {
     }
     if (this.fight !== level.fight) {
       // The mouse came back to the inkwell: that fight is over.
-      if (this.fight) this.stopEffects((id) => !isMenuSound(id));
+      if (this.fight) this.stopEffects((id) => !outlivesFight(id));
       this.fight = level.fight;
     }
     if (this.absorbing && level.mouse.action !== 'absorber') {
@@ -176,7 +179,7 @@ export class SoundScene extends Phaser.Scene {
     this.level = level;
     this.fight = null;
     this.absorbing = null;
-    this.stopEffects((id) => !isMenuSound(id));
+    this.stopEffects((id) => !outlivesFight(id));
     // The same song goes on from the title to the level, without a cut.
     const wanted = musicOf(level);
     if (this.mix.song !== wanted) {

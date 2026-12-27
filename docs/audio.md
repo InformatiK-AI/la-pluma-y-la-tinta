@@ -147,7 +147,7 @@ Hecho en `src/escenas/SoundScene.ts`; queda como descripción de cómo suena. Di
 
 `public/audio/` pesa **1.604.349 bytes** en 69 archivos (música 884.000; ambiente 294.000; efectos 426.364). La música bajó de 96 a 68 kbit/s para hacer sitio al ambiente. El presupuesto de trabajo es 1,65 MB y lo comprueba una prueba.
 
-El juego, con el monstruo y sin audio, mide unos 5,86 MB. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`). Con la biblioteca (F2-03, en otra rama, unos 0,41 MB) y este audio quedaría en unos 7,87 MB: casi sin margen.
+Los sonidos de la sala final se cargan después del título. El límite de la primera carga es 8.000.000 bytes (`pruebas/smoke.spec.ts`). Medido con el sonido: 6,77 MB; con la biblioteca (PR 9), 7,18 MB.
 
 ```
 node herramientas/sonidos/crear.mjs                 # calidad normal (1,60 MB)
