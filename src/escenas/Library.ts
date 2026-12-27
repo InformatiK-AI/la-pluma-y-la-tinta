@@ -29,11 +29,13 @@ import { Lights, type Source } from './Lights';
 import {
   AIR,
   BEAMS,
+  BEAMS_OF_WOOD,
   DEPTHS,
   FAR,
   FRONT,
   FURNITURE,
   fireAt,
+  HALL,
   LAMPS,
   LEAKS,
   LITTER,
@@ -63,6 +65,10 @@ const DEEP = [0x8d997e, 0x7b876f, 0x66725d, 0x525d4c, 0x3e483b];
 const WATER_TOP = 634;
 /** The red light stays over the place where the monster will move. */
 const RED_ENDS = 392;
+/** The upper face of the ground, in its texture, goes back this much. */
+const FACE = 9;
+/** What nobody picked up stands on that face, behind the way of the mouse. */
+const LITTER_LINE = GROUND - 2;
 const EDGE = 0xeee3c5;
 const HIT_FEEDBACK_MS = 160;
 const PUDDLE_FADE_MS = 260;
@@ -78,6 +84,16 @@ const PAGES = 3;
 const GLINTS = 30;
 
 const { DegToRad, Linear } = Phaser.Math;
+/** Drawing of each block of the level, in their order. */
+const SOLIDS = [
+  { name: 'fallen-b', flip: false },
+  { name: 'tomes-low', flip: false },
+  { name: 'tomes-high', flip: false },
+  { name: 'tomes-low', flip: true },
+  { name: 'fallen-b', flip: true },
+  { name: 'fallen-a', flip: false },
+  { name: 'pedestal', flip: false },
+] as const;
 const GAPS = FLOORS.filter(({ top }) => top > GROUND);
 const BLOT_NAMES = Object.keys(BLOTS) as BlotName[];
 const wrap = (value: number, span: number): number =>
@@ -159,6 +175,9 @@ export class Library {
       .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
     this.addFog('fog-a', 190, 400, { alpha: 0.75, drift: 6, depth: 0.42 });
+    for (const placed of HALL) {
+      this.stand(placed, DEPTHS.hall, WATER_LINE + 2);
+    }
     for (const [i, placed] of NEAR.entries()) {
       const air = AIR.find(({ until }) => placed.x < until);
       const tint = air?.near ?? 0xffffff;
@@ -169,7 +188,7 @@ export class Library {
     for (const placed of FURNITURE) {
       this.stand(placed, DEPTHS.near, WATER_LINE + 2);
     }
-    for (const placed of [...WEBS, ...LAMPS]) {
+    for (const placed of [...BEAMS_OF_WOOD, ...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
     }
     this.hangWebs();
@@ -178,8 +197,8 @@ export class Library {
     this.backWater = scene.add.graphics().setScrollFactor(DEPTHS.near, 1);
     this.addFog('fog-b', 380, 250, { alpha: 0.95, drift: -11, depth: 0.8 });
 
-    for (const placed of LITTER) this.stand(placed, 1, GROUND + 4);
     this.drawGround();
+    for (const placed of LITTER) this.stand(placed, 1, LITTER_LINE);
     this.soil();
     this.gate = this.piece('gate', GATE.right + 8, 0);
     this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
@@ -195,7 +214,7 @@ export class Library {
       ),
       ...candles,
       ...LITTER.filter(({ name, out }) => name in this.meta.flames && !out).map(
-        (placed) => this.burn(placed, 1, GROUND + 4),
+        (placed) => this.burn(placed, 1, LITTER_LINE),
       ),
     ]);
     const post = LITTER.find(({ name }) => name === 'post');
@@ -558,20 +577,25 @@ export class Library {
       scene.add
         .tileSprite(left, GROUND, right - left, 100, FLOOR)
         .setOrigin(0)
-        .setTilePosition(left + 400, 14)
+        .setTilePosition(left + 400, FACE + 26)
         .setAlpha(0.3);
     }
     for (const { left, right, top } of FLOORS) {
+      const low = top > GROUND;
+      const back = low ? 0 : FACE;
       const floor = scene.add
-        .tileSprite(left, top, right - left, SCREEN.height - top, FLOOR)
+        .tileSprite(
+          ...([left, top - back, right - left] as const),
+          ...([SCREEN.height - top + back, FLOOR] as const),
+        )
         .setOrigin(0)
-        .setTilePosition(left, 0);
-      if (top > GROUND) floor.setTint(0x55584c);
+        .setTilePosition(left, FACE - back);
+      if (low) floor.setTint(0x55584c);
     }
-    for (const [i, { left, right, top, bottom }] of BLOCKS.entries()) {
-      const tomes = bottom - top > 100 ? 'tomes-high' : 'tomes-low';
-      const fallen = i % 2 ? 'fallen-a' : 'fallen-b';
-      this.piece(right - left > 200 ? fallen : tomes, left, top);
+    for (const [i, { left, right, top }] of BLOCKS.entries()) {
+      const { name, flip } = SOLIDS[i];
+      // A mirrored drawing goes to the left of its point.
+      this.piece(name, flip ? right : left, top).setFlipX(flip);
     }
   }
 

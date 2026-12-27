@@ -16,6 +16,7 @@ export interface Placed {
 export const DEPTHS = {
   wall: 0.12,
   far: 0.32,
+  hall: 0.45,
   near: 0.6,
   front: 1.35,
 } as const;
@@ -77,6 +78,27 @@ export const NEAR: readonly Placed[] = [
   // Final room, open around the round window.
   { name: 'near-f', x: 5500, turn: -11 },
   { name: 'near-d', x: 6620, turn: 9 },
+];
+
+/** Columns, galleries and arches of the great hall, behind the shelves. */
+export const HALL: readonly Placed[] = [
+  { name: 'arcade-a', x: 364, y: 352 },
+  { name: 'arcade-b', x: 884, y: 352 },
+  { name: 'arcade-b', x: 1980, y: 338, flip: true },
+  { name: 'arcade-a', x: 2500, y: 338 },
+  { name: 'arcade-b', x: 3240, y: 346 },
+  ...[104, 624, 1144, 1720, 2240, 2760, 2980, 3500, 4076].map((x) => ({
+    ...{ name: 'column', x },
+  })),
+];
+
+/** Beams of the roof, from which the lamps hang. */
+export const BEAMS_OF_WOOD: readonly Placed[] = [
+  { name: 'truss', x: 705, y: 14, turn: -1 },
+  { name: 'truss', x: 2290, y: 20, turn: 2, flip: true },
+  { name: 'truss', x: 3140, y: 10, turn: -3 },
+  { name: 'truss', x: 4262, y: 16, turn: 1, flip: true },
+  { name: 'truss', x: 5270, y: 18, turn: -2 },
 ];
 
 /** Colour of the air in each stretch, from the warm entrance to the cold end. */
