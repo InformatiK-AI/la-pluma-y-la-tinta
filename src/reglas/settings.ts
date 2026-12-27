@@ -1,5 +1,6 @@
 // What the player can change in the options, and how it is saved as text.
 import { type Action, type Controls, DEFAULT_CONTROLS } from './actions';
+import { DEFAULT_VOLUMES } from './sounds';
 
 export const MAX_VOLUME = 10;
 export type Channel = 'music' | 'sfx';
@@ -12,7 +13,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   controls: DEFAULT_CONTROLS,
-  volumes: { music: 7, sfx: 8 },
+  volumes: DEFAULT_VOLUMES,
 };
 
 export const ACTIONS = Object.keys(DEFAULT_CONTROLS) as Action[];

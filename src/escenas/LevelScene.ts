@@ -30,7 +30,7 @@ import { type Journey, MENU, type MenuData } from './MenuScene';
 import { MouseView } from './MouseView';
 import { playControls as CONTROLS } from './settings';
 
-/** Events of the game, heard by whoever measures the journey. */
+/** Events of the game. `restarted` comes with the new Level. */
 export const JOURNEY = {
   finished: 'journey-finished',
   restarted: 'journey-restarted',
@@ -157,7 +157,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.text.setAlpha(0);
     this.library.restart(this.level);
     this.remember();
-    this.game.events.emit(JOURNEY.restarted);
+    this.game.events.emit(JOURNEY.restarted, this.level);
     globalThis.greyLevel = {
       level: this.level,
       frame: () => this.view.sprite.frame.name,

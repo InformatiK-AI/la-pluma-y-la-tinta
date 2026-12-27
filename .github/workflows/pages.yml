@@ -33,6 +33,14 @@ jobs:
       - run: npm run verificar
       # Chrome comes with the runner; only Firefox is downloaded.
       - run: npx playwright install --with-deps firefox
+      # The runner has no sound card and Firefox stays silent without one.
+      - name: Salida de audio virtual
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=virtual
+          pactl set-default-sink virtual
       - run: xvfb-run --auto-servernum npm run prueba:navegador
       - name: Guardar capturas
         if: ${{ !cancelled() }}

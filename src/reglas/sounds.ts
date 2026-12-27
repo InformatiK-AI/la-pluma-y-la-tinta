@@ -47,7 +47,7 @@ function sfx(volume: number, name: string, variants = 1): Sound {
 
 export const SOUNDS = {
   music_explore: music(0.65, 'musica-explorar', 52.863979),
-  music_boss: music(0.65, 'musica-pelea', 48.5),
+  music_boss: music(0.9, 'musica-pelea', 44.136354),
   ui_move: sfx(0.75, 'menu-mover', 2),
   ui_confirm: sfx(0.5, 'menu-elegir'),
   ui_back: sfx(0.31, 'menu-volver'),
@@ -85,6 +85,12 @@ export type SoundId = keyof typeof SOUNDS;
 
 export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
+/** Heard only in the final room, so the title does not have to wait for it. */
+export const isFightSound = (id: SoundId): boolean =>
+  /^(music_boss|boss_\w+|arena_close|mouse_hurt|mouse_defeat|victory)$/.test(
+    id,
+  );
+
 /**
  * While one of these sounds plays, the music drops to `level` times its gain, so
  * that the warning is heard on any speaker. It falls in `attackMs` and comes
@@ -98,15 +104,46 @@ export const MUSIC_DUCK = {
     'boss_warn_3',
     'boss_phase_2',
   ],
-  level: 0.45,
-  attackMs: 60,
-  releaseMs: 350,
+  // A small and slow step: the warnings come every few seconds, and a deep
+  // drop each time would make the music seem to stop and start.
+  level: 0.75,
+  attackMs: 120,
+  releaseMs: 900,
 } as const satisfies {
   sounds: readonly SoundId[];
   level: number;
   attackMs: number;
   releaseMs: number;
 };
+
+/**
+ * During the fight many effects pile up, so these sound at this part of their
+ * gain while there is a fight. Outside it they do not change. What is not here,
+ * such as the warnings, keeps its whole gain.
+ */
+export const FIGHT_LEVELS: Partial<Record<SoundId, number>> = {
+  mouse_step: 0.6,
+  mouse_jump: 0.7,
+  mouse_land: 0.7,
+  mouse_swing: 0.6,
+  mouse_swing_charged: 0.65,
+  mouse_hurt: 0.8,
+  puddle_enter: 0.5,
+  absorb_start: 0.7,
+  absorb_done: 0.7,
+  boss_slam: 0.6,
+  boss_drop_launch: 0.55,
+  boss_drop_land: 0.6,
+  boss_wave: 0.6,
+  boss_tired: 0.45,
+  boss_hurt: 0.65,
+  boss_block: 0.5,
+};
+
+/** Gain of an effect that sounds while there is a fight. */
+export function fightGain(id: SoundId, setting: number): number {
+  return gain(id, setting) * (FIGHT_LEVELS[id] ?? 1);
+}
 
 // The sound of the sunken library. These are not events of docs/diseno.md: the
 // bed loops under everything and the game plays the details at random over it.

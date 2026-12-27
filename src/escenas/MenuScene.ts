@@ -18,7 +18,7 @@ import {
 import { controlList, TEXTS, type TextId } from '../reglas/texts';
 import { animationKey, createAnimations } from './characters';
 import { Devices } from './devices';
-import { tell } from './gameEvents';
+import { tell, tellScreen } from './gameEvents';
 import { signalReady, writeText } from './grey';
 import {
   changeControls,
@@ -137,6 +137,7 @@ export class MenuScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       globalThis.gameMenu = undefined;
     });
+    tellScreen(this.game, page);
     signalReady(this);
   }
 
@@ -269,6 +270,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    tellScreen(this.game, null);
     this.journey.resume();
     this.scene.stop();
   }

@@ -4,6 +4,7 @@ import {
   AMBIENCE_DETAILS,
   ambienceGain,
   DEFAULT_VOLUMES,
+  FIGHT_LEVELS,
   gain,
   MUSIC_DUCK,
   MUSIC_FADE_MS,
@@ -46,7 +47,8 @@ const GROUPS = [
       ['music_boss', 'Opción A (la puesta en el juego, la que recomiendo)'],
       ['boss_b', 'Opción B: coro y metales, lenta y solemne'],
       ['boss_c', 'Opción C: aparición siniestra'],
-      ['boss_old', 'La anterior, para comparar'],
+      ['boss_d', 'La que escuchaste en el juego, para comparar'],
+      ['boss_old', 'La primera, para comparar'],
     ],
   ],
   [
@@ -168,6 +170,7 @@ const EXTRAS = {
   },
   boss_b: { file: 'pelea-b', like: 'music_boss' },
   boss_c: { file: 'pelea-c', like: 'music_boss' },
+  boss_d: { file: 'pelea-d', like: 'music_boss' },
   boss_old: { file: 'antes-musica-pelea', like: 'music_boss', old: true },
 };
 /** Loop points of the music of the rated version. */
@@ -175,9 +178,9 @@ const OLD_LOOPS = { music_explore: 44.461179, music_boss: 44.944444 };
 /** Which option the player prefers, by track of the game. */
 const PREFERENCES = {
   music_explore: ['music_explore', 'explore_b', 'explore_c', 'explore_old'],
-  music_boss: ['music_boss', 'boss_b', 'boss_c', 'boss_old'],
+  music_boss: ['music_boss', 'boss_b', 'boss_c', 'boss_old', 'boss_d'],
 };
-const LETTERS = ['A', 'B', 'C', 'la anterior'];
+const LETTERS = ['A', 'B', 'C', 'la anterior', 'la que sonaba en el juego'];
 const preferred = { music_explore: null, music_boss: null };
 /** Sounds that are judged better several times in a row: how many and how far apart. */
 const RUNS = { mouse_step: [8, 0.25], ui_move: [4, 0.22] };
@@ -324,7 +327,8 @@ function scheduleMix(target, mix, at) {
   const bed = startBed(target, at, fight ? AMBIENCE.bossBedLevel : 1);
   music.source.stop(at + mix.length);
   bed.source.stop(at + mix.length);
-  const nodes = [music, bed, ...scheduleDetails(target, at, mix.length, 1.5)];
+  const details = fight ? [] : scheduleDetails(target, at, mix.length, 1.5);
+  const nodes = [music, bed, ...details];
   for (const [time, id] of mix.events) {
     if (id === 'cut' || id === 'fade') {
       const seconds = id === 'cut' ? 0.4 : MUSIC_FADE_MS / 1000;
@@ -332,6 +336,12 @@ function scheduleMix(target, mix, at) {
       music.fade.gain.linearRampToValueAtTime(0, at + time + seconds);
     } else {
       const effect = start(target, id, at + time);
+      const part = (fight && FIGHT_LEVELS[id]) || 1;
+      if (part !== 1) {
+        const whole = effect.volume;
+        effect.volume = () => whole() * part;
+        effect.node.gain.value = effect.volume();
+      }
       nodes.push(effect);
       duckUnder([music, bed], id, effect, at + time);
     }

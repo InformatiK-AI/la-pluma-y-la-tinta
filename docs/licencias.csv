@@ -2,7 +2,7 @@ archivo,titulo,autor,licencia,fuente,fecha
 public/licencias/eb-garamond-OFL.txt,EB Garamond (fuente incluida en la compilación),The EB Garamond Project Authors,OFL-1.1,https://github.com/octaviopardo/EBGaramond12,2026-12-26
 public/licencias/phaser-MIT.txt,Phaser 4.3.0 (motor incluido en la compilación),Richard Davey y Phaser Studio Inc.,MIT,https://github.com/phaserjs/phaser,2026-12-26
 public/audio/musica-explorar.ogg,Underwater Theme II (Underwater Theme II),Cleyton Kauffman,CC0-1.0,https://opengameart.org/content/underwater-theme-ii,2026-12-27
-public/audio/musica-pelea.ogg,Boss Battle Music (Epic Boss Battle),Juhani Junkala (SubspaceAudio),CC0-1.0,https://opengameart.org/content/boss-battle-music,2026-12-27
+public/audio/musica-pelea.ogg,VS Chamber Orchestra: Community Edition (BKCtbss_Spic_A#0_v3_rr1; BKCtbss_Spic_D1_v3_rr1; MOHorn_sus_A2_v3_1; MOHorn_sus_C3_v3_1; Timpani1_Hit_v3_rr1_Sum; VlnEns_Trem_A3_v2; VlnEns_Trem_C4_v2; VlnEns_Trem_E4_v2; spic_A2_v2_RR1; spic_B1_v2_RR1; spic_C3_v2_RR1; spic_D2_v2_RR1; spic_E3_v2_RR1; spic_F2_v2_RR1; spic_G1_v2_RR1; spic_G3_v2_RR1; susvib_B1_v3_1; susvib_D2_v3_1; susvib_G1_v3_1),Versilian Studios (Sam Gossner y Simon Dalzell),CC0-1.0,https://github.com/sgossner/VSCO-2-CE,2026-12-26
 public/audio/ambiente-biblioteca.ogg,40 CC0 water / splash / slime SFX (loop_bubbles_02; loop_water_01; loop_water_02; loop_water_03),rubberduck,CC0-1.0,https://opengameart.org/content/40-cc0-water-splash-slime-sfx,2026-12-26
 public/audio/ambiente-biblioteca.ogg,Loopable Dungeon Ambience,JaggedStone,CC0-1.0,https://opengameart.org/content/loopable-dungeon-ambience,2026-12-27
 public/audio/ambiente-gota-1.ogg,Dripping water loop,Independent.nu,CC0-1.0,https://opengameart.org/content/dripping-water-loop,2026-12-27
