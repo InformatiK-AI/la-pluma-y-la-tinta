@@ -2,7 +2,7 @@
 
 Tarea F2-04, tercera versión. La primera (sintetizada en código) recibió 1 de 5 del usuario; la segunda, hecha de nuevo con grabaciones, 4 de 5 ("mucho mejor, creo que todavía puede ser mejor"). Después precisó que lo que menos le convence es **el ambiente y la música**. La tercera tiene un ambiente de biblioteca hundida y música nueva, además del pulido de 25 efectos.
 
-`src/reglas/sounds.ts` (sin Phaser) dice, por evento, qué archivos usa, su volumen y si se repite; `AMBIENCE` y `AMBIENCE_DETAILS` describen el ambiente. F2-05 los conecta. **Nadie del equipo puede escucharlos: solo se midieron. El gusto lo decide el usuario.**
+`src/reglas/sounds.ts` (sin Phaser) dice, por evento, qué archivos usa, su volumen y si se repite; `AMBIENCE` y `AMBIENCE_DETAILS` describen el ambiente. `src/reglas/mixer.ts` decide la música y sus niveles, y `src/escenas/SoundScene.ts` lo hace sonar en el juego. **Nadie del equipo puede escucharlos: solo se midieron. El gusto lo decide el usuario.**
 
 ## Origen
 
@@ -127,6 +127,8 @@ Entre un detalle y el siguiente pasan de 2,2 a 6,5 s; cada uno suena en un punto
 | Pasar de opción | Se añade una nota corta de arpa y sube el volumen (0,75) |
 
 ## Cómo conectarlo (F2-05)
+
+Hecho en `src/escenas/SoundScene.ts`; queda como descripción de cómo suena. Diferencias: `music_boss` se corta en 400 ms (como en las mezclas de la página de escucha), el fondo cambia de nivel en 1500 ms y los sonidos que solo se oyen en la sala final (`isFightSound`) se piden al empezar a jugar, no al abrir la página.
 
 1. **Carga.** Para cada nombre de `files`: `this.load.audio(nombre, soundPath(nombre))`.
 2. **Variaciones.** Antes de tocar, `pickFile(id, anterior, Math.random)`: no repite el archivo recién usado. Guardar el último de cada evento.
