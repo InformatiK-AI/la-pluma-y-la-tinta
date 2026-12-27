@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { FLOOR, FOG, floor, PIECES, panorama } from './escenario.mjs';
 import { INK, Pen } from './estanteria.mjs';
+import { SHADING } from './talla.mjs';
 
 const OUT = 'public/arte';
 const WIDTH = 2048;
@@ -17,7 +18,7 @@ const ink = rgb(INK);
 /** `scale` is the saved size; the drawing is made larger and then reduced. */
 async function raster(body, w, h, scale, blur) {
   const [width, height] = [Math.ceil(w * scale), Math.ceil(h * scale)];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width / scale} ${height / scale}">${body}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width / scale} ${height / scale}">${SHADING}${body}</svg>`;
   let image = sharp(Buffer.from(svg), { limitInputPixels: false });
   if (blur)
     image = sharp(
@@ -47,7 +48,7 @@ function weather({ data, width, height }, grade, seed) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if (data[i + 3] === 0) continue;
-      const grain = pen.between(-3, 3);
+      const grain = pen.between(-1.2, 1.2);
       for (let c = 0; c < 3; c++) {
         let v = data[i + c] + (fog[c] - data[i + c]) * mist;
         v += (ink[c] - v) * dark;
@@ -117,7 +118,7 @@ async function pack() {
         raw: { width, height, channels: 4 },
       })),
     )
-    .webp({ quality: 80, alphaQuality: 88, effort: 6, smartSubsample: true })
+    .webp({ quality: 75, alphaQuality: 88, effort: 6, smartSubsample: true })
     .toBuffer();
   const meta = {
     ...{ image: 'biblioteca.webp', format: 'RGBA8888', scale: '1' },

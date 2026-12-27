@@ -12,6 +12,18 @@ import {
   mix,
   Pen,
 } from './estanteria.mjs';
+import {
+  bevel,
+  bracket,
+  finial,
+  poly,
+  rosette,
+  sunk,
+  turned,
+  urn,
+  volute,
+  wash,
+} from './talla.mjs';
 
 /** Edge of what can be stepped on. Nothing else in the level is this light. */
 const EDGE = '#f2e8cc';
@@ -48,6 +60,43 @@ function edge(pen, x, y, w) {
   return out;
 }
 
+/**
+ * Upper face of what can be stepped on, that goes back 9 px behind its edge.
+ * Much darker than the edge, which is the line where the feet are.
+ */
+function tread(pen, x, y, w, inset, joint) {
+  const back = y - FACE;
+  let out = poly(
+    [
+      [x + inset, back],
+      [x + w - inset, back],
+      [x + w, y + 1],
+      [x, y + 1],
+    ],
+    '#8d8163',
+    `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`,
+  );
+  out += wash(x + inset, back, w - inset * 2, FACE, 'under', 0.5);
+  for (let i = joint * 0.7; i < w - 12; i += joint * pen.between(0.7, 1.3)) {
+    const away = inset * (1 - (2 * i) / w);
+    out += stroke(
+      `M${(x + i).toFixed(1)} ${y}L${(x + i + away).toFixed(1)} ${back + 1}`,
+      INK,
+      1.6,
+      'opacity=".75"',
+    );
+  }
+  return out;
+}
+
+/** A piece of wood, stone or iron with volume. `kind` is a gradient. */
+function bar(pen, x, y, w, h, color, kind = 'roll', options = {}) {
+  return (
+    pen.box(x, y, w, h, color, { line: 2.6, ...options }) +
+    wash(x + 0.5, y + 0.5, w - 1, h - 1, kind)
+  );
+}
+
 const radial = (id, stops) =>
   `<defs><radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient></defs>`;
 
@@ -77,9 +126,19 @@ export function panorama() {
       const tone = mix(wall, dark, pen.next());
       out += `<rect x="${x.toFixed(1)}" y="${y + 72 - tall}" width="${pen.between(3, 7).toFixed(1)}" height="${tall.toFixed(1)}" fill="${tone}" opacity=".75"/>`;
     }
-    out += `<rect y="${y + 72}" width="${w}" height="9" fill="${dark}"/>`;
-    for (let x = 6; x < w; x += 22) {
-      out += `<rect x="${x}" y="${y + 81}" width="3" height="19" fill="${dark}" opacity=".6"/>`;
+    // Each gallery has its floor, a rail in front and small arches.
+    out += `<rect y="${y + 70}" width="${w}" height="4" fill="#8d917c"/><rect y="${y + 74}" width="${w}" height="8" fill="${dark}"/>`;
+    for (let x = 6; x < w; x += 13) {
+      out += `<rect x="${x}" y="${y + 50}" width="3.4" height="20" fill="${dark}" opacity=".85"/>`;
+    }
+    out += `<rect y="${y + 46}" width="${w}" height="5" fill="${dark}"/><rect y="${y + 45}" width="${w}" height="1.8" fill="#8d917c"/>`;
+    for (let x = 0; x < w; x += 78) {
+      out += path(
+        `M${x} ${y + 82}h78v18q-6 -14 -39 -14t-39 14z`,
+        dark,
+        'opacity=".7"',
+      );
+      out += `<rect x="${x - 4}" y="${y - 18}" width="8" height="90" fill="${dark}" opacity=".8"/><rect x="${x - 3}" y="${y - 18}" width="2" height="90" fill="#8d917c" opacity=".7"/>`;
     }
   }
   const lancet = (x, top, width, height, broken) => {
@@ -87,10 +146,33 @@ export function panorama() {
     const shape = `M${x - half} ${top + height}V${top + half * 1.5}Q${x - half} ${top + half * 0.4} ${x} ${top}Q${x + half} ${top + half * 0.4} ${x + half} ${top + half * 1.5}V${top + height}Z`;
     out += `<ellipse cx="${x}" cy="${top + height * 0.5}" rx="${width * 1.9}" ry="${height * 0.85}" fill="url(#halo)"/>`;
     out += path(shape, '#d3d6ba', `stroke="${dark}" stroke-width="13"`);
-    out += stroke(`M${x} ${top + 4}V${top + height}`, dark, 6);
-    for (let y = top + half * 1.5; y < top + height; y += 44) {
-      out += stroke(`M${x - half} ${y}H${x + half}`, dark, 4);
+    // The wall is thick: one side of the hollow is lit, and the sill too.
+    out += stroke(
+      `M${x + half + 8} ${top + height}V${top + half * 1.5}Q${x + half + 8} ${top + half * 0.3} ${x} ${top - 9}`,
+      '#a9ad95',
+      4,
+    );
+    out += `<rect x="${x - half - 16}" y="${top + height - 4}" width="${width + 32}" height="7" fill="#a9ad95"/><rect x="${x - half - 16}" y="${top + height + 3}" width="${width + 32}" height="9" fill="${dark}"/>`;
+    // Two narrow windows under a small round one.
+    const low = top + half * 1.7;
+    out += stroke(`M${x} ${low}V${top + height}`, dark, 7);
+    for (const way of [-1, 1]) {
+      const cx = x + (way * half) / 2;
+      out += stroke(
+        `M${x} ${low + 30}Q${x} ${low + 6} ${cx} ${low - 8}Q${x + way * half} ${low + 6} ${x + way * half} ${low + 30}`,
+        dark,
+        6,
+      );
+      for (let y = low + 44; y < top + height; y += 26) {
+        out += stroke(
+          `M${x} ${y}L${cx} ${y + 13}L${x + way * half} ${y}M${x} ${y + 13}L${cx} ${y}L${x + way * half} ${y + 13}`,
+          dark,
+          1.8,
+          'opacity=".7"',
+        );
+      }
     }
+    out += `<circle cx="${x}" cy="${top + half * 1.05}" r="${half * 0.4}" fill="none" stroke="${dark}" stroke-width="6"/>`;
     if (!broken) return;
     // Something climbed in through the broken panes.
     for (let i = 0; i < 7; i++) {
@@ -114,6 +196,14 @@ export function panorama() {
   const [cx, cy, r] = [1800, 300, 206];
   out += `<circle cx="${cx}" cy="${cy}" r="${r * 2}" fill="url(#halo)"/>`;
   out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dfe3ca" stroke="${dark}" stroke-width="26"/>`;
+  // Outer moulding of the round window, lit below.
+  out += `<circle cx="${cx}" cy="${cy}" r="${r + 24}" fill="none" stroke="#4d5145" stroke-width="16"/>`;
+  out += `<path d="M${cx - r - 20} ${cy + 30}A${r + 20} ${r + 20} 0 0 0 ${cx + r + 20} ${cy + 30}" fill="none" stroke="#a9ad95" stroke-width="4"/>`;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    const [px, py] = [cx + Math.cos(a) * (r + 24), cy + Math.sin(a) * (r + 24)];
+    out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="${dark}"/>`;
+  }
   const ray = (angle, length) => {
     const a = (angle * Math.PI) / 180;
     return [cx + Math.cos(a) * length, cy + Math.sin(a) * length];
@@ -158,61 +248,127 @@ export function panorama() {
         4,
       );
     }
-    out += `<rect x="${x - half - 9}" y="222" width="${wide + 18}" height="15" fill="#3b3f35"/>`;
+    // Bundle of shafts: light on the left of each one and shadow on the right.
+    for (let k = 0; k < 4; k++) {
+      const sx = x - half + (wide * k) / 4;
+      out += `<rect x="${sx.toFixed(1)}" y="237" width="${(wide / 4).toFixed(1)}" height="${h - 237}" fill="url(#round)"/>`;
+    }
+    for (const [y, grow, tall] of [
+      [212, 16, 9],
+      [221, 10, 9],
+      [230, 5, 9],
+      [300, 3, 6],
+      [500, 6, 9],
+      [509, 12, 14],
+    ]) {
+      out += `<rect x="${(x - half - grow).toFixed(1)}" y="${y}" width="${(wide + grow * 2).toFixed(1)}" height="${tall}" fill="#565b4d"/><rect x="${(x - half - grow).toFixed(1)}" y="${y}" width="${(wide + grow * 2).toFixed(1)}" height="${tall}" fill="url(#roll)"/>`;
+    }
   }
   return `${out}</g><rect width="${w}" height="${h}" fill="url(#sides)"/><rect width="${w}" height="${h}" fill="url(#mist)"/><rect width="${w}" height="${h}" fill="url(#roof)"/>`;
 }
 
 // ---------------------------------------------------------------- the floor
 
-export const FLOOR = { w: 1536, h: 122 };
+/** How much the upper faces go back. */
+const FACE = 9;
+export const FLOOR = { w: 1536, h: 122 + FACE };
 
-/** Slabs and buried books. It repeats without a seam. */
+/** A worn stone, cut at its edges. Its corners are never whole. */
+function stone(pen, x, y, w, h, tone) {
+  const c = () => pen.between(1, 5);
+  const points = [
+    [x + c(), y],
+    [x + w - c(), y],
+    [x + w, y + c()],
+    [x + w, y + h - c()],
+    [x + w - c(), y + h],
+    [x + c(), y + h],
+    [x, y + h - c()],
+    [x, y + c()],
+  ];
+  let out = pen.shape(points, tone, { bump: 1.1, step: 13 });
+  out += bevel(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 3.6, 0.8);
+  out += wash(x, y, w, h, 'foot', 0.6);
+  for (let k = pen.pick([0, 1, 2, 2]); k > 0; k--) {
+    const [px, py] = [
+      x + w * pen.between(0.12, 0.88),
+      y + h * pen.between(0.3, 0.8),
+    ];
+    const wide = pen.between(3, 9);
+    out += `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${wide.toFixed(1)}" ry="${(wide * 0.34).toFixed(1)}" fill="${INK}" opacity=".45"/>`;
+    out += stroke(
+      `M${(px - wide * 0.7).toFixed(1)} ${(py + wide * 0.34).toFixed(1)}h${(wide * 1.4).toFixed(1)}`,
+      '#b7a981',
+      1.1,
+      'opacity=".4"',
+    );
+  }
+  return out;
+}
+
+/** Slabs with their upper face, a moulding, and buried books. No seam. */
 export function floor() {
   const pen = new Pen(77);
-  const { w, h } = FLOOR;
-  let out = `<rect width="${w}" height="${h}" fill="#14110d"/>`;
+  const { w } = FLOOR;
+  let out = `<rect width="${w}" height="${FLOOR.h}" fill="#0c0a07"/>`;
+  out += `<rect width="${w}" height="${FACE + 1}" fill="#5d543f"/>`;
+  out += wash(0, 0, w, FACE, 'under', 0.55);
+  for (let x = 40; x < w - 20; x += pen.between(70, 150)) {
+    const lean = pen.between(-7, 7);
+    out += stroke(
+      `M${x.toFixed(1)} ${FACE}l${lean.toFixed(1)} ${-FACE}`,
+      INK,
+      1.8,
+      'opacity=".8"',
+    );
+  }
+  let body = '';
   for (const [y, tall, dim] of [
-    [6, 42, 0],
-    [48, 36, 0.28],
-    [84, 40, 0.55],
+    [27, 40, 0],
+    [68, 54, 0.3],
   ]) {
     let x = 0;
     while (x < w) {
-      let wide = pen.between(74, 176);
+      let wide = pen.between(74, 168);
       if (w - x - wide < 70) wide = w - x;
-      const buried = pen.chance(dim === 0 ? 0.24 : 0.36);
+      const buried = pen.chance(dim === 0 ? 0.26 : 0.38);
       if (buried && wide > 86) {
-        const rows = 3;
+        const rows = tall > 45 ? 4 : 3;
         for (let i = 0; i < rows; i++) {
-          const inset = pen.between(1, 10);
-          out += lyingBook(
+          const inset = pen.between(1, 12);
+          const cover = mix(
+            pen.pick(['#5a4a38', '#48503a', '#4f4a52', '#63563f']),
+            INK,
+            0.22 + dim / 2,
+          );
+          body += lyingBook(
             pen,
             x + inset,
             y + tall - (i * tall) / rows,
-            wide - inset - pen.between(1, 9),
+            wide - inset - pen.between(1, 11),
             tall / rows,
-            mix(
-              pen.pick(['#4d4032', '#3f4335', '#443f45']),
-              INK,
-              0.35 + dim / 2,
-            ),
-            0.62 + dim / 3,
+            cover,
+            0.5 + dim / 3,
           );
         }
+        body += wash(x, y, wide, tall * 0.5, 'under', 0.8);
       } else {
-        const tone = mix(mix(STONE, '#3d372e', pen.next()), '#0f0d0a', dim);
-        out += pen.box(x + 1.5, y + 1, wide - 3, tall - 2, tone, { bump: 1.6 });
-        out += pen.line(
-          [
-            [x + 7, y + 6],
-            [x + wide - 8, y + 6],
-          ],
-          mix(tone, '#8a7f66', 0.4),
-          1.6,
-          { opacity: 0.7 },
-        );
-        for (let k = pen.pick([0, 0, 1, 1, 2]); k > 0; k--) {
+        const tone = mix(mix('#4b4437', '#605744', pen.next()), '#0f0d0a', dim);
+        const split = wide > 120 && pen.chance(0.35);
+        if (split) {
+          const half = tall / 2;
+          const cut = wide * pen.between(0.35, 0.65);
+          body += stone(pen, x + 1.5, y + 1, wide - 3, half - 2, tone);
+          body += stone(pen, x + 1.5, y + half + 1, cut - 3, half - 2, tone);
+          body += stone(
+            pen,
+            ...[x + cut + 1.5, y + half + 1, wide - cut - 3, half - 2],
+            mix(tone, INK, 0.2),
+          );
+        } else {
+          body += stone(pen, x + 1.5, y + 1, wide - 3, tall - 2, tone);
+        }
+        for (let k = pen.pick([0, 0, 1, 1]); k > 0; k--) {
           let cx = x + wide * pen.between(0.15, 0.85);
           let cy = y + 3;
           const points = [[cx, cy]];
@@ -222,13 +378,25 @@ export function floor() {
             cy += pen.between(3, 9);
             points.push([cx, Math.min(cy, y + tall - 3)]);
           }
-          out += pen.line(points, '#0f0d0a', pen.between(1.2, 2.6));
+          body += pen.line(points, '#0f0d0a', pen.between(1.2, 2.6));
         }
       }
       x += wide;
     }
   }
-  return out + edge(pen, 0, 0, w);
+  // The slabs of the edge come out over the wall, with a round moulding.
+  body += wash(0, 26, w, 30, 'under', 0.9);
+  for (let x = 0; x < w; ) {
+    let wide = pen.between(90, 190);
+    if (w - x - wide < 80) wide = w - x;
+    const tone = mix('#5f5644', '#71674f', pen.next());
+    body += pen.box(x + 1, 8, wide - 2, 11, tone, { bump: 0.5 });
+    body += wash(x + 1, 8, wide - 2, 11, 'roll');
+    body += pen.box(x + 3, 19, wide - 6, 7, mix(tone, INK, 0.3), { bump: 0.5 });
+    body += wash(x + 3, 19, wide - 6, 7, 'cove');
+    x += wide;
+  }
+  return out + at(0, FACE, body + edge(pen, 0, 0, w));
 }
 
 // ---------------------------------------------------------------- pieces
@@ -252,41 +420,39 @@ const solid = (w, h, draw, seed) => ({
 
 /** A bookcase that fell on its back edge: its boards stand upright now. */
 function fallen(pen, w, h) {
-  const wood = '#3b3025';
+  const wood = '#66533c';
   let out = pen.box(3, 8, w - 6, h - 6, '#0f0d0a', { line: 3 });
   const bays = Math.round(w / 64);
   const bay = (w - 14) / bays;
   for (let i = 0; i < bays; i++) {
     const [left, right] = [i * bay + 14, (i + 1) * bay];
     let y = h - 13;
-    const until = pen.between(24, 44);
+    const until = pen.between(26, 44);
     while (y > until) {
-      const tall = pen.between(8, 14);
+      const tall = pen.between(9, 15);
       const wide = (right - left - 3) * pen.between(0.72, 1);
       const x = pen.chance(0.5) ? left + 1 : right - wide - 1;
       const cover = mix(
-        pen.pick(['#5b4838', '#4a5040', '#4f4852', '#6a5d47']),
+        pen.pick(['#7a6148', '#626a52', '#69606d', '#8a7a5d']),
         INK,
-        0.22,
+        0.1,
       );
-      out += lyingBook(pen, x, y, wide, tall, cover, 0.5);
+      out += lyingBook(pen, x, y, wide, tall, cover, 0.3);
       y -= tall;
     }
+    out += wash(left, 19, right - left, 34, 'under');
+    out += wash(left, 19, 12, h - 32, 'beside', 0.7);
   }
   for (let i = 0; i <= bays; i++) {
-    out += pen.box(i * bay, 9, 14, h - 14, wood, { line: 2.4 });
-    out += pen.line(
-      [
-        [i * bay + 10, 22],
-        [i * bay + 10, h - 16],
-      ],
-      '#5d4d3a',
-      1.8,
-    );
+    const x = i * bay;
+    out += bar(pen, x, 9, 14, h - 14, wood, 'round', { line: 2.4 });
+    out += sunk(x + 4, 34, 6, h - 62, '#2c2319', 1.6);
+    out += bracket(x + 0.5, 19, 13, 15, wood, INK);
   }
-  out += pen.box(-2, h - 13, w + 4, 15, wood, { line: 2.6 });
-  out += pen.box(0, 5, w, 15, wood, { line: 2.4 });
-  return out + edge(pen, 0, 0, w);
+  out += bar(pen, -1, h - 14, w + 2, 8, wood, 'roll', { line: 2.4 });
+  out += bar(pen, -3, h - 7, w + 6, 9, wood, 'roll', { line: 2.4 });
+  out += bar(pen, 0, 5, w, 15, wood, 'roll', { line: 2.4 });
+  return tread(pen, 0, 0, w, 10, 86) + out + edge(pen, 0, 0, w);
 }
 
 /** Huge books, one over another. */
@@ -299,17 +465,85 @@ function tomes(pen, w, h) {
     const inset = last ? 0 : pen.between(0, 7);
     const wide = last ? w : w - inset - pen.between(0, 7);
     const cover = mix(
-      pen.pick(['#54432f', '#40482f', '#484150', '#5a4c38', '#38433c']),
+      pen.pick(['#7d6446', '#606b48', '#6a6276', '#867357', '#55655c']),
       INK,
-      0.24,
+      0.2,
     );
-    const one = lyingBook(pen, 0, 0, wide, tall, cover, 0.5);
+    let one = lyingBook(pen, 0, 0, wide, tall, cover, 0.32);
+    // Cords of the spine, clasps, and metal on the corners.
+    for (const y of [0.26, 0.5, 0.74]) {
+      one += stroke(
+        `M1 ${(-tall * y).toFixed(1)}h${(tall * 0.36).toFixed(1)}`,
+        INK,
+        2.4,
+        'opacity=".6"',
+      );
+    }
+    for (const share of [0.42, 0.74]) {
+      const x = wide * share + pen.between(-6, 6);
+      one += bar(
+        pen,
+        x,
+        -tall + 3,
+        9,
+        tall - 6,
+        mix(cover, INK, 0.35),
+        'round',
+        {
+          ...{ line: 1.8, bump: 0.4 },
+        },
+      );
+      one += `<circle cx="${(x + 4.5).toFixed(1)}" cy="${(-tall / 2).toFixed(1)}" r="2.6" fill="#8f8a72" stroke="${INK}" stroke-width="1.4"/>`;
+    }
+    for (const y of [-tall, -4.8]) {
+      one += `<rect x="${(wide - 13).toFixed(1)}" y="${y.toFixed(1)}" width="13" height="4.8" fill="#7d7a68" stroke="${INK}" stroke-width="1.4"/>`;
+    }
     const y = h - i * tall;
     out += pen.chance(0.5)
       ? at(inset, y, one)
       : `<g transform="translate(${inset + wide} ${y}) scale(-1 1)">${one}</g>`;
+    // Each one throws a shadow over the next.
+    if (!last) out += wash(inset + 3, y - tall, wide - 6, 8, 'under', 0.8);
   }
-  return out + edge(pen, 0, 0, w);
+  return tread(pen, 0, 0, w, 9, 400) + out + edge(pen, 0, 0, w);
+}
+
+/** Carved base of a statue that is not there any more. */
+function pedestal(pen, w, h) {
+  const tone = '#69644f';
+  const low = '#514d3e';
+  let out = pen.box(10, 24, w - 20, h - 44, low, { line: 3, bump: 1.4 });
+  const wide = (w - 44) / 3;
+  for (let i = 0; i < 3; i++) {
+    const x = 22 + i * wide;
+    out += sunk(x + 3, 34, wide - 6, h - 62, '#28261f', 3);
+    // A book in relief on each side, and a scroll with no words.
+    const [cx, cy] = [x + wide / 2, 34 + (h - 62) / 2];
+    if (i === 1) {
+      out += rosette(cx, cy, 13, tone, INK);
+    } else {
+      out += path(
+        `M${cx - 15} ${cy - 7}Q${cx - 7} ${cy - 13} ${cx} ${cy - 6}Q${cx + 7} ${cy - 13} ${cx + 15} ${cy - 7}V${cy + 9}Q${cx + 7} ${cy + 3} ${cx} ${cy + 10}Q${cx - 7} ${cy + 3} ${cx - 15} ${cy + 9}Z`,
+        tone,
+        `stroke="${INK}" stroke-width="1.8"`,
+      );
+      out += stroke(`M${cx} ${cy - 5}V${cy + 9}`, INK, 1.8);
+      out += stroke(`M${cx - 13} ${cy - 6}q6 -4 11 0`, '#b7ad8c', 1.3);
+    }
+  }
+  for (const x of [8, w - 24]) {
+    out += bar(pen, x, 24, 16, h - 44, tone, 'round', { bump: 1 });
+  }
+  out += wash(10, 26, w - 20, 24, 'under', 0.9);
+  for (const [y, tall, grow, kind] of [
+    [h - 23, 8, -4, 'cove'],
+    [h - 16, 18, 0, 'roll'],
+    [18, 9, -5, 'cove'],
+    [6, 13, 0, 'roll'],
+  ]) {
+    out += bar(pen, -grow, y, w + grow * 2, tall, tone, kind, { line: 2.4 });
+  }
+  return tread(pen, 0, 0, w, 9, 90) + out + edge(pen, 0, 0, w);
 }
 
 const BLOT_UP = 260;
@@ -471,30 +705,236 @@ function heap(seed, w, count, grade = 0.3) {
   return { w, h: 84, pivot: [w / 2, 78], scale: 0.8, grade, body: out };
 }
 
+const HALL = '#8b8972';
+const HALL_DARK = '#4a4b3f';
+
+/** Four shafts together, that open at the top to hold the vault. */
+function column() {
+  const pen = new Pen(91);
+  const [w, h, x] = [250, 620, 125];
+  let out = '';
+  // Ribs of the vault, from the back to the front.
+  for (const [reach, wide, tone] of [
+    [-116, 15, HALL_DARK],
+    [116, 15, HALL_DARK],
+    [-66, 17, HALL],
+    [66, 17, HALL],
+    [0, 19, HALL],
+  ]) {
+    const d = `M${x + reach * 0.13} 172Q${x + reach * 0.2} 74 ${x + reach} -8`;
+    out += stroke(d, INK, wide + 5) + stroke(d, tone, wide);
+    out += stroke(d, '#c4c0a2', wide * 0.24, 'transform="translate(-4 0)"');
+    out += stroke(
+      d,
+      INK,
+      wide * 0.3,
+      'transform="translate(5 1)" opacity=".5"',
+    );
+  }
+  for (const [dx, wide] of [
+    [-34, 22],
+    [12, 22],
+    [-17, 34],
+  ]) {
+    out += bar(pen, x + dx, 190, wide, 346, HALL, 'round', { bump: 1.4 });
+    for (let y = 250; y < 520; y += pen.between(52, 80)) {
+      out += stroke(
+        `M${x + dx + 1} ${y.toFixed(1)}h${wide - 2}`,
+        INK,
+        1.6,
+        'opacity=".55"',
+      );
+    }
+  }
+  // Leaves of stone around the capital.
+  out += poly(
+    [
+      [x - 48, 166],
+      [x + 48, 166],
+      [x + 33, 202],
+      [x - 33, 202],
+    ],
+    HALL_DARK,
+    `stroke="${INK}" stroke-width="3" stroke-linejoin="round"`,
+  );
+  for (let i = 0; i < 5; i++) {
+    const cx = x - 34 + i * 17;
+    out += path(
+      `M${cx - 8} 200Q${cx - 12} 178 ${cx + (i - 2) * 5} 169Q${cx + 12} 180 ${cx + 8} 200Z`,
+      HALL,
+      `stroke="${INK}" stroke-width="1.8"`,
+    );
+    out += stroke(
+      `M${cx} 197Q${cx - 2} 184 ${cx + (i - 2) * 3} 175`,
+      '#c4c0a2',
+      1.6,
+    );
+  }
+  for (const way of [-1, 1])
+    out += volute(x + way * 43, 170, 9, way, HALL, INK);
+  for (const [y, tall, grow, kind] of [
+    [154, 12, 54, 'roll'],
+    [201, 9, 37, 'roll'],
+    [526, 12, 39, 'roll'],
+    [538, 12, 45, 'cove'],
+    [550, 14, 50, 'roll'],
+    [564, 56, 56, 'foot'],
+  ]) {
+    out += bar(pen, x - grow, y, grow * 2, tall, HALL, kind, { line: 3 });
+  }
+  out += sunk(x - 44, 572, 88, 34, HALL_DARK, 4);
+  out += wash(x - 34, 210, 68, 60, 'under', 0.7);
+  return { w, h, pivot: [x, 616], scale: 0.55, grade: 0.4, body: out };
+}
+
+/** Gallery with its rail over a wide arch, between two columns. */
+function arcade(seed, broken) {
+  const pen = new Pen(seed);
+  const [w, h] = [520, 270];
+  const open = `M26 ${h + 4}V210Q34 104 ${w / 2} 100Q${w - 34} 104 ${w - 26} 210V${h + 4}`;
+  let out = path(
+    `M0 72H${w}V${h}H${w - 26}V210Q${w - 34} 104 ${w / 2} 100Q34 104 26 210V${h}H0Z`,
+    HALL,
+    `stroke="${INK}" stroke-width="3.4"`,
+  );
+  // The arch has a deep edge, made of cut stones.
+  out += stroke(open, INK, 15, 'opacity=".9"') + stroke(open, HALL_DARK, 11);
+  out += stroke(open, '#c4c0a2', 2.4, 'transform="translate(0 6)"');
+  for (let i = 1; i < 14; i++) {
+    const a = Math.PI * (1 - i / 14);
+    const [cx, cy] = [w / 2 + Math.cos(a) * 226, 212 - Math.sin(a) * 112];
+    out += stroke(
+      `M${cx.toFixed(1)} ${cy.toFixed(1)}L${(cx + Math.cos(a) * 12).toFixed(1)} ${(cy - Math.sin(a) * 14).toFixed(1)}`,
+      INK,
+      2,
+    );
+  }
+  for (const x of [58, w - 58]) {
+    out += `<circle cx="${x}" cy="118" r="21" fill="${HALL_DARK}" stroke="${INK}" stroke-width="3"/>`;
+    out += rosette(x, 118, 15, HALL, INK);
+  }
+  out += bracket(w / 2 - 14, 78, 28, 44, HALL, INK);
+  for (let x = 20; x < w; x += 40) {
+    if (Math.abs(x - w / 2) > 24) out += bracket(x - 7, 76, 14, 20, HALL, INK);
+  }
+  for (const [y, tall, grow, kind] of [
+    [70, 9, 0, 'cove'],
+    [58, 13, 5, 'roll'],
+  ]) {
+    out += bar(pen, -grow, y, w + grow * 2, tall, HALL, kind, { line: 3 });
+  }
+  // Balusters; some have fallen, and the rail with them.
+  const end = broken ? w * 0.56 : w;
+  for (let x = 15; x < w - 8; x += 22) {
+    if (x > end && x < w - 46) continue;
+    if (pen.chance(0.07)) continue;
+    out += turned(
+      x,
+      16,
+      [
+        [5, 0],
+        [5, 4],
+        [2.4, 8],
+        [3.4, 14],
+        [6.6, 27],
+        [3, 36],
+        [6, 39],
+        [6, 43],
+      ],
+      HALL,
+      INK,
+    );
+  }
+  const rail = (from, to) =>
+    bar(pen, from, 6, to - from, 11, HALL, 'roll', { line: 3 });
+  if (broken) {
+    out += rail(-3, end + 6) + rail(w - 50, w + 3);
+    out += at(end + 4, 12, rail(0, 66), 38);
+    out += chain(end + 58, 58, 150, HALL_DARK);
+  } else {
+    out += rail(-3, w + 3);
+  }
+  return {
+    w: w + 12,
+    h: h + 4,
+    pivot: [w / 2 + 6, h],
+    scale: 0.5,
+    grade: 0.42,
+    body: at(6, 0, out),
+  };
+}
+
+/** Beams of the roof that still hold, with carved pendants. */
+function truss() {
+  const pen = new Pen(92);
+  const wood = '#6a563e';
+  const [w, h] = [600, 132];
+  let out = '';
+  for (const way of [1, -1]) {
+    const x = (v) => (way > 0 ? v : w - v);
+    const d = `M${x(46)} 112Q${x(66)} 52 ${x(168)} 38`;
+    out += stroke(d, INK, 19) + stroke(d, wood, 13.6);
+    out += stroke(d, '#8a7452', 2.4, 'transform="translate(0 -4)"');
+    out += stroke(d, INK, 3, 'transform="translate(0 5)" opacity=".5"');
+  }
+  for (const x of [30, w - 52]) {
+    out += bar(pen, x, 20, 22, 84, wood, 'round', { line: 3 });
+    out += turned(
+      x + 11,
+      102,
+      [
+        [13, 0],
+        [13, 5],
+        [7, 9],
+        [10, 16],
+        [5, 24],
+        [1, 29],
+      ],
+      wood,
+      INK,
+      2.4,
+    );
+  }
+  out += bar(pen, 0, 12, w, 25, wood, 'roll', { line: 3.2, bump: 1.8 });
+  out += wash(0, 32, w, 5, 'foot');
+  for (let x = 90; x < w - 60; x += 105) {
+    out += bar(pen, x, 9, 15, 31, '#2c2925', 'roll', { line: 2.4 });
+    for (const y of [16, 33]) {
+      out += `<circle cx="${x + 7.5}" cy="${y}" r="2.6" fill="#8d887a"/>`;
+    }
+  }
+  for (let k = 0; k < 9; k++) {
+    const x = pen.between(16, w - 90);
+    out += pen.line(
+      [
+        [x, pen.between(17, 32)],
+        [x + pen.between(30, 80), pen.between(17, 32)],
+      ],
+      INK,
+      1.4,
+      { opacity: 0.6 },
+    );
+  }
+  return { w, h, pivot: [w / 2, 0], scale: 0.7, grade: 0.12, body: out };
+}
+
 function ladder() {
   const pen = new Pen(12);
   let out = '';
   for (let y = 30; y < 500; y += 34) {
     if (y > 200 && y < 260) continue;
-    out += pen.box(8, y, 52, 7, '#5d4c38', { line: 2 });
+    out += bar(pen, 8, y, 52, 8, '#66543e', 'roll', { line: 2 });
+    out += wash(11, y, 8, 8, 'beside');
   }
   for (const x of [2, 56]) {
-    out += pen.box(x, 0, 9, 516, '#4e4030', { line: 2.4 });
-    out += pen.line(
-      [
-        [x + 6, 6],
-        [x + 6, 508],
-      ],
-      '#7b684b',
-      1.6,
-    );
+    out += bar(pen, x, 0, 10, 516, '#5a4a37', 'round', { line: 2.4 });
   }
   return {
     w: 68,
     h: 520,
     pivot: [34, 516],
     scale: 0.7,
-    grade: 0.36,
+    grade: 0.3,
     body: out,
   };
 }
@@ -510,51 +950,71 @@ function stair() {
     const y = 590 - i * 19;
     const reach = Math.cos(angle) * 104;
     const near = Math.sin(angle) > 0;
-    const depth = 7 + 6 * Math.abs(Math.sin(angle));
-    const tone = near ? '#5a4a37' : '#352c21';
-    const step = [
+    const depth = 8 + 7 * Math.abs(Math.sin(angle));
+    const x = 130 + reach;
+    const [tone, face] = near ? ['#6b5941', '#3f3427'] : ['#3a3024', '#241d15'];
+    // Under the eyes we see each step from above; over them, from below.
+    const high = y < 300;
+    const flat = [
       [130, y],
-      [130 + reach, y - 3],
-      [130 + reach * 0.98, y + depth],
-      [130, y + depth - 1],
+      [x, y - 3],
+      [130 + reach * 0.97, y - 3 + (high ? -1 : 1) * depth * 0.7],
+      [130, y + (high ? -1 : 1) * depth * 0.45],
     ];
-    const rail = pen.line(
+    const line = `stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"`;
+    let one = poly(flat, high ? face : tone, line);
+    one += poly(
       [
-        [130 + reach, y],
-        [130 + reach, y - 62],
+        [130, y],
+        [x, y - 3],
+        [x, y + 5],
+        [130, y + 8],
       ],
-      near ? '#40352a' : '#2a231b',
-      3,
+      near ? '#5a4a37' : '#2f261c',
+      line,
     );
-    const next = Math.cos(angle + 0.42) * 104;
-    const hand =
-      i < steps - 1
-        ? stroke(
-            `M${130 + reach} ${y - 62}L${130 + next} ${y - 81}`,
-            near ? '#6d5b43' : '#2a231b',
-            5,
-          )
-        : '';
-    const one = pen.shape(step, tone, { line: 2.2 }) + rail + hand;
+    one += stroke(
+      `M130 ${y + 1.4}L${x} ${y - 1.4}`,
+      '#a08a63',
+      near ? 1.8 : 0.8,
+    );
+    one += turned(
+      x,
+      y - 62,
+      [
+        [2, 0],
+        [2, 20],
+        [4.6, 34],
+        [2, 44],
+        [3.4, 58],
+        [3.4, 62],
+      ],
+      near ? '#54463a' : '#2a231b',
+      INK,
+      1.6,
+    );
+    if (i < steps - 1) {
+      const next = 130 + Math.cos(angle + 0.42) * 104;
+      const hand = `M${x} ${y - 62}L${next} ${y - 81}`;
+      one +=
+        stroke(hand, INK, 9) + stroke(hand, near ? '#6d5b43' : '#2a231b', 5.6);
+      if (near)
+        one += stroke(hand, '#a08a63', 1.6, 'transform="translate(0 -1.6)"');
+    }
     if (near) front += one;
     else back += one;
   }
-  const pole =
-    pen.box(122, 40, 16, 556, '#4e4030', { line: 2.6 }) +
-    pen.line(
-      [
-        [133, 50],
-        [133, 590],
-      ],
-      '#7b684b',
-      2,
-    );
+  let pole = bar(pen, 121, 40, 18, 556, '#5a4a37', 'round');
+  for (let y = 70; y < 580; y += 92) {
+    pole += bar(pen, 117, y, 26, 7, '#5a4a37', 'roll', { line: 2 });
+  }
+  pole += finial(130, 42, 36, '#5a4a37', INK);
   return {
     w: 260,
     h: 602,
     pivot: [130, 598],
     scale: 0.75,
-    grade: 0.4,
+    grade: 0.34,
     body: back + pole + front,
   };
 }
@@ -562,14 +1022,17 @@ function stair() {
 /** Someone in stone who stopped reading. The hood is empty. */
 function reader() {
   const pen = new Pen(30);
-  const stone = '#69685a';
+  const granite = '#69685a';
   const dark = '#33342c';
   const light = '#8f8f7a';
-  let out = pen.box(8, 372, 164, 46, stone, { line: 3, bump: 2 });
-  out += pen.box(20, 352, 140, 22, '#5a594d', { line: 3, bump: 1.6 });
+  let out = bar(pen, 4, 398, 172, 20, granite, 'roll', { line: 3, bump: 2 });
+  out += bar(pen, 14, 374, 152, 26, granite, 'foot', { line: 3, bump: 2 });
+  out += sunk(24, 379, 132, 15, dark, 3);
+  out += bar(pen, 10, 364, 160, 11, granite, 'roll', { line: 3 });
+  out += bar(pen, 20, 352, 140, 13, '#5a594d', 'cove', { line: 3 });
   out += path(
     'M34 354Q44 250 40 180Q36 120 62 92Q66 34 92 22Q122 34 124 92Q148 122 144 182Q140 260 150 354Z',
-    stone,
+    granite,
     `stroke="${INK}" stroke-width="3.4"`,
   );
   for (const d of [
@@ -581,6 +1044,11 @@ function reader() {
     out += stroke(d, dark, 6);
     out += stroke(d, light, 1.8, 'transform="translate(6 0)" opacity=".7"');
   }
+  out += path(
+    'M96 22Q122 34 124 92Q148 122 144 182Q140 260 150 354H112Q128 200 96 22Z',
+    '#080604',
+    'opacity=".34"',
+  );
   out += path('M70 90Q70 48 92 38Q114 48 114 90Q92 116 70 90Z', '#0d0e0b');
   out += stroke('M64 92Q66 38 92 25Q100 28 106 36', light, 2.4);
   out += path(
@@ -632,6 +1100,9 @@ function globe() {
     ),
     stroke('M70 10A62 62 0 0 1 70 134', INK, 10),
     stroke('M70 10A62 62 0 0 1 70 134', '#7b684b', 5),
+    stroke('M71 10A60 60 0 0 1 122 40', '#b59f75', 1.6),
+    path('M30 52Q34 30 56 24Q42 38 38 58Z', '#d8d2ae', 'opacity=".4"'),
+    stroke('M18 80Q70 98 122 80M24 44Q70 58 116 44', INK, 1.4, 'opacity=".5"'),
   ].join('');
   return {
     w: 140,
@@ -659,8 +1130,41 @@ function chandelier() {
   const pen = new Pen(5);
   const iron = '#2c2720';
   let out = chain(130, 0, 190, iron);
-  out += stroke('M130 188L36 262M130 188L224 262M130 188V262', iron, 5);
-  out += `<ellipse cx="130" cy="268" rx="112" ry="19" fill="none" stroke="${INK}" stroke-width="14"/><ellipse cx="130" cy="268" rx="112" ry="19" fill="none" stroke="#51473a" stroke-width="8"/>`;
+  const arms = 'M130 196Q60 206 24 258M130 196Q200 206 236 258';
+  out += stroke(arms, INK, 9) + stroke(arms, '#51473a', 5.4);
+  out += stroke(arms, '#94846a', 1.6, 'transform="translate(0 -1.6)"');
+  for (const way of [-1, 1]) {
+    out += volute(130 + way * 34, 214, 10, way, '#51473a', INK);
+    out += volute(130 + way * 112, 246, 8, -way, '#51473a', INK);
+  }
+  // The back of the ring, its inside, and then the front.
+  const ring = (dy, width, color, rest = '') =>
+    `<ellipse cx="130" cy="${268 + dy}" rx="112" ry="19" fill="none" stroke="${color}" stroke-width="${width}" ${rest}/>`;
+  out += ring(0, 17, INK) + ring(0, 11, '#51473a');
+  out += ring(-3.6, 2.6, '#a08f70') + ring(4, 3, '#1d1812');
+  for (let i = 0; i < 9; i++) {
+    const a = 0.25 + (i * (Math.PI - 0.5)) / 8;
+    const [x, y] = [130 + 112 * Math.cos(a), 268 + 19 * Math.sin(a)];
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#8d8069" stroke="${INK}" stroke-width="1.4"/>`;
+  }
+  out += turned(
+    130,
+    186,
+    [
+      [4, 0],
+      [10, 8],
+      [5, 16],
+      [14, 30],
+      [14, 40],
+      [5, 54],
+      [9, 62],
+      [4, 74],
+      [1, 82],
+    ],
+    '#51473a',
+    INK,
+    2.4,
+  );
   const candles = [
     [22, 26],
     [62, 16],
@@ -670,7 +1174,19 @@ function chandelier() {
     [238, 28],
   ];
   for (const [x, tall] of candles) {
-    out += pen.box(x - 6, 262 - tall, 12, tall, '#9c9478', { line: 2.2 });
+    out += poly(
+      [
+        [x - 13, 257],
+        [x + 13, 257],
+        [x + 6, 266],
+        [x - 6, 266],
+      ],
+      '#51473a',
+      `stroke="${INK}" stroke-width="2"`,
+    );
+    out += bar(pen, x - 6, 262 - tall, 12, tall, '#b0a786', 'round', {
+      line: 2.2,
+    });
     out += drip(pen, x - 2, 263, 6, pen.between(12, 40), '#9c9478');
   }
   return {
@@ -684,34 +1200,47 @@ function chandelier() {
   };
 }
 
-/** Stone post beside the door of the final room. */
+/** Stone post beside the door of the final room, with an empty niche. */
 function post() {
   const pen = new Pen(64);
-  let out = pen.box(24, 0, 82, 606, '#4a473c', { line: 3.4 });
-  for (let y = 0; y < 600; y += 74) {
-    out += pen.box(20, y, 90, 68, mix('#4c493e', '#5d594b', pen.next()), {
-      line: 2.6,
-      bump: 2.4,
-    });
-    out += pen.line(
-      [
-        [26, y + 6],
-        [102, y + 6],
-      ],
-      '#7d7862',
-      1.8,
-      { opacity: 0.6 },
-    );
+  const tone = '#565244';
+  let out = pen.box(24, 0, 82, 606, '#3a372d', { line: 3.4 });
+  for (let y = 26, i = 0; y < 536; y += 51, i++) {
+    // Long and short stones hold each other at the corners.
+    const long = i % 2 === 0;
+    const [x, w] = long ? [20, 90] : [27, 76];
+    const color = mix(tone, '#69644f', pen.next());
+    out += stone(pen, x, y, w, 49, color);
+    out += wash(x, y, w, 49, 'round', 0.7);
+    if (long) out += wash(x + 2, y + 49, w - 4, 9, 'under', 0.8);
   }
-  out += pen.box(6, 548, 118, 58, '#4a473c', { line: 3.4, bump: 2 });
+  out += path(
+    'M46 372V238Q46 206 65 194Q84 206 84 238V372Z',
+    '#14130e',
+    `stroke="${INK}" stroke-width="3"`,
+  );
+  out += stroke('M43 372V238Q43 203 65 189Q87 203 87 238V372', '#8f8a70', 3);
+  out += wash(48, 210, 14, 160, 'beside');
+  out += bar(pen, 38, 370, 54, 10, tone, 'roll');
+  out += urn(65, 371, 56, '#6b6753', INK);
+  for (const [y, tall, x, w, kind] of [
+    [0, 13, 14, 102, 'roll'],
+    [13, 12, 20, 90, 'cove'],
+    [530, 13, 18, 94, 'roll'],
+    [543, 12, 12, 106, 'cove'],
+    [555, 51, 6, 118, 'foot'],
+  ]) {
+    out += bar(pen, x, y, w, tall, tone, kind, { line: 3.2, bump: 1.6 });
+  }
+  out += sunk(18, 564, 94, 30, '#35332a', 4);
   for (const x of [40, 62, 84])
-    out += drip(pen, x, 0, 13, pen.between(160, 420), '#1b1f20');
+    out += drip(pen, x, 0, 11, pen.between(90, 200), '#1b1f20');
   return {
     w: 130,
     h: 610,
     pivot: [65, 604],
     scale: 0.75,
-    grade: 0.3,
+    grade: 0.26,
     body: out,
   };
 }
@@ -726,18 +1255,13 @@ function gate() {
   // The shelves that it was made from, still full.
   for (let y = 116; y < h - 20; y += 118) {
     out += books(pen, 14, w - 14, y, 96, 0.9);
-    out += pen.box(6, y, w - 12, 13, '#51432f', { line: 2.6 });
+    out += wash(6, y - 105, w - 12, 50, 'under', 0.8);
+    out += bar(pen, 6, y, w - 12, 13, '#5f4f38', 'roll');
   }
   for (let x = 0; x < w; x += 34.5) {
-    out += pen.box(x, 0, 11, h - 16, iron, { line: 3 });
-    out += pen.line(
-      [
-        [x + 3, 4],
-        [x + 3, h - 24],
-      ],
-      shine,
-      2.2,
-    );
+    out += wash(x + 10, 4, 9, h - 30, 'beside', 0.8);
+    out += bar(pen, x, 0, 11, h - 16, iron, 'round', { line: 3 });
+    out += stroke(`M${x + 3} 4V${h - 24}`, shine, 1.6, 'opacity=".8"');
     out += path(
       `M${x - 3} ${h - 22}H${x + 14}L${x + 5.5} ${h}Z`,
       iron,
@@ -745,8 +1269,9 @@ function gate() {
     );
   }
   for (let y = 60; y < h - 20; y += 118) {
-    out += pen.box(-3, y, w + 6, 13, iron, { line: 3 });
-    out += stroke(`M0 ${y + 3.5}H${w}`, shine, 1.8);
+    out += wash(6, y + 13, w - 12, 10, 'under', 0.8);
+    out += bar(pen, -3, y, w + 6, 13, iron, 'roll', { line: 3 });
+    out += stroke(`M0 ${y + 3}H${w}`, shine, 1.4);
     for (let x = 5.5; x < w; x += 34.5) {
       out += `<circle cx="${x}" cy="${y + 6.5}" r="4.4" fill="${shine}" stroke="${INK}" stroke-width="2"/>`;
     }
@@ -772,8 +1297,9 @@ function inkwell() {
   );
   out += path('M32 86Q30 62 50 56H64Q46 66 46 86Z', '#5d6f70', 'opacity=".75"');
   out += stroke('M91 82Q94 66 82 58', '#a7b8b2', 3);
-  out += pen.box(40, 30, 42, 11, '#39423f', { line: 3 });
-  out += stroke('M46 33H76', '#97a69e', 2);
+  out += path('M78 52Q104 60 98 90H72Q88 78 78 52Z', '#080a0a', 'opacity=".5"');
+  out += bar(pen, 40, 30, 42, 11, '#465250', 'roll', { line: 3 });
+  out += stroke('M46 33H76', '#97a69e', 1.6);
   out += drip(pen, 86, 52, 7, 34, '#0f1213');
   return { w: 124, h: 126, pivot: [61, 122], scale: 1, body: out };
 }
@@ -918,6 +1444,7 @@ function candle(pen, x, y, w, h) {
     '#948a6b',
     'opacity=".8"',
   );
+  out += wash(x - half, y - h, w, h - 6, 'round', 0.7);
   for (let i = 0; i < 3; i++) {
     const at_ = pen.between(-half, half * 0.8);
     out += drip(
@@ -1001,8 +1528,14 @@ function lantern() {
   const pen = new Pen(47);
   const iron = '#38352d';
   let out = chain(40, 0, 210, iron);
-  out += path('M40 204L70 232H10Z', iron, `stroke="${INK}" stroke-width="3"`);
-  out += stroke('M22 230L30 210', '#7f7a66', 2);
+  out += path(
+    'M40 203Q46 222 70 229H10Q34 222 40 203Z',
+    iron,
+    `stroke="${INK}" stroke-width="3"`,
+  );
+  out += path('M40 206Q44 222 66 228H40Z', INK, 'opacity=".55"');
+  out += stroke('M20 226Q34 220 38 210', '#a39c84', 2);
+  out += bar(pen, 9, 228, 62, 7, iron, 'roll', { line: 2.4 });
   out += path('M15 233H65L60 298H20Z', '#8a7a57', 'opacity=".35"');
   out += candle(pen, 40, 297, 14, 26);
   for (const [a, b] of [
@@ -1014,7 +1547,8 @@ function lantern() {
       stroke(`M${a} 233L${b} 298`, INK, 5) +
       stroke(`M${a} 233L${b} 298`, iron, 2.6);
   }
-  out += pen.box(13, 296, 54, 10, iron, { line: 2.6 });
+  out += bar(pen, 13, 296, 54, 7, iron, 'roll', { line: 2.6 });
+  out += bar(pen, 19, 302, 42, 6, iron, 'cove', { line: 2.2 });
   out += drip(pen, 30, 306, 5, 18, WAX);
   return {
     ...{ w: 80, h: 330, pivot: [40, 0], scale: 0.8 },
@@ -1042,7 +1576,13 @@ function brazier() {
     iron,
     `stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"`,
   );
-  out += stroke('M15 293H105', '#8b5a4c', 2.4);
+  out += path(
+    'M60 290H112Q108 322 78 332L82 342H60Z',
+    '#080604',
+    'opacity=".45"',
+  );
+  out += bar(pen, 5, 286, 110, 8, '#3a3230', 'roll', { line: 2.4 });
+  out += stroke('M15 288H105', '#9a6a58', 1.8);
   out += stroke('M20 303Q28 320 46 327', '#6a5a55', 2);
   for (const x of [26, 49, 72, 95]) {
     out += `<circle cx="${x}" cy="299" r="2.6" fill="#6a5a55"/>`;
@@ -1063,15 +1603,44 @@ function desk() {
   const dark = '#2c241a';
   let out = '';
   for (const x of [22, 212]) {
-    out += pen.box(x, 74, 15, 126, wood, { line: 2.8 });
-    out += pen.box(x + 2, 84, 5, 110, dark);
+    out += turned(
+      x + 7.5,
+      100,
+      [
+        [9, 0],
+        [9, 8],
+        [5, 13],
+        [8, 24],
+        [10, 38],
+        [5, 54],
+        [8, 59],
+        [5, 64],
+        [6, 84],
+        [9, 88],
+        [9, 100],
+      ],
+      wood,
+      INK,
+      2.6,
+    );
   }
-  out += pen.box(30, 150, 186, 10, dark, { line: 2.4 });
-  out += pen.box(14, 74, 222, 30, wood, { line: 3 });
-  out += pen.box(82, 81, 84, 17, dark, { line: 2 });
+  out += bar(pen, 30, 150, 186, 10, dark, 'roll', { line: 2.4 });
+  out += bar(pen, 14, 74, 222, 30, wood, 'foot', { line: 3 });
+  for (const x of [22, 90, 158]) out += sunk(x, 82, 66, 16, dark, 2.6);
+  out += wash(15, 76, 220, 12, 'under');
+  for (const x of [13, 224]) out += bracket(x, 77, 13, 24, wood, INK);
   out += `<circle cx="124" cy="89" r="3.4" fill="#8d8265"/>`;
-  out += pen.box(4, 64, 242, 12, '#6b583f', { line: 3 });
-  out += stroke('M10 67H238', '#978260', 1.8);
+  out += poly(
+    [
+      [14, 58],
+      [236, 58],
+      [246, 66],
+      [4, 66],
+    ],
+    '#8a7452',
+    `stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"`,
+  );
+  out += bar(pen, 4, 65, 242, 11, '#6b583f', 'roll', { line: 3 });
   // Open book, pages that fall over the edge, ink pots and a skull of paper.
   out += path(
     'M70 63Q92 48 116 58Q140 46 166 60L164 66Q140 56 117 66Q92 58 72 67Z',
@@ -1102,9 +1671,15 @@ function desk() {
 function portrait() {
   const pen = new Pen(49);
   let out = stroke('M70 4L22 40M70 4L118 40', '#4a4233', 2.4);
-  out += pen.box(8, 38, 124, 156, '#5d4c35', { line: 3.4, bump: 1.6 });
-  out += pen.box(14, 44, 112, 144, '#7c6a4a', { line: 1.6 });
+  out += pen.box(8, 38, 124, 156, '#6d5a3f', { line: 3.4, bump: 1.6 });
+  out += bevel(9, 39, 122, 154, 7);
+  out += sunk(18, 48, 104, 136, '#4d3f2c', 5);
   out += pen.box(24, 54, 92, 124, '#23261f', { line: 2.6 });
+  for (let i = 0; i < 11; i++) {
+    for (const x of [13, 127]) {
+      out += `<circle cx="${x}" cy="${58 + i * 11.6}" r="2.5" fill="#a08c65" stroke="${INK}" stroke-width="1"/>`;
+    }
+  }
   out += path(
     'M34 178Q36 134 58 126Q44 108 52 86Q70 66 88 86Q96 108 82 126Q104 134 106 178Z',
     '#4c4b3e',
@@ -1113,6 +1688,17 @@ function portrait() {
     'M54 88Q70 70 86 88Q92 106 82 120Q70 128 58 120Q48 106 54 88Z',
     '#8c866d',
   );
+  for (const [x, y] of [
+    [14, 44],
+    [126, 44],
+    [14, 188],
+    [126, 188],
+  ]) {
+    out += rosette(x, y, 9.5, '#7c6a4a', INK);
+  }
+  out += volute(58, 36, 9, 1, '#7c6a4a', INK);
+  out += volute(82, 36, 9, -1, '#7c6a4a', INK);
+  out += wash(25, 55, 90, 34, 'under', 0.8);
   for (let i = 0; i < 9; i++) {
     const y = pen.between(80, 124);
     out += stroke(
@@ -1312,6 +1898,11 @@ export const PIECES = {
   'fallen-b': solid(256, 90, fallen, 32),
   'tomes-low': solid(192, 90, tomes, 33),
   'tomes-high': solid(192, 180, tomes, 36),
+  pedestal: solid(192, 90, pedestal, 37),
+  column: column(),
+  'arcade-a': arcade(38, false),
+  'arcade-b': arcade(39, true),
+  truss: truss(),
   'blot-thin': blot(51, 96, 360, [], 6),
   'blot-thin-1': cracks(61, 96, 360, [
     [30, 0, 1.4, 220],

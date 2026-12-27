@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
+import { effectOn } from './effects';
 import { addFlame, createFire, flicker, liveFlame } from './fire';
 import { createHaze, LIGHT_SIZE, MAP, some, type Tone } from './haze';
 import { WATER_LINE } from './libraryMap';
 
-const LIGHT_MAP = 'light-map';
+export const LIGHT_MAP = 'light-map';
 const { ADD, MULTIPLY } = Phaser.BlendModes;
 /** From this place of the camera the air is as cold as in the final room. */
 const COLD = { from: 5200, to: 7600 } as const;
+
+/** From 0 to 1, for a place of the camera. */
+export const coldAt = (scrollX: number): number =>
+  Phaser.Math.Clamp((scrollX - COLD.from) / (COLD.to - COLD.from), 0, 1);
 
 export interface Source {
   x: number;
@@ -40,6 +45,12 @@ interface Burning {
   smoke?: Image;
   glint?: Image;
 }
+
+/** Colour that a flame loses here comes back with its glow. */
+const DEEPER: Partial<Record<Tone, number>> = {
+  warm: 0xffc988,
+  teal: 0xb8f0e4,
+};
 
 /** Light on the water of the back, for each colour that may reach it. */
 const GLINT = { top: WATER_LINE + 3, height: 34 } as const;
@@ -75,12 +86,16 @@ export class Lights {
     createFire(scene);
   }
 
-  constructor(scene: Phaser.Scene, sources: readonly Source[]) {
-    this.scene = scene;
+  static createMap(scene: Phaser.Scene): Phaser.Textures.DynamicTexture | null {
     const { textures } = scene;
-    this.map = textures.exists(LIGHT_MAP)
+    return textures.exists(LIGHT_MAP)
       ? (textures.get(LIGHT_MAP) as Phaser.Textures.DynamicTexture)
       : textures.addDynamicTexture(LIGHT_MAP, MAP.width, MAP.height);
+  }
+
+  constructor(scene: Phaser.Scene, sources: readonly Source[]) {
+    this.scene = scene;
+    this.map = Lights.createMap(scene);
     // A little larger than the screen, which shakes sometimes.
     scene.add
       .image(SCREEN.width / 2, SCREEN.height / 2, LIGHT_MAP)
@@ -136,20 +151,26 @@ export class Lights {
     };
   }
 
+  /** Everything that burns, for who makes it glow. */
+  get fire(): Image[] {
+    return this.burning.flatMap(({ flames, sparks }) => [...flames, ...sparks]);
+  }
+
+  get flames(): Image[] {
+    return this.burning.flatMap(({ flames }) => flames);
+  }
+
   draw(time: number): void {
     const { scrollX } = this.scene.cameras.main;
     const { map } = this;
     if (!map) return;
-    const cold = Phaser.Math.Clamp(
-      (scrollX - COLD.from) / (COLD.to - COLD.from),
-      0,
-      1,
-    );
+    const cold = coldAt(scrollX);
     const corner = { originX: 0, originY: 0 };
     map.stamp('dark-warm', undefined, 0, 0, corner);
     if (cold > 0) {
       map.stamp('dark-cold', undefined, 0, 0, { ...corner, alpha: cold });
     }
+    const glows = effectOn('bloom');
     for (const burning of this.burning) {
       const { source, seed, halo, flames } = burning;
       const { x, y, depth, radius, power, size = 1 } = source;
@@ -165,7 +186,9 @@ export class Lights {
       const shown = depth < 1 ? this.shown(middle + scrollX) : 1;
       for (const [i, flame] of flames.entries()) {
         liveFlame(flame, seed + i * 3.1, time, size, strength);
-        flame.setAlpha(shown);
+        flame
+          .setAlpha(shown)
+          .setTint((glows && DEEPER[source.tone]) || 0xffffff);
       }
       const reach = radius * (0.55 + 0.45 * strength);
       halo

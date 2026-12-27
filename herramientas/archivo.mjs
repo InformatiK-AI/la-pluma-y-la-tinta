@@ -2,11 +2,16 @@
 // server or a connection.
 // Usage: npm run archivo                     writes archivo/juego.html
 //        npm run archivo -- ../other.html    writes it somewhere else
+// With --comparar, the keys from 1 to 6 turn each effect of the picture on
+// and off (src/escenas/effects.ts).
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, sep } from 'node:path';
 
 const DIST = 'dist';
-const target = process.argv[2] ?? 'archivo/juego.html';
+const args = process.argv.slice(2);
+const compare = args.includes('--comparar');
+const target =
+  args.find((arg) => !arg.startsWith('--')) ?? 'archivo/juego.html';
 const TYPES = {
   '.json': 'application/json',
   '.mp3': 'audio/mpeg',
@@ -73,7 +78,8 @@ html = await replaceAsync(
       .replaceAll(/<\/(script)/gi, '<\\/$1')
       .replaceAll(/<(script)/gi, '\\x3C$1')
       .replaceAll('<!--', '\\x3C!--');
-    return `<script>globalThis.embeddedFiles=${JSON.stringify(embedded)}</script>\n<script type="module">${safe}</script>`;
+    const flag = compare ? 'globalThis.compareEffects=true;' : '';
+    return `<script>${flag}globalThis.embeddedFiles=${JSON.stringify(embedded)}</script>\n<script type="module">${safe}</script>`;
   },
 );
 
