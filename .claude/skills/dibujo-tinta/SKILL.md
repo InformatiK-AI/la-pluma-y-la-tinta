@@ -31,6 +31,7 @@ El rojo y el oro son solo del ratón: ni el monstruo ni el escenario los usan. S
 - Bordes algo irregulares, como tinta en papel poroso. El mismo borde se mantiene entre cuadros: si cambia al azar, tiembla.
 - Detalle interior mínimo: ojos, filo de la pluma, y pliegues y luces de la capa.
 - Lo que se pisa lleva un borde claro. Al pasar la captura a grises, suelo y fondo deben distinguirse.
+- Excepción aprobada por el usuario: la piedra (losas, pedestal, postes, columnas, galerías y estatua) lleva fotos reales de `arte/piedra/`, que aplica `herramientas/piedra.mjs`. La foto solo da grano y grietas: el color, el contorno y el borde claro siguen siendo del dibujo, y la luz es la del juego. Nada más lleva fotos: ni madera, ni libros, ni personajes.
 
 ## Animación
 

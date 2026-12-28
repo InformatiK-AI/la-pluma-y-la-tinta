@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { FLOOR, FOG, floor, PIECES, panorama } from './escenario.mjs';
 import { INK, Pen } from './estanteria.mjs';
+import { carve } from './piedra.mjs';
 import { SHADING } from './talla.mjs';
 
 const OUT = 'public/arte';
@@ -19,7 +20,11 @@ const ink = rgb(INK);
 async function raster(body, w, h, scale, blur) {
   const [width, height] = [Math.ceil(w * scale), Math.ceil(h * scale)];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="${height * 2}" viewBox="0 0 ${width / scale} ${height / scale}">${SHADING}${body}</svg>`;
-  let image = sharp(Buffer.from(svg), { limitInputPixels: false });
+  let image = sharp(Buffer.from(svg), {
+    limitInputPixels: false,
+    // The photos of the stone make it a long text.
+    unlimited: true,
+  });
   if (blur)
     image = sharp(
       await image
@@ -63,7 +68,7 @@ async function pack() {
   const drawn = [];
   for (const [i, [name, piece]] of Object.entries(PIECES).entries()) {
     const { w, h, scale, body, blur, grade } = piece;
-    const image = await raster(body, w, h, scale, blur);
+    const image = await raster(carve(name, body), w, h, scale, blur);
     if (grade) weather(image, grade, i + 1);
     drawn.push({ name, piece, ...image });
   }
@@ -147,7 +152,13 @@ const files = {
   'biblioteca.webp': image,
   'biblioteca.json': json,
   'biblioteca-fondo.webp': await flat(panorama(), 2400, 720, 0.6, 82),
-  'biblioteca-suelo.webp': await flat(floor(), FLOOR.w, FLOOR.h, 1, 84),
+  'biblioteca-suelo.webp': await flat(
+    carve('suelo', floor()),
+    FLOOR.w,
+    FLOOR.h,
+    1,
+    84,
+  ),
 };
 const check = process.argv.includes('--revisar');
 let total = 0;
