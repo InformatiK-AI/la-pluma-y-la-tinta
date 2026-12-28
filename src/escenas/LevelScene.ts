@@ -10,11 +10,11 @@ import { isWon } from '../reglas/fight';
 import {
   ARENA_X,
   CHECKPOINT_TEXT_MS,
-  createLevel,
   fightTextOf,
   followX,
   isDefeated,
   type Level,
+  nextJourney,
   retryLevel,
   stepLevel,
 } from '../reglas/level';
@@ -42,19 +42,11 @@ export const JOURNEY = {
 
 /** Light texts: the top of the library is dark. */
 const BONE = '#f3ead0';
-const CARVED = '#b3a88a';
 const LIFE = 0xf3ead0;
 const LIFE_LOST = 0x3a372f;
 const OUTLINE = 0x12110e;
 const CAMERA_CLOSE_MS = 600;
 const TEXT_FADE_MS = 250;
-const STRETCHES = [
-  [160, 'Tramo 1: entrada'],
-  [3260, 'Tramo 2: primer charco'],
-  [5820, 'Tramo 3: la mancha que cierra el paso'],
-  [7740, 'Tramo 4: sala silenciosa'],
-  [9020, 'Tramo 5: sala final'],
-] as const;
 
 declare global {
   /** Read by the browser tests. The game never uses it. */
@@ -114,7 +106,6 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.fight.addFront();
     this.addGlow();
     this.lastFrame = new LastFrame(this);
-    this.writeSigns();
 
     this.hud = this.add.graphics().setScrollFactor(0);
     this.text = writeText(this, SCREEN.width / 2, 104, '', 40)
@@ -169,8 +160,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
   }
 
   begin(difficulty: Difficulty): void {
-    // The attempts are of the page, not of each journey.
-    this.level = createLevel(difficulty, this.level?.attempt);
+    this.level = nextJourney(this.level, difficulty);
     this.closing = 0;
     this.text.setAlpha(0);
     this.library.restart(this.level);
@@ -265,13 +255,6 @@ export class LevelScene extends Phaser.Scene implements Journey {
       this.bloom.add(image, power);
     }
     for (const image of this.view.shining) this.bloom.add(image);
-  }
-
-  /** Provisional texts, carved in the ground. */
-  private writeSigns(): void {
-    for (const [x, text] of STRETCHES) {
-      writeText(this, x, 662, text, 24).setColor(CARVED).setAlpha(0.8);
-    }
   }
 
   /** Health in drops of ink, and the charge beside it. */

@@ -91,6 +91,10 @@ test('victory: hits only count in the pause, and the end', async ({
   test.setTimeout(180_000);
   await openGame(page, './?medir=1');
   await play(page, 'easy');
+  // As if it came from two defeats: winning must forget them.
+  await page.evaluate(() => {
+    if (greyLevel) greyLevel.level.attempt = 3;
+  });
   const { keyboard } = page;
   await enterRoom(page);
 
@@ -138,6 +142,6 @@ test('victory: hits only count in the pause, and the end', async ({
   await inMenu(page, 'm === null');
   await expect(page.locator('#fluidez')).not.toContainText('resultado');
   expect(await state(page)).toMatchObject({
-    ...{ x: 160, difficulty: 'easy', health: 5, monster: null },
+    ...{ x: 160, difficulty: 'easy', health: 5, attempt: 1, monster: null },
   });
 });
