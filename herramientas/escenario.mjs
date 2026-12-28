@@ -12,6 +12,7 @@ import {
   mix,
   Pen,
 } from './estanteria.mjs';
+import { ofStone } from './piedra.mjs';
 import {
   bevel,
   bracket,
@@ -286,8 +287,8 @@ function stone(pen, x, y, w, h, tone) {
     [x, y + h - c()],
     [x, y + c()],
   ];
-  let out = pen.shape(points, tone, { bump: 1.1, step: 13 });
-  out += bevel(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 3.6, 0.8);
+  let out = ofStone(pen.shape(points, tone, { bump: 1.1, step: 13 }));
+  out += bevel(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 3.6, 0.55);
   out += wash(x, y, w, h, 'foot', 0.6);
   for (let k = pen.pick([0, 1, 2, 2]); k > 0; k--) {
     const [px, py] = [
@@ -311,7 +312,7 @@ export function floor() {
   const pen = new Pen(77);
   const { w } = FLOOR;
   let out = `<rect width="${w}" height="${FLOOR.h}" fill="#0c0a07"/>`;
-  out += `<rect width="${w}" height="${FACE + 1}" fill="#5d543f"/>`;
+  out += ofStone(`<rect width="${w}" height="${FACE + 1}" fill="#5d543f"/>`);
   out += wash(0, 0, w, FACE, 'under', 0.55);
   for (let x = 40; x < w - 20; x += pen.between(70, 150)) {
     const lean = pen.between(-7, 7);
@@ -390,7 +391,7 @@ export function floor() {
     let wide = pen.between(90, 190);
     if (w - x - wide < 80) wide = w - x;
     const tone = mix('#5f5644', '#71674f', pen.next());
-    body += pen.box(x + 1, 8, wide - 2, 11, tone, { bump: 0.5 });
+    body += ofStone(pen.box(x + 1, 8, wide - 2, 11, tone, { bump: 0.5 }));
     body += wash(x + 1, 8, wide - 2, 11, 'roll');
     body += pen.box(x + 3, 19, wide - 6, 7, mix(tone, INK, 0.3), { bump: 0.5 });
     body += wash(x + 3, 19, wide - 6, 7, 'cove');
@@ -1373,7 +1374,7 @@ function lip(seed) {
     [hang * 0.45, 18],
     [-3, 23],
   ];
-  out += pen.shape(slab, '#3a332a', { line: 2.6, bump: 1.6, step: 5 });
+  out += ofStone(pen.shape(slab, '#3a332a', { line: 2.6, bump: 1.6, step: 5 }));
   out += pen.line(
     [
       [-2, 3],
@@ -1401,11 +1402,12 @@ function lip(seed) {
         y + (tall * k) / 4,
       ]);
     }
-    out += pen.shape([[-2, y], ...side, [-2, y + tall]], tone, {
+    const piece = pen.shape([[-2, y], ...side, [-2, y + tall]], tone, {
       line: 2.6,
       bump: buried ? 0.5 : 1.8,
       step: 7,
     });
+    out += buried ? piece : ofStone(piece);
     out += pen.line(
       [
         [0, y + 2.6],
