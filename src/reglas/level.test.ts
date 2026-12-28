@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DEFEAT_MS } from './fight';
 import {
   ARENA_X,
   BLOCKS,
@@ -16,6 +17,7 @@ import {
   type Level,
   MONSTER_BOX,
   musicOf,
+  nextJourney,
   PUDDLES,
   QUIET_X,
   retryLevel,
@@ -322,6 +324,32 @@ test('another mode can be chosen after a defeat, and attempts add up', () => {
   finish(level);
   // Two defeats in other modes already bring the help.
   expect(fightTextOf(level)).toBe('help');
+});
+
+test('the attempts survive leaving, and start again after a victory', () => {
+  expect(nextJourney(undefined, 'hard')).toMatchObject({
+    ...{ difficulty: 'hard', attempt: 1 },
+  });
+  const lost = createLevel('easy');
+  retryLevel(lost);
+  retryLevel(lost);
+  expect(nextJourney(lost, 'normal').attempt).toBe(3);
+
+  // Leaving in the middle of the fight neither adds nor forgets.
+  lost.mouse.x = GATE_X;
+  press(lost);
+  expect(nextJourney(lost, 'easy').attempt).toBe(3);
+
+  // The victory counts when the fall of the monster has been seen whole.
+  if (!lost.fight) throw new Error('The fight did not start');
+  lost.fight.state = 'defeat';
+  lost.fight.stateMs = 0;
+  run(lost, DEFEAT_MS - 50);
+  expect(nextJourney(lost, 'easy').attempt).toBe(3);
+  run(lost, 100);
+  const again = nextJourney(lost, 'hard');
+  expect(again).toMatchObject({ difficulty: 'hard', attempt: 1, fight: null });
+  expect(again.mouse.health).toBe(3);
 });
 
 test('the text of the first fight lasts 3000 ms', () => {

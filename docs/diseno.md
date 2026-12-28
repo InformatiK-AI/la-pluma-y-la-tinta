@@ -224,7 +224,7 @@ No cambian: el orden de los ataques, las parejas, los daños, las zonas de golpe
 
 Desde el intento 3, los tres avisos y las pausas se multiplican por 1,2 (avisos 1320, 1440 y 1320; pausas 2160, 2160 y 2640). No cambia nada más. No crece en intentos posteriores. La frase de ayuda se muestra al empezar la pelea durante 3000.
 
-El contador de intentos es uno solo para los tres modos: quien pierde dos veces en Normal y pasa a Fácil recibe la ayuda de inmediato.
+El contador de intentos es uno solo para los tres modos: quien pierde dos veces en Normal y pasa a Fácil recibe la ayuda de inmediato. Se reinicia al ganar (ver "Cuándo cambia el contador de intentos").
 
 #### Que todo aviso se pueda esquivar
 
@@ -262,7 +262,22 @@ La propuesta aprobada no se reescribe. Mientras no se actualice, vale lo siguien
 3. El ratón reaparece en `x = 8320` del mundo con la vida completa de su modo y sin carga. El monstruo vuelve a su vida completa, sin ola ni charcos. El intento sube en 1.
 4. Se reabre el paso en 8960 y la cámara vuelve a seguir al ratón. La sala se cierra de nuevo, y la pelea empieza, al cruzar `x = 9040`.
 
-Antes de la pelea no se puede perder. El contador de intentos vive mientras la página está abierta; no se guarda.
+Antes de la pelea no se puede perder.
+
+#### Cuándo cambia el contador de intentos
+
+El intento es 1 más las derrotas desde la última victoria. La ayuda es para quien todavía no logra ganar. El contador vive mientras la página está abierta; no se guarda.
+
+| Camino | Contador |
+|---|---|
+| Derrota y "Volver a intentar" | Sube 1 |
+| Derrota, "Cambiar dificultad" y elegir un modo | Sube 1; "Volver" no cambia nada |
+| Pausa y "Salir al título", antes de la pelea o en plena pelea | No cambia: salir no suma ni borra |
+| Salir al título mientras el ratón cae, antes de la pantalla de derrota | No cambia: esa caída no cuenta |
+| Elegir modo desde el título | No cambia |
+| Ganar, y luego "Jugar de nuevo" o "Volver al título" | Vuelve a 1, en cualquier modo |
+| Salir al título mientras cae el monstruo, antes de la pantalla final | No cambia: esa victoria no cuenta |
+| Recargar o cerrar la página | Vuelve a 1 |
 
 No hay forma de recuperar vida durante la pelea.
 

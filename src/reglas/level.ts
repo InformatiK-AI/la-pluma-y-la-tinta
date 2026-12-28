@@ -11,7 +11,13 @@ import {
   SCREEN,
 } from './contract';
 import { type GameEvent, mouseEvents, remember } from './events';
-import { createFight, FIGHT_TEXT_MS, type Fight, stepFight } from './fight';
+import {
+  createFight,
+  FIGHT_TEXT_MS,
+  type Fight,
+  isWon,
+  stepFight,
+} from './fight';
 import {
   createMouse,
   isWading,
@@ -126,7 +132,7 @@ export interface Blot {
 
 export interface Level {
   difficulty: Difficulty;
-  /** Grows with each defeat, whatever the mode. */
+  /** One more than the defeats since the last victory, whatever the mode. */
   attempt: number;
   /** Null until the final room is closed. */
   fight: Fight | null;
@@ -289,6 +295,15 @@ export function retryLevel(level: Level, difficulty = level.difficulty): void {
   level.mouse = newMouse(CHECKPOINT_X, difficulty);
   level.arenaClosed = false;
   level.fight = null;
+}
+
+/** From the entrance again. Only a victory forgets the defeats before it. */
+export function nextJourney(
+  last: Level | undefined,
+  difficulty: Difficulty,
+): Level {
+  const won = last?.fight && isWon(last.fight);
+  return createLevel(difficulty, won ? 1 : last?.attempt);
 }
 
 /** Text at the beginning of the fight, if this attempt has one. */
