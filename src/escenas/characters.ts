@@ -17,7 +17,7 @@ export const animationKey = (character: string, animation: string): string =>
 export function loadCharacter(scene: Phaser.Scene, character: string): void {
   scene.load.atlas(
     character,
-    assetUrl(`arte/${character}.png`),
+    assetUrl(`arte/${character}.webp`),
     assetUrl(`arte/${character}.json`),
   );
 }

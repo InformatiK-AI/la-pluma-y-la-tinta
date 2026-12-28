@@ -19,7 +19,7 @@ import {
   stepLevel,
 } from '../reglas/level';
 import type { Page } from '../reglas/menu';
-import { type Mouse, STEP_MS } from '../reglas/mouse';
+import { isStriking, type Mouse, STEP_MS } from '../reglas/mouse';
 import { type TextId, textFor } from '../reglas/texts';
 import { Bloom, findEyes } from './Bloom';
 import { Devices } from './devices';
@@ -32,6 +32,7 @@ import { type Journey, MENU, type MenuData } from './MenuScene';
 import { LastFrame } from './Mirrors';
 import { MouseView } from './MouseView';
 import { playControls as CONTROLS } from './settings';
+import { Trail } from './Trail';
 
 /** Events of the game. `restarted` comes with the new Level. */
 export const JOURNEY = {
@@ -74,6 +75,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
   private library!: Library;
   private fight!: FightView;
   private lastFrame!: LastFrame;
+  private trail!: Trail;
   private bloom!: Bloom;
   private grade!: Grade;
   private eyes!: ReturnType<typeof findEyes>;
@@ -103,6 +105,9 @@ export class LevelScene extends Phaser.Scene implements Journey {
     this.library = new Library(this);
     this.fight = new FightView(this);
     this.view = new MouseView(this);
+    this.library.shade(this.fight.sprite, 330);
+    this.library.shade(this.view.sprite, 96);
+    this.trail = new Trail(this, this.view.sprite);
     this.library.addFront();
     // Under the health bar of the monster and its attacks.
     this.plate = this.library.addPlate(SCREEN.width / 2, 106, 1000, 150);
@@ -148,6 +153,7 @@ export class LevelScene extends Phaser.Scene implements Journey {
       for (const event of level.events) {
         tell(this.game, event);
         this.fight.hear(event, level);
+        this.library.hear(event, level);
       }
     }
     this.draw(time, delta);
@@ -237,7 +243,8 @@ export class LevelScene extends Phaser.Scene implements Journey {
     const { sprite } = this.fight;
     this.bloom.draw({ sprite, eyes: this.eyes.get(sprite.frame.name) });
     this.lastFrame.draw();
-    this.grade.draw(mouse.x);
+    this.trail.draw(delta, isStriking(mouse));
+    this.grade.draw(mouse.x, this.cameras.main.scrollX, delta);
     this.drawHud(time);
     this.writeTexts(delta);
   }

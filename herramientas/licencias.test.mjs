@@ -53,11 +53,17 @@ describe('license check', () => {
     expect(problems.join()).toContain('public/arte/stone.png');
   });
 
+  it('asks for the source of a photo that the tools read', async () => {
+    const files = { 'arte/cielo/dusk.jpg': '', 'arte/raton/pose.svg': '' };
+    expect((await check(files)).join()).toContain('arte/cielo/dusk.jpg');
+    expect(await check(files, [row('arte/cielo/dusk.jpg')])).toEqual([]);
+  });
+
   it('needs no row for the art the team draws', async () => {
     const problems = await check({
-      'public/arte/raton.png': '',
+      'public/arte/raton.webp': '',
       'public/arte/raton-puntas.json': '',
-      'public/arte/monstruo-2.png': '',
+      'public/arte/monstruo-2.webp': '',
       'public/arte/biblioteca-fondo.webp': '',
     });
     expect(problems).toEqual([]);

@@ -35,6 +35,13 @@ export interface Source {
   sparks?: number;
 }
 
+/** A light in its place of the screen, and what is left of it. */
+export interface Reaching {
+  x: number;
+  y: number;
+  power: number;
+}
+
 type Image = Phaser.GameObjects.Image;
 interface Burning {
   source: Source;
@@ -170,6 +177,9 @@ export class Lights {
     if (cold > 0) {
       map.stamp('dark-cold', undefined, 0, 0, { ...corner, alpha: cold });
     }
+    if (effectOn('sky')) {
+      map.stamp('dark-sky', undefined, 0, 0, { ...corner, alpha: 0.8 });
+    }
     const glows = effectOn('bloom');
     for (const burning of this.burning) {
       const { source, seed, halo, flames } = burning;
@@ -249,6 +259,37 @@ export class Lights {
       .setAlpha(shown * (large ? 0.3 : 0.18) * Math.sin(Math.PI * age));
   }
 
+  /** One of the flames of the screen, by chance, and where its smoke begins. */
+  someFlame() {
+    const seen = this.burning.filter(({ flames }) => flames[0]?.visible);
+    const one = seen[Math.floor(Math.random() * seen.length)];
+    if (!one) return null;
+    const { tone, depth } = one.source;
+    const flame = one.flames[Math.floor(Math.random() * one.flames.length)];
+    return {
+      place: { x: flame.x, y: flame.y - flame.displayHeight * 0.8, depth },
+      tone: tone === 'teal' || tone === 'red' ? tone : ('warm' as const),
+    };
+  }
+
+  /** Fires and lights that reach a place of the screen, the strongest first. */
+  reaching(x: number, y: number): Reaching[] {
+    const { scrollX } = this.scene.cameras.main;
+    const found: Reaching[] = [];
+    for (const source of [
+      ...this.burning.map((one) => one.source),
+      ...this.extra,
+    ]) {
+      if (!source.flames && source.tone !== 'teal') continue;
+      const from = { x: source.x - scrollX * source.depth, y: source.y };
+      const away = Math.hypot(from.x - x, from.y - y) / (source.radius * 1.5);
+      // What burns right in front of it leaves no shadow behind.
+      const power = source.power * (1 - away) * Math.min(1, away * 6);
+      if (power > 0.05) found.push({ ...from, power });
+    }
+    return found.sort((a, b) => b.power - a.power);
+  }
+
   /** From 0 to 1, how much of the light of the candles reaches a place. */
   at(x: number, y: number): number {
     const { scrollX } = this.scene.cameras.main;
@@ -272,7 +313,9 @@ export class Lights {
     radius: number,
   ): void {
     const scale = (radius * 2) / MAP.scale / LIGHT_SIZE;
-    map.stamp(`light-${tone}`, undefined, x / MAP.scale, y / MAP.scale, {
+    // What enters by the windows has the colour of the sky.
+    const light = tone === 'cold' && effectOn('sky') ? 'sky' : tone;
+    map.stamp(`light-${light}`, undefined, x / MAP.scale, y / MAP.scale, {
       alpha: Math.min(1, power),
       scaleX: wide * scale,
       scaleY: scale,

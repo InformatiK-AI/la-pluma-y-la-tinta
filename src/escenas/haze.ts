@@ -1,8 +1,13 @@
 // Textures that the browser draws once, so that they weigh nothing: light, mist,
 // cobwebs and stains. They work the same with WebGL and with Canvas.
 import type Phaser from 'phaser';
+import { SKY } from './sky';
 
 type Context = CanvasRenderingContext2D;
+
+/** The three parts of a colour, from 0 to 255. */
+export const partsOf = (colour: number) =>
+  [colour >> 16, (colour >> 8) & 255, colour & 255] as const;
 
 /** Colours of the light. Pale amber: the gold and the red belong to the mouse. */
 export const LIGHT = {
@@ -12,6 +17,7 @@ export const LIGHT = {
   blue: '78, 132, 190',
   teal: '142, 214, 198',
   red: '214, 44, 54',
+  sky: partsOf(SKY.horizon).join(', '),
 } as const;
 export type Tone = keyof typeof LIGHT;
 
@@ -109,6 +115,8 @@ export function createHaze(scene: Phaser.Scene): void {
   for (const [key, colour] of [
     ['dark-warm', [104, 100, 88]],
     ['dark-cold', [82, 96, 98]],
+    // As grey as the others: strong blue is only for the ink.
+    ['dark-sky', partsOf(SKY.zenith).map((part) => 62 + 0.42 * part)],
   ] as const) {
     paint(key, MAP.width, MAP.height, (x, y) => {
       const [u, v] = [x / MAP.width - 0.5, (y * MAP.scale) / 720];
@@ -138,6 +146,11 @@ export function createHaze(scene: Phaser.Scene): void {
     // Drier in the middle, with the dark ring that water leaves.
     const ring = 0.5 + 0.5 * Math.max(0, 1 - Math.abs(wet - 0.55) * 3);
     return [21, 20, 13, 210 * wet * ring];
+  });
+  // The shade that is left where two things touch.
+  paint('contact', 64, 64, (x, y) => {
+    const far = Math.hypot(x / 31.5 - 1, y / 31.5 - 1);
+    return [8, 9, 7, 255 * Math.max(0, 1 - far) ** 1.4];
   });
   make('mould', 160, 160, mould);
   make('runs', 256, 96, runs);

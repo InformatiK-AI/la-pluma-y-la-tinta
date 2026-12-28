@@ -9,8 +9,8 @@ import {
   workerData,
 } from 'node:worker_threads';
 import sharp from 'sharp';
-import { repack } from './compacto.mjs';
 import { buildMonster, frameCount } from './monstruo.mjs';
+import { packSheet } from './sin-perdida.mjs';
 
 // Every browser accepts textures up to 4096 pixels.
 const WIDTH = 4096;
@@ -297,7 +297,7 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
         data.copy(sheet, ((y + row) * width + x) * 4, from, from + w * 4);
       }
     }
-    const file = p === 0 ? `${name}.png` : `${name}-${p + 1}.png`;
+    const file = p === 0 ? `${name}.webp` : `${name}-${p + 1}.webp`;
     const png = await sharp(sheet, { raw: { width, height, channels: 4 } })
       .png({
         compressionLevel: 9,
@@ -307,7 +307,7 @@ export async function buildMonsterSheet(name, character, { size, animations }) {
         effort: 10,
       })
       .toBuffer();
-    images.push({ file, png: repack(png) });
+    images.push({ file, sheet: await packSheet(png) });
     textures.push({
       image: file,
       format: 'RGBA8888',

@@ -1,5 +1,5 @@
 // Turns arte/<character>/ (SVG pieces + rig + poses) into a Phaser atlas:
-// public/arte/<character>.png and .json. The same input always gives the same bytes.
+// public/arte/<character>.webp and .json. The same input always gives the same bytes.
 //
 //   npm run hojas              write the atlases
 //   npm run hojas -- --tiras   also write one review strip per animation in capturas/
@@ -8,6 +8,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { buildFrames } from './esqueleto.mjs';
 import { buildMonsterSheet, writeMonsterStrips } from './hojas-monstruo.mjs';
+import { packSheet } from './sin-perdida.mjs';
 
 const CONTRACT = {
   raton: {
@@ -163,7 +164,7 @@ async function build(name) {
   const width = COLUMNS * size;
   const height = Math.ceil(images.length / COLUMNS) * size;
   atlas.meta = {
-    image: `${name}.png`,
+    image: `${name}.webp`,
     format: 'RGBA8888',
     size: { w: width, h: height },
     scale: '1',
@@ -174,7 +175,7 @@ async function build(name) {
     .png(PNG)
     .toBuffer();
   const json = `${JSON.stringify(atlas, null, 1)}\n`;
-  const pages = [{ file: `${name}.png`, png }];
+  const pages = [{ file: `${name}.webp`, sheet: await packSheet(png) }];
   return { pages, json, images, size, ox, oy, info, problems };
 }
 
@@ -262,19 +263,19 @@ for (const name of Object.keys(CONTRACT)) {
   }
   if (args.includes('--revisar')) {
     let same = result.json === (await readFile(`${target}.json`, 'utf8'));
-    for (const { file, png } of result.pages) {
-      same &&= png.equals(await readFile(`public/arte/${file}`));
+    for (const { file, sheet } of result.pages) {
+      same &&= sheet.equals(await readFile(`public/arte/${file}`));
     }
     console.log(`${name}: ${same ? 'identical' : 'DIFFERENT'}`);
     if (!same) process.exitCode = 1;
     continue;
   }
   await mkdir('public/arte', { recursive: true });
-  for (const { file, png } of result.pages) {
-    await writeFile(`public/arte/${file}`, png);
+  for (const { file, sheet } of result.pages) {
+    await writeFile(`public/arte/${file}`, sheet);
   }
   await writeFile(`${target}.json`, result.json);
   console.log(
-    `${name}: ${result.images.length} frames, ${result.pages.map(({ png }) => `${Math.round(png.length / 1024)} KB`).join(' + ')}`,
+    `${name}: ${result.images.length} frames, ${result.pages.map(({ sheet }) => `${Math.round(sheet.length / 1024)} KB`).join(' + ')}`,
   );
 }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
+import type { GameEvent } from '../reglas/events';
 import { MAX_PUDDLES } from '../reglas/fight';
 import {
   BLOCKS,
@@ -39,6 +40,7 @@ import {
   FURNITURE,
   fireAt,
   HALL,
+  HANGINGS,
   LAMPS,
   LEAKS,
   LITTER,
@@ -53,8 +55,12 @@ import {
 } from './libraryMap';
 import { Mirror, type Surface } from './Mirrors';
 import { Mist } from './Mist';
-import { Materials } from './materials';
+import { letLightThrough, Materials } from './materials';
+import { Particles } from './Particles';
 import { Rain } from './Rain';
+import { Shadows } from './Shadows';
+import { createSheets, NAIL, SHEET_DETAIL } from './sheets';
+import { addPanes, FROM_ABOVE, FROM_WINDOW, SLANT } from './skyLight';
 
 const PIECES = 'biblioteca';
 const WALL = 'biblioteca-fondo';
@@ -161,6 +167,10 @@ export class Library {
   private readonly fog: Bank[] = [];
   private readonly mist: Mist;
   private readonly rain: Rain;
+  private readonly shadows: Shadows;
+  private readonly particles: Particles;
+  /** The sky behind the glass of the windows. */
+  private readonly panes: Image[];
   private readonly blots: Record<BlotName, BlotView>;
   private readonly beams: Image[];
   private readonly motes: Image[];
@@ -168,7 +178,10 @@ export class Library {
   /** With the space that each one takes in its layer. */
   private readonly standing: { image: Image; left: number; right: number }[] =
     [];
+  private readonly hangings: Image[];
   private readonly watchers: Image[];
+  /** Shade where a thing touches another. */
+  private readonly contacts: Image[] = [];
   private readonly backWater: Phaser.GameObjects.Graphics;
   /** Painted reflections, for when there are no real ones. */
   private readonly painted: Image[] = [];
@@ -220,6 +233,7 @@ export class Library {
       .setScale(SCREEN.height / wall.height)
       .setScrollFactor(DEPTHS.wall, 1)
       .setCrop(0, 0, wall.width, (wall.height * (GROUND + 4)) / SCREEN.height);
+    this.panes = addPanes(scene, WALL);
     this.rain = new Rain(scene);
     this.rain.addToWindows();
     for (const placed of FAR) this.stand(placed, DEPTHS.far, WATER_LINE - 6);
@@ -243,6 +257,19 @@ export class Library {
     for (const placed of FURNITURE) {
       this.stand(placed, DEPTHS.near, WATER_LINE + 2);
     }
+    for (const { name, x } of NEAR) {
+      const { width } = scene.textures.getFrame(PIECES, name);
+      const wide = (width * 1.25) / this.meta.scales[name];
+      this.darken(x, WATER_LINE + 2, wide, 120, DEPTHS.near);
+      // Between one shelf and the next.
+      for (const side of [-0.4, 0.4]) {
+        this.darken(x + side * wide, 330, 150, 620, DEPTHS.near, 0.6);
+      }
+    }
+    // Between the shelves and the roof.
+    for (let x = 0; x < 6800; x += 420) {
+      this.darken(x, 0, 760, 330, DEPTHS.near);
+    }
     for (const placed of [...BEAMS_OF_WOOD, ...WEBS, ...LAMPS]) {
       this.stand(placed, DEPTHS.near, 0);
     }
@@ -254,11 +281,16 @@ export class Library {
     // The mist would hide it.
     this.flood = new Mirror(scene, FLOOD);
 
+    this.shadows = new Shadows(scene);
     this.drawGround();
-    for (const placed of LITTER) this.stand(placed, 1, LITTER_LINE);
+    for (const placed of LITTER) {
+      const image = this.stand(placed, 1, LITTER_LINE);
+      if (placed.name === 'post') this.shadows.add(image);
+    }
     this.soil();
     this.gate = this.piece('gate', GATE.right + 8, 0);
-    this.piece('inkwell', CHECKPOINT_X, GROUND + 2);
+    this.shadows.add(this.piece('inkwell', CHECKPOINT_X, GROUND + 2));
+    this.shadows.addContacts();
 
     this.lights = new Lights(scene, [
       ...WINDOWS.map((window) => ({
@@ -283,7 +315,7 @@ export class Library {
     for (const { left, right, top } of [...FLOORS, ...BLOCKS]) {
       // The bottom of a gap stays dim: a bright line would close it as a box.
       if (top > GROUND) edge.fillStyle(EDGE, 0.1);
-      else edge.fillStyle(EDGE, 0.62);
+      else edge.fillStyle(EDGE, 0.8);
       edge.fillRect(left, top, right - left, 4);
     }
     // What shines by itself goes over the darkness.
@@ -294,14 +326,18 @@ export class Library {
         .setScrollFactor(DEPTHS.far, 1)
         .setBlendMode(Phaser.BlendModes.ADD),
     );
+    this.hangings = this.hang();
+    this.particles = new Particles(scene);
     this.watchers = WATCHERS.map(({ name, x, y }) =>
       this.piece(name, x, y).setScrollFactor(DEPTHS.near, 1),
     );
     // Over the darkness, so that they stand out from the shelves behind them.
     this.blots = { thin: this.blot('thin'), big: this.blot('big') };
+    for (const { body } of Object.values(this.blots)) this.shadows.add(body);
     this.pages = Array.from({ length: PAGES }, () =>
       this.piece('page', 0, 0).setScrollFactor(0).setTint(0xe0d8bc),
     );
+    for (const page of this.pages) letLightThrough(page);
     this.flameLight = scene.add
       .image(CHECKPOINT_X, GROUND - 124, 'light-teal')
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -369,6 +405,7 @@ export class Library {
       this.piece('lip-a', left, GROUND).setTint(0x8a8272);
       this.piece('lip-b', right, GROUND).setFlipX(true).setTint(0x8a8272);
     }
+    this.particles.addFront();
     this.addFog('fog-a', 512, 130, { alpha: 0.2, drift: 19, depth: 1.12 });
     // Out of focus, in the corner where the level begins.
     scene.add
@@ -396,6 +433,16 @@ export class Library {
       .setScrollFactor(0);
   }
 
+  /** Reacts to what happened in a step of the rules. */
+  hear(event: GameEvent, level: Level): void {
+    this.particles.hear(event, level, floorAt);
+  }
+
+  /** It also leaves a shadow on what is behind, and on the ground. */
+  shade(sprite: Phaser.GameObjects.Sprite, wide: number): void {
+    this.shadows.add(sprite, wide);
+  }
+
   /** Forgets what was moving when the journey starts again. */
   restart(level: Level): void {
     this.gateMs = null;
@@ -406,8 +453,18 @@ export class Library {
   }
 
   draw(level: Level, time: number, delta: number): void {
-    this.materials.draw();
+    this.materials.draw(this.scene.cameras.main.scrollX);
     this.hideFar();
+    if (!effectOn('occlusion')) {
+      for (const image of this.contacts) image.setVisible(false);
+    }
+    for (const pane of this.panes) pane.setVisible(effectOn('sky'));
+    // They hang from their upper side, and the air moves them.
+    for (const [i, sheet] of this.hangings.entries()) {
+      const { turn = 0 } = HANGINGS[i];
+      const sway = 1.6 * Math.sin(time / 1300 + i * 1.7);
+      sheet.setRotation(DegToRad(turn + sway));
+    }
     this.drawAir(time);
     this.drawWatchers(time);
     this.drawBackWater(time);
@@ -420,6 +477,7 @@ export class Library {
     this.drawLeaks(time);
     this.rain.draw(time, floorAt, this.water);
     this.lightUp(level, time);
+    this.particles.draw(this.lights, floorAt, GAPS, delta);
   }
 
   /** Every drawing of the library is made here, whatever file it comes from. */
@@ -438,6 +496,22 @@ export class Library {
       .setRotation(DegToRad(turn))
       .setFlipX(flip);
     return this.own(image);
+  }
+
+  private darken(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    depth = 1,
+    alpha = 1,
+  ): void {
+    const image = this.scene.add
+      .image(x, y, 'contact')
+      .setDisplaySize(width, height)
+      .setAlpha(alpha)
+      .setScrollFactor(depth, 1);
+    this.contacts.push(this.own(image));
   }
 
   /** From now on it is only drawn when it is on the screen. */
@@ -561,6 +635,27 @@ export class Library {
     }
   }
 
+  /** Canvas has no way to light them, and they would shine in the dark. */
+  private hang(): Image[] {
+    const { scene } = this;
+    if (scene.renderer.type !== Phaser.WEBGL) return [];
+    createSheets(scene);
+    return HANGINGS.map(({ name, x, y = 0, flip = false, size = 1 }) => {
+      const sheet = scene.add
+        .image(x, y, name)
+        // It turns around its nail.
+        .setOrigin(
+          0.5,
+          NAIL / this.scene.textures.get(name).getSourceImage().height,
+        )
+        .setScale(size / SHEET_DETAIL)
+        .setFlipX(flip)
+        .setScrollFactor(DEPTHS.near, 1);
+      letLightThrough(sheet);
+      return this.own(sheet);
+    });
+  }
+
   /** Long threads that sag between two high places. */
   private hangWebs(): void {
     for (const { from, to } of THREADS) {
@@ -673,10 +768,23 @@ export class Library {
       this.materials.add(floor);
       if (low) floor.setTint(0x55584c);
     }
+    for (const { left, right, top, bottom } of BLOCKS) {
+      const [middle, wide] = [(left + right) / 2, right - left];
+      // Behind it, and on the ground at both sides.
+      this.darken(
+        middle,
+        (top + bottom) / 2 + 20,
+        wide + 150,
+        bottom - top + 90,
+      );
+      this.darken(middle, GROUND, wide + 110, 40);
+      this.darken(middle, GROUND + 12, wide + 60, 60);
+    }
     for (const [i, { left, right, top }] of BLOCKS.entries()) {
       const { name, flip } = SOLIDS[i];
       // A mirrored drawing goes to the left of its point.
-      this.piece(name, flip ? right : left, top).setFlipX(flip);
+      const block = this.piece(name, flip ? right : left, top);
+      this.shadows.addBlock(block.setFlipX(flip));
     }
   }
 
@@ -804,15 +912,20 @@ export class Library {
   }
 
   private drawMist(scrollX: number): void {
+    const sky = effectOn('sky');
     this.mist.draw(
       [
         ...CRACKS.map(({ x, wide }) => ({
           x: x - scrollX + CRACK_LEAN * GROUND,
-          ...{ wide, lean: CRACK_LEAN, power: 0.5 },
+          ...{ wide, lean: CRACK_LEAN, power: sky ? 0.62 : 0.5 },
+          tone: sky ? FROM_ABOVE : undefined,
         })),
         ...BEAMS.map(({ x, size }) => ({
-          x: x - scrollX * DEPTHS.far + 10,
-          ...{ wide: 62 * size, lean: 0.3, power: 0.36 },
+          // It turns around the middle of its height.
+          x: x - scrollX * DEPTHS.far + 10 + (sky ? 260 * (SLANT - 0.3) : 0),
+          ...{ wide: 62 * size, lean: sky ? SLANT : 0.3 },
+          power: sky ? 0.55 : 0.36,
+          tone: sky ? FROM_WINDOW : undefined,
         })),
       ],
       coldAt(scrollX),
@@ -1042,6 +1155,7 @@ export class Library {
         ...{ radius: 200, power: pulse },
       });
     }
+    this.shadows.draw(this.lights, floorAt);
     this.lights.draw(time);
   }
 

@@ -25,8 +25,8 @@ const ALLOWED = new Set([
 // Files the team draws with its own tools, so they need no row. A new tool that
 // writes into public/ adds its line here; anything else there needs a row.
 const OWN = [
-  /^public\/arte\/raton(-puntas)?\.(png|json)$/, // hojas.mjs, puntas.mjs
-  /^public\/arte\/monstruo(-\d+)?\.(png|json)$/, // hojas-monstruo.mjs
+  /^public\/arte\/raton(-puntas)?\.(webp|json)$/, // hojas.mjs, puntas.mjs
+  /^public\/arte\/monstruo(-\d+)?\.(webp|json)$/, // hojas-monstruo.mjs
   /^public\/arte\/biblioteca(-[a-z]+)?\.(webp|json)$/, // biblioteca.mjs
 ];
 
@@ -175,13 +175,16 @@ export async function checkLicenses(root) {
 
   const published = await list(root, 'public');
   const sources = await list(root, 'src');
-  const files = new Set([...published, ...sources]);
+  // The tools read these: what the team draws there is SVG, and a photo is not.
+  const drawings = await list(root, 'arte');
+  const files = new Set([...published, ...sources, ...drawings]);
   const problems = rows.flatMap((row, i) => checkRow(row, i + 2, files));
   const registered = new Set(rows.map(([file]) => file));
 
-  // Anything in public/ is copied into the game, and so is anything in src/
+  // The game takes colours from a photo of arte/. Anything in public/ is copied into the game, and so is anything in src/
   // that is not code, once the code imports it.
   const assets = [
+    ...drawings.filter((path) => /\.(jpe?g|png|webp|avif|gif)$/i.test(path)),
     ...published,
     ...sources.filter((path) => !/\.[cm]?[jt]s$/.test(path)),
   ];

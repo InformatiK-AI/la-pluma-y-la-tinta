@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { SCREEN } from '../reglas/contract';
 import { effectOn } from './effects';
 import { MAP } from './haze';
+import { SHADOW_MAP } from './Shadows';
 
 const MAX_SHAFTS = 6;
 /** The two pictures: behind the shelves, and the light in the air. */
@@ -67,8 +68,11 @@ void main ()
 
 const LIGHT_FRAGMENT = `${COMMON}
 uniform sampler2D uLightMap;
+uniform sampler2D uShadowMap;
 /* Where each shaft enters, half its width, how much it leans, its power. */
 uniform vec4 uShafts[${MAX_SHAFTS}];
+/* Colour of each one. Black for the usual one. */
+uniform vec3 uTones[${MAX_SHAFTS}];
 void main ()
 {
     vec2 at = place();
@@ -83,6 +87,9 @@ void main ()
     // Next to a big fire it stays short of white, so the flame still reads.
     color = color / (1.0 + 4.0 * max(color.r, max(color.g, color.b)));
     vec3 sky = mix(vec3(0.86, 0.88, 0.74), vec3(0.72, 0.88, 0.84), uCold);
+    // The air behind what stops the light is dark too.
+    color *= 1.0 - 0.88 * texture2D(uShadowMap, outTexCoord).a;
+    vec3 beams = vec3(0.0);
     for (int i = 0; i < ${MAX_SHAFTS}; i++)
     {
         vec4 shaft = uShafts[i];
@@ -95,9 +102,12 @@ void main ()
             * (0.6 + 0.8 * soft(vec2(side * 9.0 + shaft.y, 9.0 - uTime * 0.11)));
         float body = pow(1.0 - side * side, 1.6);
         float end = 1.0 - smoothstep(330.0, 606.0, at.y);
-        color += sky * shaft.w * body * threads * (0.3 + 0.7 * end) * (0.34 + 0.95 * thick)
+        vec3 tone = dot(uTones[i], vec3(1.0)) > 0.0 ? uTones[i] : sky;
+        // Where two of them cross it does not burn.
+        beams += (1.0 - min(beams * 1.6, 1.0)) * tone * shaft.w * body * threads * (0.3 + 0.7 * end) * (0.34 + 0.95 * thick)
             * (1.0 - smoothstep(592.0, 606.0, at.y));
     }
+    color += min(beams, vec3(0.62));
     gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -109,6 +119,8 @@ export interface Shaft {
   /** How much it goes to the left for each pixel that it falls. */
   lean: number;
   power: number;
+  /** Its colour, from 0 to 1. */
+  tone?: readonly [number, number, number];
 }
 
 type Image = Phaser.GameObjects.Image;
@@ -128,7 +140,7 @@ export class Mist {
 
   /** Over the darkness, as it is light. */
   addLight(lightMap: string, flames: readonly Image[]): void {
-    const light = this.add(LIGHT, LIGHT_FRAGMENT, [lightMap]);
+    const light = this.add(LIGHT, LIGHT_FRAGMENT, [lightMap, SHADOW_MAP]);
     if (!light) return;
     light.setBlendMode(Phaser.BlendModes.SCREEN);
     // A flame is brighter than the air around it, never washed out by it.
@@ -148,7 +160,7 @@ export class Mist {
     const shader = scene.add.shader(
       {
         ...{ name: key, fragmentSource },
-        initialUniforms: { uLightMap: 0 },
+        initialUniforms: { uLightMap: 0, uShadowMap: 1 },
         setupUniforms: (set: (name: string, value: unknown) => void) => {
           set('uTime', (scene.time.now / 1000) % 3600);
           set('uScroll', scene.cameras.main.scrollX);
@@ -164,6 +176,8 @@ export class Mist {
             return [x, wide, lean, power];
           });
           set('uShafts[0]', all.flat());
+          const tones = all.map((_, i) => this.shafts[i]?.tone ?? [0, 0, 0]);
+          set('uTones[0]', tones.flat());
         },
       },
       ...([0, 0, MAP.width, MAP.height, textures] as const),
